@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- iOS 风格设置页配色（iOS Settings 深浅两态的中间态：毛玻璃壁纸上仍保证可读） -->
+    <!-- iOS 深色模式配色：半透明深灰卡 + 白字 + 提亮蓝强调，与全局玻璃风格统一。
+         明亮壁纸上卡片必须够实（0xE6）才压得住，同时保留一点透底与全局风格一致。 -->
+    <color name="ios_card">#E61C1C22</color>
+    <color name="ios_card_pressed">#F03A3A44</color>
+    <color name="ios_fill">#1F787880</color>
+    <color name="ios_separator">#26FFFFFF</color>
+    <color name="ios_label">#FFFFFFFF</color>
+    <color name="ios_secondary_label">#B3EBEBF5</color>
+    <color name="ios_tertiary_label">#66EBEBF5</color>
+    <color name="ios_tint">#FF4E9FFF</color>
+    <color name="ios_destructive">#FFFF5147</color>
+    <color name="ios_value">#B3EBEBF5</color>
+</resources>

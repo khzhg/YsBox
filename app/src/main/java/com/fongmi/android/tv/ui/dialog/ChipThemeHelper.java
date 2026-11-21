@@ -79,28 +79,123 @@ public final class ChipThemeHelper {
 
     /** 功能页行项（增强功能/个性功能/实验室等）统一走同一套胶囊背景：
      *  与详情页卡片同底色同描边，ripple 保留点击反馈。XML 里给行项打 android:tag="chip_row" 即可。 */
+    /**
+     * 行项背景识别：标准 chip_row，以及设置页的 chip_row_ios 前缀变体。
+     * ios 变体由 IosSettingsTheme 负责配色，这里只做背景直角化 + ripple。
+     */
+    private static boolean isRowTag(Object tag) {
+        if (!(tag instanceof String)) return false;
+        String t = (String) tag;
+        return "chip_row".equals(t) || t.startsWith("chip_row_ios");
+    }
+
+    /**
+     * 行项统一入口：相邻 chip_row 自动并组成一张紧凑分组卡。
+     *  - 同一父容器内连续的 chip_row 视为同组：行间距清零、首行留上圆角、
+     *    末行留下圆角、中间行直角（iOS 嵌套表格「外圆内直」）；
+     *  - 被非行视图（分组标题、其他控件）隔断即分组；
+     *  - ios 前缀变体始终保持直角（外层另有圆角卡）。
+     */
     public static void applyRows(View root, float radiusDp) {
         if (root == null) return;
-        if ("chip_row".equals(root.getTag())) makeRow(root, radiusDp);
-        if (root instanceof ViewGroup) {
+        if (isRowTag(root.getTag())) {
+            makeRow(root, radiusDp, true, true, false);
+        } else if (root instanceof ViewGroup) {
+            // 只对直接子项分组（相邻行并组），再递归下层容器查找其他分组
             ViewGroup g = (ViewGroup) root;
-            for (int i = 0; i < g.getChildCount(); i++) applyRows(g.getChildAt(i), radiusDp);
+            int runStart = -1;
+            for (int i = 0; i <= g.getChildCount(); i++) {
+                boolean isRow = i < g.getChildCount() && isRowTag(g.getChildAt(i).getTag());
+                if (isRow && runStart < 0) {
+                    runStart = i;
+                } else if (!isRow) {
+                    if (runStart >= 0) {
+                        applyRun(g, runStart, i - 1, radiusDp);
+                        runStart = -1;
+                    }
+                    // 非行子项（分组标题、其他控件）递归查找其中嵌套的行组
+                    if (i < g.getChildCount()) applyRows(g.getChildAt(i), radiusDp);
+                }
+            }
         }
     }
-    private static void makeRow(View view, float radiusDp) {
+
+    /** 同组行：非首行清零 topMargin（紧凑），按位置给圆角；行间加底部分隔线 */
+    private static void applyRun(ViewGroup g, int start, int end, float radiusDp) {
+        for (int i = start; i <= end; i++) {
+            View child = g.getChildAt(i);
+            boolean first = i == start;
+            if (!first) {
+                ViewGroup.LayoutParams lp = child.getLayoutParams();
+                if (lp instanceof android.widget.LinearLayout.LayoutParams) {
+                    android.widget.LinearLayout.LayoutParams l = (android.widget.LinearLayout.LayoutParams) lp;
+                    if (l.topMargin > 0) {
+                        l.topMargin = 0;
+                        child.setLayoutParams(l);
+                    }
+                }
+            }
+            makeRow(child, radiusDp, first, i == end, i != end);
+        }
+    }
+
+
+
+    /** 行内第二个及之后的文字（value 列）降级为次要样式：14sp + 浅灰白，与设置页 value 一致 */
+    private static void applyRowTextStyle(View view) {
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup g = (ViewGroup) view;
+        int found = 0;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            if (!(g.getChildAt(i) instanceof android.widget.TextView)) continue;
+            android.widget.TextView t = (android.widget.TextView) g.getChildAt(i);
+            if (found == 0) {
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f);
+                t.setTextColor(chipIsLight() ? 0xFF1C1C1E : 0xFFFFFFFF);
+            } else {
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
+                t.setTextColor(chipIsLight() ? 0x991C1C1E : 0xB3EBEBF5);
+            }
+            found++;
+        }
+    }
+
+    private static void makeRow(View view, float radiusDp, boolean first, boolean last, boolean separated) {
         float density = view.getResources().getDisplayMetrics().density;
-        // shape_item 自带 12dp/8dp 内边距；换背景会丢失，先保存再恢复，
-        // 让文字与胶囊边缘保持间距（与「备份」行子 View 自带 padding 的效果一致）。
-        int pl = view.getPaddingLeft(), pt = view.getPaddingTop();
-        int pr = view.getPaddingRight(), pb = view.getPaddingBottom();
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(radiusDp * density);
-        bg.setColor(cardColor());
-        bg.setStroke(Math.max(1, Math.round(density)), cardStroke());
+        Object tag = view.getTag();
+        boolean ios = tag instanceof String && ((String) tag).startsWith("chip_row_ios");
+        if (ios) {
+            // ios 变体：直角行且背景必须全透明——外层 ios_card 已有底色和 14dp 圆角，
+            // 行若带任何填充色都会以矩形盖住外卡圆角区域，让外卡看起来变直角。
+            bg.setCornerRadius(0f);
+            bg.setColor(Color.TRANSPARENT);
+        } else {
+            // 分组行：首行上圆角、末行下圆角、中间直角；单独一行即整行圆角
+            float r = radiusDp * density;
+            float tl = first ? r : 0f, tr = first ? r : 0f;
+            float bl = last ? r : 0f, br = last ? r : 0f;
+            bg.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
+            // 分组卡底色与设置页 IosSettingsTheme 同源，保证两页观感一致
+            bg.setColor(com.fongmi.android.tv.utils.IosSettingsTheme.groupCardColor());
+        }
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), bg, null));
-        view.setPadding(pl, pt, pr, pb);
-        applyRowTextColor(view, 0);
+        // 行间分隔线：非末行在行底部叠加 1px 浅色线（iOS 表格行分隔），高度布局前未知用 bottomInset 方式
+        if (separated) {
+            android.graphics.drawable.InsetDrawable inset = new android.graphics.drawable.InsetDrawable(
+                    new android.graphics.drawable.ColorDrawable(0x33FFFFFF), Math.round(16 * density), 0, 0, 0);
+            android.graphics.drawable.LayerDrawable layer = new android.graphics.drawable.LayerDrawable(
+                    new android.graphics.drawable.Drawable[]{view.getBackground(), inset});
+            layer.setLayerHeight(1, Math.max(1, Math.round(density)));
+            layer.setLayerGravity(1, android.view.Gravity.BOTTOM);
+            view.setBackground(layer);
+        }
+        // 统一行内边距与文字规格，与设置页 iOS 行一致：左右 16dp、上下 8dp
+        view.setPadding(Math.round(16 * density), Math.round(8 * density),
+                Math.round(16 * density), Math.round(8 * density));
+        // 非首个文字（value 列）缩为次要样式：14sp + 浅灰，与设置页 value 一致
+        applyRowTextStyle(view);
     }
     /** 行项内部文字跟随胶囊底色：浅底用深字、深底用白字，最多下钻两层（标题行 + 状态值）。 */
     private static void applyRowTextColor(View view, int depth) {

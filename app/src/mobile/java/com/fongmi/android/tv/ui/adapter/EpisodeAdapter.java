@@ -31,6 +31,8 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
     private boolean detailMode;
     /** 详情页固定列网格：chip 等宽等分，不再按文字长度自适应宽度 */
     private boolean fixedWidth;
+    /** 详情页 Flexbox：chip 固定等宽、自动换行（列数随屏宽自动算） */
+    private boolean fixedChipWidth;
     /** 详情页宿主打开：chip 用深色 scrim 底 + 白字，保证浅色壁纸下可读 */
     public EpisodeAdapter detailMode() {
         this.detailMode = true;
@@ -45,6 +47,17 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
 
     public boolean isFixedWidth() {
         return fixedWidth;
+    }
+    public EpisodeAdapter fixedChipWidth() {
+        this.fixedChipWidth = true;
+        return this;
+    }
+
+    public boolean isFixedChipWidth() {
+        return fixedChipWidth;
+    }
+    public void setFixedChipWidth(boolean value) {
+        this.fixedChipWidth = value;
     }
 
     public EpisodeAdapter(OnClickListener listener, int viewType, ArrayList<Episode> items) {
@@ -61,7 +74,8 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
     public void addAll(List<Episode> items) {
         mItems.clear();
         mItems.addAll(items);
-        EpisodeTitleCompact.apply(items);
+        if (detailMode) EpisodeTitleCompact.applyForce(items);
+        else EpisodeTitleCompact.apply(items);
         notifyDataSetChanged();
     }
 
@@ -142,7 +156,7 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
                 tlp.setMargins(gap, gap, gap, gap);
                 binding.text.setLayoutParams(tlp);
             }
-            return new EpisodeGridHolder(binding, listener, fixedWidth);
+            return new EpisodeGridHolder(binding, listener, fixedWidth, fixedChipWidth);
         }
     }
 }

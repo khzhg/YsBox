@@ -531,6 +531,18 @@
     <string name="plugin_health_testing">Testing…</string>
     <string name="enhanced_summary">%1$d scripts · %2$d downloads</string>
     <string name="setting_personal_features">Personal features</string>
+    <string name="music_player">Music Player</string>
+    <string name="music_lyric">Lyrics</string>
+    <string name="music_lyric_on">Lyrics On</string>
+    <string name="music_lyric_off">Lyrics Off</string>
+    <string name="music_lyric_download">Download Lyrics</string>
+    <string name="music_lyric_import">Import Lyrics</string>
+    <string name="music_lyric_none">No lyrics</string>
+    <string name="music_lyric_fail">Failed to download lyrics</string>
+    <string name="music_repeat_one">Repeat One</string>
+    <string name="music_repeat_all">Repeat All</string>
+    <string name="music_repeat_off">Sequential</string>
+    <string name="music_pick_music">Pick Music File</string>
     <string name="setting_cloud">Cloud services</string>
     <string name="setting_pan_login">Cloud drive sign-in</string>
     <string name="setting_pan_drive_login">Cloud drive sign-in</string>
@@ -731,4 +743,17 @@
     <string name="setting_ui_mode_confirm">Switch UI?</string>
     <string name="setting_ui_mode_confirm_msg">The app will restart to apply the new UI.</string>
     <string name="wall_random">Random</string>
+    <string name="music_effect">Effect</string>
+    <string name="music_timer">Sleep Timer</string>
+    <string name="music_timer_off">Off</string>
+    <string name="music_timer_15">15 min</string>
+    <string name="music_timer_30">30 min</string>
+    <string name="music_timer_60">60 min</string>
+    <string name="music_effect_off">None</string>
+    <string name="music_effect_flat">Flat</string>
+    <string name="music_effect_bass">Bass</string>
+    <string name="music_effect_vocal">Vocal</string>
+    <string name="music_speed_title">Playback Speed</string>
+    <string name="music_fav_added">Added to Favorites</string>
+    <string name="music_fav_removed">Removed from Favorites</string>
 </resources>

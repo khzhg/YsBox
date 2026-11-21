@@ -229,6 +229,9 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     private void checkType(Intent intent) {
         if ("text/plain".equals(intent.getType()) || UrlUtil.path(intent.getData()).endsWith(".m3u")) {
             loadLive("file:/" + FileChooser.getPathFromUri(intent.getData()));
+        } else if (com.fongmi.android.tv.utils.MusicFormat.isMusic(intent.getData())) {
+            // 音乐格式：进入音乐播放器
+            com.fongmi.android.tv.ui.activity.MusicPlayerActivity.start(this, intent.getData().toString());
         } else {
             VideoActivity.push(this, intent.getData().toString());
         }

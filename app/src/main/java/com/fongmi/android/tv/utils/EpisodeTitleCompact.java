@@ -80,8 +80,17 @@ public final class EpisodeTitleCompact {
     }
 
     public static void apply(List<Episode> episodes) {
+        apply(episodes, Setting.isCompactEpisodeTitle());
+    }
+
+    /** 强制压缩（详情页选集用）：忽略设置开关，去重公共前缀，只显示歌名等差异部分。 */
+    public static void applyForce(List<Episode> episodes) {
+        apply(episodes, true);
+    }
+
+    private static void apply(List<Episode> episodes, boolean compactEnabled) {
         if (episodes == null || episodes.isEmpty()) return;
-        if (!Setting.isCompactEpisodeTitle()) {
+        if (!compactEnabled) {
             for (Episode episode : episodes) episode.setDisplayName(null);
             return;
         }
@@ -829,5 +838,16 @@ public final class EpisodeTitleCompact {
 
     private static boolean isEmpty(String value) {
         return value == null || value.isEmpty();
+    }
+
+    /**
+     * 选集胶囊固定长度显示：超过 maxChars 时保留开头 head、结尾 tail，中间用 … 省略。
+     * 例：ellipsizeMiddle("第1集 超长的剧集名称字幕组", 12, 4, 4) -> "第1集 超…幕组"
+     */
+    public static String ellipsizeMiddle(String text, int maxChars, int head, int tail) {
+        if (text == null) return "";
+        if (text.length() <= maxChars) return text;
+        if (head + tail >= maxChars) return text.substring(0, maxChars - 1) + "…";
+        return text.substring(0, head) + "…" + text.substring(text.length() - tail);
     }
 }

@@ -295,6 +295,68 @@ public class PlayerSetting {
         return isOsdTitle() || isOsdResolution() || isOsdTime() || isOsdProgress() || isOsdTraffic() || isOsdMini() || isOsdDiagnostics();
     }
 
+    public static int getLyricsRows() {
+        return Math.min(Math.max(Prefers.getInt("lyrics_rows", 5), 1), 5);
+    }
+
+    public static void putLyricsRows(int value) {
+        Prefers.put("lyrics_rows", Math.min(Math.max(value, 1), 5));
+    }
+
+    public static int getLyricsTextSizeOption() {
+        return Math.min(Math.max(Prefers.getInt("lyrics_text_size", 1), 0), 3);
+    }
+
+    public static void putLyricsTextSizeOption(int value) {
+        Prefers.put("lyrics_text_size", Math.min(Math.max(value, 0), 3));
+    }
+
+    public static float getLyricsTextSizeScale() {
+        return switch (getLyricsTextSizeOption()) {
+            case 0 -> 0.85f;
+            case 2 -> 1.15f;
+            case 3 -> 1.3f;
+            default -> 1f;
+        };
+    }
+
+    public static boolean isDesktopLyrics() {
+        return isImmersiveAudioMode() && Prefers.getBoolean("desktop_lyrics");
+    }
+
+    public static void putDesktopLyrics(boolean value) {
+        Prefers.put("desktop_lyrics", value);
+    }
+
+    public static int getDesktopLyricsX(int defaultValue) {
+        return Prefers.getInt("desktop_lyrics_x", defaultValue);
+    }
+
+    public static int getDesktopLyricsY(int defaultValue) {
+        return Prefers.getInt("desktop_lyrics_y", defaultValue);
+    }
+
+    public static void putDesktopLyricsPosition(int x, int y) {
+        Prefers.put("desktop_lyrics_x", x);
+        Prefers.put("desktop_lyrics_y", y);
+    }
+
+    public static long getLyricsTimeOffsetMs() {
+        return Math.min(Math.max(Prefers.getLong("lyrics_time_offset", 0L), -5000L), 5000L);
+    }
+
+    public static void putLyricsTimeOffsetMs(long value) {
+        Prefers.put("lyrics_time_offset", Math.min(Math.max(value, -5000L), 5000L));
+    }
+
+    public static boolean isImmersiveAudioMode() {
+        return Prefers.getBoolean("immersive_audio_mode", false);
+    }
+
+    public static void putImmersiveAudioMode(boolean enabled) {
+        Prefers.put("immersive_audio_mode", enabled);
+    }
+
     public static void resetOsd() {
         Prefers.put("player_osd_title", true);
         Prefers.put("player_osd_resolution", true);

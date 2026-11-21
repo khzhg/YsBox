@@ -25,7 +25,11 @@ public class EpisodeHoriHolder extends BaseEpisodeHolder {
     public void initView(Episode item) {
         binding.text.setMaxWidth(maxWidth);
         com.fongmi.android.tv.ui.dialog.ChipThemeHelper.select(binding.text, item.isSelected());
-        binding.text.setText(item.getDesc().concat(item.getName()));
+        // 选集胶囊：超过 18 字显示开头 8 字 + … + 结尾 8 字（省略中间）
+        String full = item.getDisplayName();
+        binding.text.setText(com.fongmi.android.tv.utils.EpisodeTitleCompact.ellipsizeMiddle(full, 18, 8, 8));
+        binding.text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        binding.text.setHorizontallyScrolling(false);
         binding.text.setOnClickListener(v -> listener.onItemClick(item));
     }
 }

@@ -107,6 +107,13 @@ public class Result implements Parcelable {
     private Integer jx;
     @SerializedName("drm")
     private Drm drm;
+    /** 音乐播放器：歌词（lrc 或 lyric 字段）与封面（cover 或 pic 字段），源 play() 直接返回。 */
+    @SerializedName(value = "lrc", alternate = "lyric")
+    private String lrc;
+    @SerializedName(value = "cover", alternate = "pic")
+    private String cover;
+    public String getLrc() { return lrc; }
+    public String getCover() { return cover; }
 
     public Result() {
     }

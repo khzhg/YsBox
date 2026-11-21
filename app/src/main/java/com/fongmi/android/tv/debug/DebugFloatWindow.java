@@ -169,8 +169,10 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         p.width = dp(56);
         p.height = dp(56);
         p.gravity = Gravity.TOP | Gravity.END;
-        p.x = dp(12);
-        p.y = dp(90);
+        // 贴右上角（y≈状态栏下 6dp）。早前 y=90dp 会悬在屏幕中部，
+        // 正好压住设置页「个性功能」这类行的右侧操作区（用户截图反馈的遮挡）。
+        p.x = dp(10);
+        p.y = dp(6);
         try {
             p.token = activity.getWindow().getDecorView().getWindowToken();
         } catch (Throwable ignored) {

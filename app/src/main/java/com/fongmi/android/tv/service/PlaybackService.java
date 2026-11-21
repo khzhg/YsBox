@@ -34,6 +34,9 @@ import com.fongmi.android.tv.event.ActionEvent;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.player.media.PlaySpec;
+import com.fongmi.android.tv.player.lyrics.DesktopLyricsWindow;
+import com.fongmi.android.tv.player.lyrics.LyricsLine;
+import com.fongmi.android.tv.player.lyrics.LyricsResult;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.utils.Task;
 import com.google.common.collect.ImmutableList;
@@ -65,6 +68,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     private MediaLibrarySession session;
     private ActivityBinding binding;
     private PlayerManager player;
+    private DesktopLyricsWindow desktopLyrics;
     private String navigationKey;
     private Player sessionPlayer;
 
@@ -102,6 +106,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
         super.onCreate();
         running = true;
         player = new PlayerManager(this);
+        desktopLyrics = new DesktopLyricsWindow(this);
         sessionPlayer = player.getPlayer();
         sessionPlayer.addListener(listener);
         session = new MediaLibrarySession.Builder(this, wrap(sessionPlayer), this).setBitmapLoader(new com.fongmi.android.tv.player.media.ArtworkBitmapLoader(this)).build();
@@ -187,6 +192,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
         running = false;
         releaseSession();
         player.release();
+        if (desktopLyrics != null) desktopLyrics.release();
         removeForeground();
         Server.get().setService(null);
         EventBus.getDefault().unregister(this);
@@ -292,6 +298,18 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
 
     public boolean hasMediaClient() {
         return clients.hasAny();
+    }
+
+    public void setPlaybackForeground(boolean foreground) {
+        if (desktopLyrics != null) desktopLyrics.setForeground(foreground);
+    }
+
+    public void setDesktopLyricsAudioContent(boolean audioContent) {
+        if (desktopLyrics != null) desktopLyrics.setAudioContent(audioContent);
+    }
+
+    public void setDesktopLyricsSnapshot(LyricsResult result, List<LyricsLine> lines) {
+        if (desktopLyrics != null) desktopLyrics.setLyricsSnapshot(result, lines);
     }
 
     public void setSessionActivity(PendingIntent pendingIntent) {
@@ -474,11 +492,13 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
 
     @Override
     public void onPrepare() {
+        if (desktopLyrics != null) desktopLyrics.refresh(player);
         playerCallbacks.forEach(PlayerCallback::onPrepare);
     }
 
     @Override
     public void onTracksChanged() {
+        if (desktopLyrics != null) desktopLyrics.refresh(player);
         playerCallbacks.forEach(PlayerCallback::onTracksChanged);
     }
 
@@ -529,11 +549,13 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     private final Player.Listener listener = new Player.Listener() {
         @Override
         public void onPlaybackStateChanged(int state) {
+            if (desktopLyrics != null) desktopLyrics.update(player);
             if (state == Player.STATE_ENDED && !(hasNavigationCallback() && isNavigationOwner())) navigateItem(1);
         }
 
         @Override
         public void onRepeatModeChanged(int repeatMode) {
+            if (desktopLyrics != null) desktopLyrics.update(player);
             if (session != null) session.setMediaButtonPreferences(ImmutableList.of(buildRepeatButton(), buildStopButton()));
         }
     };

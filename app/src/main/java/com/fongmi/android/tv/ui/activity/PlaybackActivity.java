@@ -252,6 +252,40 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         else startPlayerInternal(key, result, useParse, timeout, startPositionMs, metadata);
     }
 
+    /**
+     * 音乐分流：非解析模式且直链是音频格式时，跳过视频播放链路直接进音乐播放器。
+     * 仅手机（mobile）形态生效——leanback 无 MusicPlayerActivity。
+     */
+    protected boolean maybeStartMusicPlayer(Result result, boolean useParse) {
+        return maybeStartMusicPlayer(result, useParse, null);
+    }
+
+    protected boolean maybeStartMusicPlayer(Result result, boolean useParse, String title) {
+        if (useParse || result == null || result.needParse()) return false;
+        if (com.fongmi.android.tv.ui.UiMode.isLeanback()) return false;
+        String url = result.getRealUrl();
+        if (!com.fongmi.android.tv.utils.MusicFormat.isMusic(url)) return false;
+        try {
+            // 修复：进音乐播放器前停掉后台视频播放（否则视频声音继续，暂停键只暂停音乐）
+            try {
+                if (mController != null) {
+                    mController.pause();
+                    // 清队列，防止回到前台后视频自动继续播
+                    mController.setMediaItems(new java.util.ArrayList<>());
+                }
+            } catch (Throwable ignored) { }
+            android.content.Intent intent = new android.content.Intent(this, Class.forName("com.fongmi.android.tv.ui.activity.MusicPlayerActivity"));
+            intent.putExtra("url", url);
+            if (title != null) intent.putExtra("title", title);
+            if (!android.text.TextUtils.isEmpty(result.getLrc())) intent.putExtra("lrc", result.getLrc());
+            if (!android.text.TextUtils.isEmpty(result.getCover())) intent.putExtra("cover", result.getCover());
+            startActivity(intent);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     @Nullable
     private String getPlaybackError(Result result) {
         if (result.hasMsg()) return result.getMsg();
@@ -264,6 +298,11 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         if (player() == null) {
             pendingStart = () -> startPlayerInternal(key, result, useParse, timeout, startPositionMs, metadata);
             return;
+        }
+        // 缓存 spider 返回的 lrc 歌词，供详情页「音频」按钮跳转音乐播放器时读取
+        if (!android.text.TextUtils.isEmpty(result.getLrc())) {
+            com.fongmi.android.tv.utils.LyricsCache.put(key, result.getLrc());
+            if (!android.text.TextUtils.isEmpty(result.getRealUrl())) com.fongmi.android.tv.utils.LyricsCache.put(result.getRealUrl(), result.getLrc());
         }
         attachPlayerView();
         updateNavigationKey(key);

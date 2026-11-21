@@ -82,6 +82,8 @@ import com.fongmi.android.tv.playback.vod.VodPlaybackController;
 import com.fongmi.android.tv.playback.vod.VodPlaybackHost;
 import com.fongmi.android.tv.playback.vod.VodPlaybackMedia;
 import com.fongmi.android.tv.player.PlayerManager;
+import com.fongmi.android.tv.player.lyrics.LyricsController;
+import com.fongmi.android.tv.ui.custom.LyricsOverlayView;
 import com.fongmi.android.tv.player.media.PlaySpec;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.DanmakuSetting;
@@ -192,7 +194,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     public static volatile boolean hasPlayer = false;
     private static volatile VideoActivity sPlayerOwner;
     /** 详情页选集网格列数：固定 4 列，保证每排 4 个且等宽对齐 */
-    private static final int EPISODE_SPAN_COUNT = 4;
+    private static final int EPISODE_SPAN_COUNT = 2;
 
     /** 超大选集串的进程内停放仓（Intent 只带 ref，避免 Binder 事务超限）。 */
     private static final int HK_EPISODES_INLINE_MAX = 100_000;
@@ -220,6 +222,10 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private TextView mSdNextLabel;
     private TextView mSdTitle;
     private TextView mSdEpisode;
+    /** 详情页播放层内嵌歌词 */
+    private LyricsController detailLyrics;
+    private final android.os.Handler detailLyricsHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable detailLyricsTask = this::tickDetailLyrics;
     private TextView mSdSpeed;
     private TextView mSdEpisodes;
     private TextView mSdShare;
@@ -243,11 +249,20 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     public static void push(FragmentActivity activity, String text) {
         Uri uri = UrlUtil.uri(text);
         if (FileChooser.isValid(activity, uri)) file(activity, FileChooser.getPathFromUri(uri));
+        else if (com.fongmi.android.tv.utils.MusicFormat.isMusic(Sniffer.getUrl(text))) {
+            com.fongmi.android.tv.ui.activity.MusicPlayerActivity.start(activity, Sniffer.getUrl(text));
+            return;
+        }
         else start(activity, Sniffer.getUrl(text));
     }
 
     public static void file(FragmentActivity activity, String path) {
         if (TextUtils.isEmpty(path)) return;
+        // 音乐格式：路由到音乐播放器（不进视频播放器）
+        if (com.fongmi.android.tv.utils.MusicFormat.isMusic(path)) {
+            com.fongmi.android.tv.ui.activity.MusicPlayerActivity.start(activity, path);
+            return;
+        }
         String name = new File(path).getName();
         start(activity, SiteApi.PUSH, "file://" + path, name);
     }
@@ -255,6 +270,10 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     /** Compatibility overload for dialogs/callers that still pass a Uri. */
     public static void file(FragmentActivity activity, Uri fileUri) {
         if (fileUri == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (com.fongmi.android.tv.utils.MusicFormat.isMusic(fileUri)) {
+            com.fongmi.android.tv.ui.activity.MusicPlayerActivity.start(activity, fileUri.toString());
+            return;
+        }
         start(activity, SiteApi.PUSH, fileUri.toString(), FileUtil.getDisplayName(fileUri));
     }
 
@@ -503,6 +522,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         ViewCompat.setOnApplyWindowInsetsListener(mBinding.getRoot(), (v, insets) -> setStatusBar(insets));
         mKeyDown = CustomKeyDown.create(this, mBinding.player);
         mFrameParams = mBinding.video.getLayoutParams();
+        // 详情页播放层内嵌歌词：卡拉OK两行模式（与音乐播放器三行样式区分）
+        try {
+            mBinding.detailLyrics.setTwoLineMode(true);
+            detailLyrics = new LyricsController(mBinding.detailLyrics);
+        } catch (Throwable ignored) { detailLyrics = null; }
         mBinding.progressLayout.showProgress();
         mBinding.swipeLayout.setEnabled(false);
         mClock = Clock.create();
@@ -538,7 +562,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.control.back.setOnClickListener(view -> onBack());
         mBinding.cast.setOnClickListener(view -> onCast());
         mBinding.funcAudio.setTag("1");
-        mBinding.funcAudio.setOnClickListener(this::onTrack);
+        mBinding.funcAudio.setOnClickListener(view -> onAudio());
         mBinding.funcRotate.setOnClickListener(view -> onRotate());
         mBinding.info.setOnClickListener(view -> onInfo());
         mBinding.keep.setOnClickListener(view -> onKeep());
@@ -590,11 +614,13 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.flag.addItemDecoration(new SpaceItemDecoration(8));
         mBinding.flag.setAdapter(mFlagAdapter = new FlagAdapter(this).detailMode());
         mBinding.quick.setAdapter(mQuickAdapter = new QuickAdapter(this));
-        // 选集：固定 4 列网格，每排 4 个等宽对齐（不再按文字宽度流式排布）
+        // 选集：Flexbox 自动换行 + 胶囊等宽对齐（每行列数随屏宽/胶囊宽自动算，不写死）
         mBinding.episode.setHasFixedSize(false);
         mBinding.episode.setItemAnimator(null);
-        mBinding.episode.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, EPISODE_SPAN_COUNT));
-        mBinding.episode.setAdapter(mEpisodeAdapter = new EpisodeAdapter(this, ViewType.GRID).detailMode().fixedWidth());
+        com.google.android.flexbox.FlexboxLayoutManager episodeLm = new com.google.android.flexbox.FlexboxLayoutManager(this, com.google.android.flexbox.FlexDirection.ROW);
+        episodeLm.setFlexWrap(com.google.android.flexbox.FlexWrap.WRAP);
+        mBinding.episode.setLayoutManager(episodeLm);
+        mBinding.episode.setAdapter(mEpisodeAdapter = new EpisodeAdapter(this, ViewType.GRID).detailMode().fixedChipWidth());
         mBinding.quality.setHasFixedSize(true);
         mBinding.quality.setItemAnimator(null);
         mBinding.quality.addItemDecoration(new SpaceItemDecoration(8));
@@ -1679,6 +1705,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.episode.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         mBinding.download.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         mBinding.more.setVisibility(items.size() < 10 ? View.GONE : View.VISIBLE);
+        // 选集>=2 用等宽胶囊（多列对齐）；仅1集时按文字自适应，避免固定宽度留白
+        mEpisodeAdapter.setFixedChipWidth(items.size() >= 2);
         mEpisodeAdapter.addAll(items);
         refreshShortDramaInfo();
         refreshPlaying();
@@ -1873,6 +1901,17 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (player() == null) { onNoData(); return; }
         TrackDialog.create().type(Integer.parseInt(view.getTag().toString())).player(player()).view(mBinding.player.getSubtitleView()).show(this);
         hideControl();
+    }
+
+    /** 详情页点击「音频」：把当前正在播放的音频直链交给音乐播放器。 */
+    private void onAudio() {
+        if (player() == null) { onNoData(); return; }
+        String url = player().getUrl();
+        if (TextUtils.isEmpty(url)) { onNoData(); return; }
+        // 取回 spider 解析时缓存的 lrc 歌词（按解析 key 索引）
+        String lrc = com.fongmi.android.tv.utils.LyricsCache.get(player().getKey());
+        if (TextUtils.isEmpty(lrc)) lrc = com.fongmi.android.tv.utils.LyricsCache.get(url);
+        com.fongmi.android.tv.ui.activity.MusicPlayerActivity.start(this, url, getVodName(), lrc);
     }
 
     private void onEdition() {
@@ -2245,6 +2284,45 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     protected void onPrepare() {
         setPlaybackMode();
         checkControl();
+        loadDetailLyrics();
+    }
+
+    /** 详情页播放层加载歌词：优先取 spider 缓存的 lrc，叠加到播放视图上。 */
+    private void loadDetailLyrics() {
+        if (detailLyrics == null || player() == null) return;
+        try {
+            String key = player().getKey();
+            String url = player().getUrl();
+            String lrc = com.fongmi.android.tv.utils.LyricsCache.get(key);
+            if (android.text.TextUtils.isEmpty(lrc)) lrc = com.fongmi.android.tv.utils.LyricsCache.get(url);
+            if (android.text.TextUtils.isEmpty(lrc)) { hideDetailLyrics(); return; }
+            long dur = player().getDuration();
+            long pos = player().getPosition();
+            String title = getVodName() == null ? "" : getVodName();
+            boolean ok = detailLyrics.setInlineLyrics(url == null ? "" : url, title, "", lrc, dur, pos);
+            if (ok) {
+                mBinding.detailLyrics.setVisibility(android.view.View.VISIBLE);
+                detailLyricsHandler.removeCallbacks(detailLyricsTask);
+                detailLyricsHandler.postDelayed(detailLyricsTask, 300);
+            } else hideDetailLyrics();
+        } catch (Throwable e) {
+            hideDetailLyrics();
+        }
+    }
+
+    private void hideDetailLyrics() {
+        try { mBinding.detailLyrics.setVisibility(android.view.View.GONE); } catch (Throwable ignored) {}
+        detailLyricsHandler.removeCallbacks(detailLyricsTask);
+    }
+
+    private void tickDetailLyrics() {
+        if (detailLyrics == null || player() == null) { hideDetailLyrics(); return; }
+        try {
+            detailLyrics.update(player());
+            detailLyricsHandler.postDelayed(detailLyricsTask, 300);
+        } catch (Throwable e) {
+            hideDetailLyrics();
+        }
     }
 
     @Override
@@ -2754,6 +2832,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         DanmakuApi.cancel();
         RefreshEvent.keep();
         App.removeCallbacks(mR1, mR2, mR3, mR4);
+        detailLyricsHandler.removeCallbacks(detailLyricsTask);
+        if (detailLyrics != null) { try { detailLyrics.release(); } catch (Throwable ignored) {} detailLyrics = null; }
         super.onDestroy();
     }
 }
