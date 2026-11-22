@@ -1,452 +1,751 @@
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 音乐播放器 · 新 UI（对齐 player_v2.html：设置图标 + 设置面板 + 下一首卡片 + 频谱环） -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF08080C">
+
+    <ImageView
+        android:id="@+id/bgArt"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#FF0B0B0F">
+        android:alpha="0.28"
+        android:scaleType="centerCrop"
+        android:contentDescription="@null" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_music_scrim" />
 
-        <ImageView
-            android:id="@+id/bgArt"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:alpha="0.35"
-            android:scaleType="centerCrop"
-            tools:src="@tools:sample/avatars" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="30dp"
+        android:paddingBottom="14dp">
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/bg_music_scrim" />
-
+        <!-- 顶部栏 -->
         <LinearLayout
+            android:id="@+id/topBar"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:layout_height="44dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <com.google.android.material.appbar.MaterialToolbar
-                android:id="@+id/toolbar"
-                android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize"
-                android:background="@android:color/transparent"
-                app:navigationIcon="@drawable/ic_hk_back"
-                app:title="@string/music_player"
-                app:titleTextColor="#FFFFFFFF"
-                tools:ignore="UnusedAttribute" />
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/backBtn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:contentDescription="@string/music_collapse"
+                android:padding="10dp"
+                android:src="@drawable/ic_music_chevron_down"
+                app:tint="#FFFFFFFF" />
 
-            <androidx.core.widget.NestedScrollView
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fillViewport="true">
-
-                <LinearLayout
+                android:gravity="center"
+                android:orientation="vertical">
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/headerTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical"
-                    android:paddingStart="28dp"
-                    android:paddingEnd="28dp"
-                    android:paddingBottom="12dp">
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    tools:text="黄昏" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/headerSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:textColor="#FF9AA0AC"
+                    android:textSize="11sp"
+                    tools:text="周传雄" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/fullscreenBtn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:contentDescription="沉浸全屏"
+                android:padding="9dp"
+                android:src="@drawable/ic_music_full"
+                app:tint="#FFFFFFFF" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/queueBtn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:contentDescription="@string/music_queue"
+                android:padding="9dp"
+                android:src="@drawable/ic_music_queue"
+                app:tint="#FFFFFFFF" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/settingsBtn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/music_setting"
+                android:padding="9dp"
+                android:src="@drawable/ic_music_settings_gear"
+                app:tint="#FFFFFFFF" />
+        </LinearLayout>
+
+        <!-- 黑胶 + 频谱环 -->
+        <FrameLayout
+            android:id="@+id/vinylArea"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1.1"
+            android:layout_marginTop="4dp"
+            android:minHeight="220dp">
+
+            <FrameLayout
+                android:layout_width="300dp"
+                android:layout_height="300dp"
+                android:layout_gravity="center">
+
+                <FrameLayout
+                    android:id="@+id/vinylPlate"
+                    android:layout_width="240dp"
+                    android:layout_height="240dp"
+                    android:layout_gravity="center">
+
+                    <ImageView
+                        android:id="@+id/vinylDisc"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_vinyl_disc"
+                        android:contentDescription="@null"
+                        android:scaleType="fitXY" />
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cover"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_marginTop="4dp"
-                        android:layout_marginBottom="28dp"
-                        android:adjustViewBounds="true"
-                        android:backgroundTint="#00000000"
-                        app:cardBackgroundColor="#00000000"
-                        app:cardCornerRadius="18dp"
+                        android:layout_width="142dp"
+                        android:layout_height="142dp"
+                        android:layout_gravity="center"
+                        app:cardBackgroundColor="#FF191920"
+                        app:cardCornerRadius="71dp"
                         app:cardElevation="0dp"
-                        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.None">
-
+                        app:strokeColor="#33FFFFFF"
+                        app:strokeWidth="1dp">
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/coverArt"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:background="#FF17171C"
                             android:contentDescription="@null"
                             android:scaleType="centerCrop"
                             android:src="@drawable/ic_music_note" />
                     </com.google.android.material.card.MaterialCardView>
+                </FrameLayout>
 
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/title"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="23sp"
-                        android:textStyle="bold"
-                        tools:text="歌曲名" />
 
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/artist"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:textColor="#FF9E9EA8"
-                        android:textSize="15sp"
-                        tools:text="艺术家 - 专辑" />
+                <com.fongmi.android.tv.ui.custom.MusicVisualizerView
+                    android:id="@+id/visualizerRing"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center" />
+                <!-- 唱针：播放落下、暂停抬起（pivot 在右上角支点） -->
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/tonearm"
+                    android:layout_width="100dp"
+                    android:layout_height="130dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="-10dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_music_tonearm"
+                    android:transformPivotX="82dp"
+                    android:transformPivotY="16dp"
+                    android:rotation="-26" />
+            </FrameLayout>
+        </FrameLayout>
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/favBtn"
-                            android:layout_width="46dp"
-                            android:layout_height="46dp"
-                            android:padding="12dp"
-                            android:src="@drawable/ic_music_fav"
-                            app:tint="#FF9E9EA8" />
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/fullBtn"
-                            android:layout_width="46dp"
-                            android:layout_height="46dp"
-                            android:layout_marginStart="18dp"
-                            android:padding="12dp"
-                            android:src="@drawable/ic_music_full"
-                            app:tint="#FF9E9EA8" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/lyricPanel"
-                        android:layout_width="match_parent"
-                        android:layout_height="200dp"
-                        android:layout_marginTop="20dp"
-                        android:background="#331C1C22"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="16dp"
-                        android:visibility="gone">
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/lyricPrev"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:gravity="center"
-                            android:singleLine="true"
-                            android:textColor="#FF6E6E78"
-                            android:textSize="14sp"
-                            tools:text="上一句" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/lyricText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:layout_marginBottom="10dp"
-                            android:ellipsize="end"
-                            android:gravity="center"
-                            android:maxLines="2"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="17sp"
-                            android:textStyle="bold"
-                            tools:text="当前歌词" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/lyricNext"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:gravity="center"
-                            android:singleLine="true"
-                            android:textColor="#FF6E6E78"
-                            android:textSize="14sp"
-                            tools:text="下一句" />
-                    </LinearLayout>
-                </LinearLayout>
-            </androidx.core.widget.NestedScrollView>
+        <!-- 歌词 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="0.8"
+            android:minHeight="96dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp">
 
             <LinearLayout
+                android:id="@+id/lyricPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="28dp"
-                android:paddingEnd="28dp"
-                android:paddingBottom="10dp">
+                android:layout_gravity="center_vertical"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/lyricPrev2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textColor="#FF3E3E48"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/lyricText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textColor="#FF5A5A66"
+                    android:textSize="12.5sp"
+                    tools:text="词：周传雄" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/lyricPrev"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textColor="#FF8A8A96"
+                    android:textSize="14sp"
+                    tools:text="还在疑惑什么" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/lyricCurrent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="3"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    tools:text="黄昏 是另一种答案" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/lyricNext"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textColor="#FF8A8A96"
+                    android:textSize="14sp"
+                    tools:text="当月光洒在…" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/lyricNext2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textColor="#FF3E3E48"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 下一首预览 -->
+        <LinearLayout
+            android:id="@+id/nextPreviewCard"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="2dp"
+            android:background="@drawable/bg_music_next_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/nextCover"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_music_note" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_next"
+                    android:textColor="#FF8A8F9A"
+                    android:textSize="10sp" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/nextTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#FFE0E2E8"
+                    android:textSize="13sp"
+                    tools:text="浅影阿《春涧》" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/nextPlayBtn"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:contentDescription="@string/music_next"
+                android:padding="6dp"
+                android:src="@drawable/ic_music_next"
+                app:tint="#FF4E9FFF" />
+        </LinearLayout>
+
+        <!-- 进度条 -->
+        <LinearLayout
+            android:id="@+id/progressArea"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
 
                 <SeekBar
                     android:id="@+id/seek"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:max="100"
+                    android:progressBackgroundTint="#FF2C2C36"
                     android:progressTint="#FF4E9FFF"
+                    android:splitTrack="false"
                     android:thumbTint="#FFFFFFFF"
-                    tools:progress="40" />
+                    tools:progress="7" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/seekBubble"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/position"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:textColor="#FF9E9EA8"
-                        android:textSize="12sp"
-                        tools:text="00:00" />
-
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/duration"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="#FF9E9EA8"
-                        android:textSize="12sp"
-                        tools:text="04:35" />
-                </LinearLayout>
-            </LinearLayout>
+                    android:layout_gravity="top|center_horizontal"
+                    android:layout_marginTop="-14dp"
+                    android:background="@drawable/bg_music_seek_bubble"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="11sp"
+                    android:visibility="gone"
+                    tools:text="00:41"
+                    tools:visibility="visible" />
+            </FrameLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingBottom="8dp">
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/shuffleBtn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_music_shuffle"
-                    app:tint="#FF9E9EA8" />
-
-                <Space
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal">
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/position"
                     android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="#FF787884"
+                    android:textSize="10.5sp"
+                    tools:text="00:41" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/duration"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#FF787884"
+                    android:textSize="10.5sp"
+                    tools:text="03:03" />
+            </LinearLayout>
+        </LinearLayout>
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/prev"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:padding="13dp"
-                    android:src="@drawable/ic_music_prev"
-                    app:tint="#FFFFFFFF" />
+        <!-- 主控制 -->
+        <LinearLayout
+            android:id="@+id/controlArea"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/prev"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/music_prev"
+                android:padding="13dp"
+                android:src="@drawable/ic_music_prev"
+                app:tint="#FFFFFFFF" />
+
+            <FrameLayout
+                android:id="@+id/playWrap"
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
+                android:gravity="center">
+
+                <View
+                    android:id="@+id/playGlow"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_music_play_glow" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/play"
-                    android:layout_width="80dp"
-                    android:layout_height="80dp"
-                    android:layout_marginStart="24dp"
-                    android:layout_marginEnd="24dp"
-                    android:background="@drawable/bg_ios_circle"
-                    android:padding="28dp"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_music_play_flat"
+                    android:contentDescription="@string/music_play_pause"
+                    android:padding="18dp"
                     android:src="@drawable/ic_music_play"
                     app:tint="#FFFFFFFF" />
+            </FrameLayout>
 
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/next"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/music_next"
+                android:padding="13dp"
+                android:src="@drawable/ic_music_next"
+                app:tint="#FFFFFFFF" />
+        </LinearLayout>
+
+        <!-- 底部常用栏 -->
+        <LinearLayout
+            android:id="@+id/bottomBar"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/repeatBtn"
+                android:layout_width="64dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="2dp">
                 <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/next"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:padding="13dp"
-                    android:src="@drawable/ic_music_next"
+                    android:id="@+id/repeatIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@string/music_repeat"
+                    android:src="@drawable/ic_music_repeat"
                     app:tint="#FFFFFFFF" />
-
-                <Space
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/queueBtn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_music_queue"
-                    app:tint="#FF9E9EA8" />
-            </LinearLayout>
-
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:overScrollMode="never"
-                android:paddingBottom="14dp"
-                android:scrollbars="none">
-
-                <LinearLayout
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/repeatText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:text="@string/music_mode_seq"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="11sp"
+                    tools:text="顺序" />
+            </LinearLayout>
 
-                    <LinearLayout
-                        android:id="@+id/lyricBtn"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:paddingStart="18dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="18dp"
-                        android:paddingBottom="6dp">
+            <LinearLayout
+                android:id="@+id/shuffleBtn"
+                android:layout_width="64dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="2dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/shuffleIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@string/music_shuffle"
+                    android:src="@drawable/ic_music_shuffle"
+                    app:tint="#8CFFFFFF" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/music_mode_shuffle"
+                    android:textColor="#8CFFFFFF"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_music_lyric"
-                            app:tint="#FF9E9EA8" />
+            <LinearLayout
+                android:id="@+id/lyricBtn"
+                android:layout_width="64dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="2dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@string/music_lyric"
+                    android:src="@drawable/ic_music_lyric"
+                    app:tint="#8CFFFFFF" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="歌词"
+                    android:textColor="#8CFFFFFF"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/lyricLabel"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:text="@string/music_lyric"
-                            android:textColor="#FF9E9EA8"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/repeatBtn"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:paddingStart="18dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="18dp"
-                        android:paddingBottom="6dp">
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/repeatIcon"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_music_repeat"
-                            app:tint="#FF9E9EA8" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/repeatText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textColor="#FF9E9EA8"
-                            android:textSize="11sp"
-                            tools:text="顺序" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/pickBtn"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:paddingStart="18dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="18dp"
-                        android:paddingBottom="6dp">
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="24dp"
-                            android:src="@drawable/ic_music_folder"
-                            android:layout_height="24dp"
-                            app:tint="#FF9E9EA8" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:text="@string/music_pick_music"
-                            android:textColor="#FF9E9EA8"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/speedBtn"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:paddingStart="18dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="18dp"
-                        android:paddingBottom="6dp">
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_music_speed"
-                            app:tint="#FF9E9EA8" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/speedText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textColor="#FF9E9EA8"
-                            android:textSize="11sp"
-                            tools:text="1.0x" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/effectBtn"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:paddingStart="18dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="18dp"
-                        android:paddingBottom="6dp">
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_music_equalizer"
-                            app:tint="#FF9E9EA8" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/effectText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textColor="#FF9E9EA8"
-                            android:textSize="11sp"
-                            tools:text="音效" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/timerBtn"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:paddingStart="18dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="18dp"
-                        android:paddingBottom="6dp">
-
-                        <androidx.appcompat.widget.AppCompatImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_music_timer"
-                            app:tint="#FF9E9EA8" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/timerText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textColor="#FF9E9EA8"
-                            android:textSize="11sp"
-                            tools:text="定时" />
-                    </LinearLayout>
-                </LinearLayout>
-            </HorizontalScrollView>
+            <LinearLayout
+                android:id="@+id/favBtn"
+                android:layout_width="64dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="2dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/favIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@string/music_fav"
+                    android:src="@drawable/ic_music_fav"
+                    app:tint="#8CFFFFFF" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/music_favorite"
+                    android:textColor="#8CFFFFFF"
+                    android:textSize="11sp" />
+            </LinearLayout>
         </LinearLayout>
-    
-</RelativeLayout>
+
+        <!-- 隐藏控件：保留原代码逻辑 -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/title"
+                android:layout_width="1dp"
+                android:layout_height="1dp" />
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/artist"
+                android:layout_width="1dp"
+                android:layout_height="1dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 设置面板 -->
+    <FrameLayout
+        android:id="@+id/settingsPanel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#99000000"
+        android:clickable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/settingsSheet"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_music_sheet"
+            android:clickable="true"
+            android:orientation="vertical"
+            android:paddingTop="10dp"
+            android:paddingBottom="18dp">
+
+            <View
+                android:layout_width="36dp"
+                android:layout_height="4dp"
+                android:layout_gravity="center_horizontal"
+                android:background="#66FFFFFF" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/music_setting"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/settingsCloseBtn"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:contentDescription="@string/music_close"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_music_close"
+                    app:tint="#FFFFFFFF" />
+            </LinearLayout>
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxHeight="440dp"
+                android:scrollbars="none"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="4dp"
+                        android:background="@drawable/bg_music_card"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:paddingTop="7dp"
+                        android:paddingBottom="7dp"
+                        android:text="音质与音效"
+                        android:textColor="#FF9DBCF0"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout android:id="@+id/eqBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_equalizer" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_equalizer" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/effectBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_fx" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_fx" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <com.google.android.material.textview.MaterialTextView android:id="@+id/effectText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF8A94A3" android:textSize="12sp" tools:text="关闭" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/speedBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_speed" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_speed" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <com.google.android.material.textview.MaterialTextView android:id="@+id/speedText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF8A94A3" android:textSize="12sp" tools:text="正常" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/volumeBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_volume" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_system_volume" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_marginTop="14dp" android:layout_marginBottom="4dp"
+                        android:background="@drawable/bg_music_card" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="7dp" android:paddingBottom="7dp"
+                        android:text="播放与显示" android:textColor="#FF9DBCF0" android:textSize="11sp" android:textStyle="bold" />
+
+                    <LinearLayout android:id="@+id/timerBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_timer" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_sleep" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <com.google.android.material.textview.MaterialTextView android:id="@+id/timerText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF8A94A3" android:textSize="12sp" tools:text="关闭" />
+                    </LinearLayout>
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="50dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_lyric" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="桌面歌词" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/desktopLyricSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" app:thumbTint="@color/music_switch_thumb" app:trackTint="@color/music_switch_track" />
+                    </LinearLayout>
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="50dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/bg_music_viz_ring" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="频谱可视化" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/visualizerSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" app:thumbTint="@color/music_switch_thumb" app:trackTint="@color/music_switch_track" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/visualizerSpeedBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/bg_music_viz_ring" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="频谱波动速度" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <com.google.android.material.textview.MaterialTextView android:id="@+id/visualizerSpeedText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF8A94A3" android:textSize="12sp" tools:text="快" />
+                    </LinearLayout>
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="50dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_next" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="自动连播下一首" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/autoNextSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" app:thumbTint="@color/music_switch_thumb" app:trackTint="@color/music_switch_track" />
+                    </LinearLayout>
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_marginTop="14dp"
+                        android:text="@string/music_more" android:textColor="#FF6C8BB5" android:textSize="11sp" />
+
+                    <LinearLayout android:id="@+id/pickBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_folder" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_device" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/infoBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_info" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_song_info" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="50dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_timer" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_keep_screen_on" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <androidx.appcompat.widget.SwitchCompat android:id="@+id/keepScreenSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" app:thumbTint="@color/music_switch_thumb" app:trackTint="@color/music_switch_track" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/lyricSettingBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_lyric" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_lyric_settings" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="字号" android:textColor="#FF8A94A3" android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/lyricOffsetBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_timer" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="歌词校准" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <com.google.android.material.textview.MaterialTextView android:id="@+id/lyricOffsetText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0ms" android:textColor="#FF8A94A3" android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/abLoopBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_repeat" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="AB 循环" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <com.google.android.material.textview.MaterialTextView android:id="@+id/abLoopText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="关闭" android:textColor="#FF8A94A3" android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/soundBoostBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_fx" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="音效增强（低音/环绕/混响）" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/favoriteListBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_fav" app:tint="#FFC9D2E0" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="我的收藏 / 播放历史" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                    </LinearLayout>
+
+                </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
+    </FrameLayout>
+
+</FrameLayout>

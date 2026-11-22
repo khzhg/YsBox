@@ -296,11 +296,20 @@ public class PlayerSetting {
     }
 
     public static int getLyricsRows() {
-        return Math.min(Math.max(Prefers.getInt("lyrics_rows", 5), 1), 5);
+        return Math.min(Math.max(Prefers.getInt("lyrics_rows", 5), 1), 12);
     }
 
     public static void putLyricsRows(int value) {
-        Prefers.put("lyrics_rows", Math.min(Math.max(value, 1), 5));
+        Prefers.put("lyrics_rows", Math.min(Math.max(value, 1), 12));
+    }
+
+    /** 音频频谱（环形音频柱）波动速度档位：0 慢 / 1 标准 / 2 快 / 3 极快 */
+    public static int getVisualizerSpeed() {
+        return Math.min(Math.max(Prefers.getInt("visualizer_speed", 2), 0), 3);
+    }
+
+    public static void putVisualizerSpeed(int value) {
+        Prefers.put("visualizer_speed", Math.min(Math.max(value, 0), 3));
     }
 
     public static int getLyricsTextSizeOption() {

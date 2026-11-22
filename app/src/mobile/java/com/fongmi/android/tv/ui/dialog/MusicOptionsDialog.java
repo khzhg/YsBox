@@ -37,6 +37,8 @@ public class MusicOptionsDialog extends BaseBottomSheetDialog {
         return dialog;
     }
 
+    // 弹窗外观完全继承 BaseBottomSheetDialog：跟随全局弹窗风格（毛玻璃/白色/霓虹等）
+
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         return binding = DialogMusicOptionsBinding.inflate(getLayoutInflater());
@@ -79,7 +81,9 @@ public class MusicOptionsDialog extends BaseBottomSheetDialog {
 
         void render(String text, boolean active) {
             item.text.setText(text);
-            item.text.setTextColor(active ? 0xFF4E9FFF : 0xFFB8B8C2);
+            int accent = DialogThemeHelper.accent(requireContext());
+            int normal = DialogThemeHelper.primaryText(requireContext());
+            item.text.setTextColor(active ? accent : normal);
             item.text.setTextSize(active ? 16f : 15f);
             item.text.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }

@@ -4573,6 +4573,12 @@ public class HkPageActivity extends BaseActivity {
                 if (handleActionUrl(mu.trim(), it)) return;
                 // P1：hiker://page/ 子页面走 openPage，不进 V4
                 if (mu.trim().startsWith("hiker://page/") && openPage(it, mu)) return;
+                // 短剧规则：点条目直接进短剧播放器，不进普通详情页
+                if (com.fongmi.android.tv.utils.ShortDramaHelper.isShortDramaCategoryName(currentRule.getTitle())) {
+                    VideoActivity.startHkShortDrama(HkPageActivity.this,
+                            currentRule.getTitle(), mu, it.getTitle(), it.getPic());
+                    return;
+                }
                 openDetail(it, !fromContent, mu.contains("@lazyRule="));
             });
         }

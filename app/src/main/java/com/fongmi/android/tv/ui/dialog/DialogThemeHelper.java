@@ -42,6 +42,11 @@ public final class DialogThemeHelper {
         }
     }
 
+    /** 音乐播放器专用：始终深色弹窗（歌曲页本体是深色沉浸风，白底会吞掉浅色文字） */
+    @StyleRes public static int getMusicDarkTheme() {
+        return R.style.Theme_App_DialogAmoled;
+    }
+
     /** BottomSheet 弹窗专用 overlay：parent=ThemeOverlay.Material3.BottomSheetDialog，
         携带 bottomSheetStyle 白底；BaseBottomSheetDialog.getTheme() 应该用它 */
     @StyleRes public static int getSheetOverlay() {

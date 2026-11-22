@@ -744,7 +744,13 @@
     <string name="music_effect_flat">均衡</string>
     <string name="music_effect_bass">重低音</string>
     <string name="music_effect_vocal">人声</string>
-    <string name="music_speed_title">64ad653e500d901f</string>
-    <string name="music_fav_added">5df2653685cf</string>
-    <string name="music_fav_removed">5df253d66d88653685cf</string>
+    <string name="music_speed_title">播放速度</string>
+    <string name="music_fav_added">已加入收藏</string>
+    <string name="music_fav_removed">已取消收藏</string>
+    <string name="music_info">歌曲信息</string>
+    <string name="music_volume">音量</string>
+    <string name="music_fav">收藏</string>
+    <string name="music_repeat">循环</string>
+    <string name="music_shuffle">随机</string>
+    <string name="music_pick_music_short">选曲</string>
 </resources>

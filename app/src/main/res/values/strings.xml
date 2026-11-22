@@ -756,4 +756,10 @@
     <string name="music_speed_title">Playback Speed</string>
     <string name="music_fav_added">Added to Favorites</string>
     <string name="music_fav_removed">Removed from Favorites</string>
+    <string name="music_info">Song Info</string>
+    <string name="music_volume">Volume</string>
+    <string name="music_fav">Favorite</string>
+    <string name="music_repeat">Repeat</string>
+    <string name="music_shuffle">Shuffle</string>
+    <string name="music_pick_music_short">Pick</string>
 </resources>

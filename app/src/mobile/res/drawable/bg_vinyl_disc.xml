@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 黑胶唱片盘体：径向渐变 + 同心纹由 layer-list 叠加 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 盘体底色 -->
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:centerX="0.5"
+                android:centerY="0.5"
+                android:startColor="#FF1E1E26"
+                android:centerColor="#FF101016"
+                android:endColor="#FF0A0A0E"
+                android:gradientRadius="160dp" />
+        </shape>
+    </item>
+
+    <!-- 同心纹 -->
+    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
+        <shape android:shape="oval">
+            <stroke android:width="0.8dp" android:color="#14FFFFFF" />
+            <solid android:color="#00000000" />
+        </shape>
+    </item>
+    <item android:left="10dp" android:top="10dp" android:right="10dp" android:bottom="10dp">
+        <shape android:shape="oval">
+            <stroke android:width="0.8dp" android:color="#12FFFFFF" />
+            <solid android:color="#00000000" />
+        </shape>
+    </item>
+    <item android:left="16dp" android:top="16dp" android:right="16dp" android:bottom="16dp">
+        <shape android:shape="oval">
+            <stroke android:width="0.8dp" android:color="#10FFFFFF" />
+            <solid android:color="#00000000" />
+        </shape>
+    </item>
+    <item android:left="22dp" android:top="22dp" android:right="22dp" android:bottom="22dp">
+        <shape android:shape="oval">
+            <stroke android:width="0.8dp" android:color="#0EFFFFFF" />
+            <solid android:color="#00000000" />
+        </shape>
+    </item>
+    <item android:left="28dp" android:top="28dp" android:right="28dp" android:bottom="28dp">
+        <shape android:shape="oval">
+            <stroke android:width="0.8dp" android:color="#0CFFFFFF" />
+            <solid android:color="#00000000" />
+        </shape>
+    </item>
+    <item android:left="35dp" android:top="35dp" android:right="35dp" android:bottom="35dp">
+        <shape android:shape="oval">
+            <stroke android:width="0.8dp" android:color="#0AFFFFFF" />
+            <solid android:color="#00000000" />
+        </shape>
+    </item>
+
+    <!-- 左上高光弧 -->
+    <item android:left="6dp" android:top="6dp" android:right="6dp" android:bottom="6dp">
+        <shape android:shape="oval">
+            <gradient
+                android:type="linear"
+                android:angle="135"
+                android:startColor="#1AFFFFFF"
+                android:centerColor="#00FFFFFF"
+                android:endColor="#00FFFFFF" />
+            <stroke android:width="1.5dp" android:color="#00000000" />
+        </shape>
+    </item>
+</layer-list>

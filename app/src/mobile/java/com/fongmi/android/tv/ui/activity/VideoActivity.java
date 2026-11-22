@@ -327,6 +327,18 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         activity.startActivity(intent);
     }
 
+    /** 海阔短剧入口：点条目直接进短剧播放器（进页全屏播放）。 */
+    public static void startHkShortDrama(Activity activity, String ruleTitle, String itemUrl, String name, String pic) {
+        Intent intent = new Intent(activity, VideoActivity.class);
+        intent.putExtra("key", HkDetailBridge.siteKey(ruleTitle));
+        intent.putExtra("id", itemUrl);
+        intent.putExtra("name", name);
+        intent.putExtra("pic", pic);
+        intent.putExtra("hk_rule", ruleTitle);
+        intent.putExtra("hk_item_url", itemUrl);
+        intent.putExtra("short_drama", true);
+        activity.startActivity(intent);
+    }
     /** 海阔分支入口：单页点条目打开详情页（key 命名空间 hk_&lt;规则名&gt;）。 */
     public static void startHk(Activity activity, String ruleTitle, String itemUrl, String name, String pic) {
         Intent intent = new Intent(activity, VideoActivity.class);
@@ -1877,6 +1889,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void onRotate() {
+        // 与「音频」一致：没有播放链接/播放器时直接提示，不进入短剧模式
+        if (player() == null || player().isEmpty() || TextUtils.isEmpty(player().getUrl())) {
+            onNoData();
+            return;
+        }
         setR1Callback();
         // 功能栏旋转 = 进入短剧式竖屏播放器（复用短剧整套竖屏 UI/预下集/竖屏锁定）
         if (mShortDramaMode) {
@@ -1903,15 +1920,70 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         hideControl();
     }
 
-    /** 详情页点击「音频」：把当前正在播放的音频直链交给音乐播放器。 */
+    /** 详情页点击「音频」：把当前正在播放的音频直链交给音乐播放器。
+     *  先把本页播放停掉、并把当前进度带过去，避免两个播放器同时出声且从头播。 */
     private void onAudio() {
         if (player() == null) { onNoData(); return; }
         String url = player().getUrl();
         if (TextUtils.isEmpty(url)) { onNoData(); return; }
+        long position = 0;
+        try { position = player().getPosition(); } catch (Throwable ignored) { }
         // 取回 spider 解析时缓存的 lrc 歌词（按解析 key 索引）
         String lrc = com.fongmi.android.tv.utils.LyricsCache.get(player().getKey());
         if (TextUtils.isEmpty(lrc)) lrc = com.fongmi.android.tv.utils.LyricsCache.get(url);
-        com.fongmi.android.tv.ui.activity.MusicPlayerActivity.start(this, url, getVodName(), lrc);
+        // 歌名优先用当前选集名（如“黄昏”），其次是剧名，避免把整段标题塞进音乐页
+        String name = getVodName();
+        try {
+            if (mEpisodeAdapter != null) {
+                com.fongmi.android.tv.bean.Episode ep = mEpisodeAdapter.getActivated();
+                if (ep != null && !TextUtils.isEmpty(ep.getName())) name = ep.getName();
+            }
+        } catch (Throwable ignored) { }
+        // 封面：优先剧集海报，作为音乐播放器的专辑封面
+        String cover = getPic();
+        // 选集队列：把剧集列表(名称+选集原始url)编码成 JSON 传给音乐播放器。
+        // ★ 关键：选集的 url 是 spider 的原始 id（如 base64 串），不是直链；
+        //   音乐播放器需要用 siteKey+flag 调 SiteApi.playerContent 才能解析出真实直链+header。
+        String queueJson = "";
+        String queueFlag = "";
+        try {
+            if (mEpisodeAdapter != null) {
+                org.json.JSONArray arr = new org.json.JSONArray();
+                java.util.List<com.fongmi.android.tv.bean.Episode> eps = mEpisodeAdapter.getItems();
+                for (com.fongmi.android.tv.bean.Episode e : eps) {
+                    if (e == null) continue;
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("url", e.getUrl());
+                    o.put("name", e.getName());
+                    // 每集的封面用剧集海报兜底；歌词优先取该集缓存（若源已解析）
+                    String epPic = TextUtils.isEmpty(getPic()) ? "" : getPic();
+                    String epLrc = "";
+                    try {
+                        epLrc = com.fongmi.android.tv.utils.LyricsCache.get(e.getUrl());
+                        if (TextUtils.isEmpty(epLrc)) epLrc = com.fongmi.android.tv.utils.LyricsCache.get(e.getName());
+                    } catch (Throwable ignored) { }
+                    o.put("pic", TextUtils.isEmpty(epPic) ? "" : epPic);
+                    o.put("lrc", TextUtils.isEmpty(epLrc) ? "" : epLrc);
+                    arr.put(o);
+                }
+                queueJson = arr.toString();
+            }
+            if (mFlagAdapter != null) {
+                com.fongmi.android.tv.bean.Flag flag = mFlagAdapter.getActivated();
+                if (flag != null) queueFlag = flag.getFlag();
+            }
+        } catch (Throwable ignored) { }
+        String siteKey = getKey();
+        // 当前集在选集队列中的原始 id：用激活选集的 url，供音乐播放器定位/解析
+        String currentId = "";
+        try {
+            com.fongmi.android.tv.bean.Episode ep = mEpisodeAdapter == null ? null : mEpisodeAdapter.getActivated();
+            if (ep != null) currentId = ep.getUrl();
+        } catch (Throwable ignored) { }
+        // 停掉本页播放（含后台服务），声音只留给音乐播放器
+        try { player().pause(); } catch (Throwable ignored) { }
+        try { player().stop(); } catch (Throwable ignored) { }
+        com.fongmi.android.tv.ui.activity.MusicPlayerActivity.start(this, url, name, lrc, position, cover, queueJson, siteKey, queueFlag, currentId);
     }
 
     private void onEdition() {
@@ -2407,7 +2479,6 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (duration <= 0 || duration > SHORT_DRAMA_MAX_EPISODE_MS) return;   // 单集不够短，不是短剧
         int count = mEpisodeAdapter == null ? 0 : mEpisodeAdapter.getItemCount();
         if (count < 3) return;                                               // 单条播放不是剧
-        if (!pm.isPortrait()) return;                                        // 横屏画面不是短剧
         mShortDramaMode = true;
         getIntent().putExtra("short_drama", true);
         if (!isFullscreen()) enterFullscreen();

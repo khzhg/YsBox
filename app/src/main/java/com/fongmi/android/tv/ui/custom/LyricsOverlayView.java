@@ -37,7 +37,7 @@ import java.util.List;
 
 public class LyricsOverlayView extends FrameLayout {
 
-    private static final int ROWS = 5;
+    private static final int ROWS = 12;
     private static final long WORD_REFRESH_MS = 50;
     private static final long AUDIO_STAGE_WORD_REFRESH_MS = 16;
     private static final long ROW_FADE_DURATION_MS = 160;
