@@ -75,13 +75,13 @@ public class TypeAllDialog extends BaseBottomSheetDialog {
 
     /**
      * 限制分类弹窗最大高度：原实现返回 0 = 不限制，分类多时一屏塞 20 多行，
-     * 既难找也不美观。这里限制为屏幕高度的 68%，超出部分内部滚动。
+     * 既难找也不美观。现统一为屏高 50%，超出部分内部滚动。
      */
     @Override
     protected int getMaxHeight() {
         try {
-            int screenH = getResources().getDisplayMetrics().heightPixels;
-            return Math.round(screenH * 0.68f);
+            // 与播放器设置弹窗（音频/弹幕/倍速/字幕/画面/控制面板）保持一致：屏高 50%
+            return ResUtil.getScreenHeight() / 2;
         } catch (Throwable ignored) {
             return 0;
         }

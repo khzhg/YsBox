@@ -48,9 +48,9 @@ public class FilterDialog extends BaseBottomSheetDialog {
         binding.recycler.setAdapter(new FilterAdapter(listener, filter, true));
     }
 
-    /** 限制筛选弹窗最大高度：最多约 62% 屏高，内容少时按内容收缩 */
+    /** 限制筛选弹窗最大高度：屏高 50%，与播放器设置弹窗一致 */
     @Override
     protected int getMaxHeight() {
-        return (int) Math.min(ResUtil.getScreenHeight() * 0.62f, ResUtil.dp2px(560));
+        return ResUtil.getScreenHeight() / 2;
     }
 }
