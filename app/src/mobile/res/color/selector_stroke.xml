@@ -2,5 +2,9 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="?attr/dialogAccent" android:state_selected="true" />
     <item android:color="?attr/colorOutlineVariant" android:state_enabled="false" />
-    <item android:color="#26FFFFFF" />
+    <!-- 未选中描边：原 #26FFFFFF 仅 15% 白，在白卡/白弹窗上完全不可见，
+         导致控制面板「原始/16:9」等胶囊看起来没有边框。
+         这里改为「主题色 35% 透明度」，既能在白底上显出胶囊轮廓，
+         又与选中态/滑块/进度条保持同一色系（用户要求：边框和进度条同色）。 -->
+    <item android:color="?attr/dialogAccent" android:alpha="0.35" />
 </selector>

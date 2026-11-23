@@ -96,6 +96,30 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         setPlayer();
         setParse();
         setOsdText();
+        applyChipStyles();
+    }
+
+    /**
+     * 统一控制面板里所有选项胶囊的外观，与详情页「线路」胶囊保持一致。
+     * <p>这些控件在 XML 里用的是 {@code @drawable/shape_accent}，其未选中描边是
+     * {@code #26FFFFFF}（15% 白），白色弹窗面板上几乎看不见，观感上就是「没有边框」。
+     * 改走 {@link ChipThemeHelper#applyDialog} 后带上 1dp 描边，深浅面板都成立。</p>
+     * <p>圆角沿用 8dp（与原 shape_accent 一致），不改变既有尺寸节奏。</p>
+     */
+    private void applyChipStyles() {
+        float radius = 8f;
+        ChipThemeHelper.applyDialogChips(scales, radius);
+        ChipThemeHelper.applyDialogChips(Arrays.asList(
+                binding.player, binding.decode, binding.opening, binding.ending,
+                binding.edition, binding.chapter, binding.repeat, binding.timer
+        ), radius);
+        ChipThemeHelper.applyDialogChips(Arrays.asList(
+                binding.text, binding.audio, binding.video
+        ), radius);
+        ChipThemeHelper.applyDialogChips(Arrays.asList(
+                binding.osdTitle, binding.osdResolution, binding.osdTime, binding.osdProgress,
+                binding.osdTraffic, binding.osdMini, binding.osdDiagnostics
+        ), radius);
     }
 
     @Override

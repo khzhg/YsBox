@@ -152,7 +152,11 @@ public final class GroupHeaderUtil {
             if (TAG.equals(tag) || TAG_SECTION.equals(tag)) {
                 text.setTextColor(color);
                 text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
-                text.setTypeface(text.getTypeface(), android.graphics.Typeface.NORMAL);
+                // 注意：不能写 setTypeface(getTypeface(), NORMAL)。
+                // XML textStyle="bold" 会让 getTypeface() 返回 Bold 字体对象，
+                // Typeface.create(bold, NORMAL) 在多数 ROM 上仍返回 Bold，
+                // 导致「统一为常规字重」实际不生效（网络与存储依旧偏粗）。
+                text.setTypeface(null, android.graphics.Typeface.NORMAL);
                 tighten(text);
             }
         }

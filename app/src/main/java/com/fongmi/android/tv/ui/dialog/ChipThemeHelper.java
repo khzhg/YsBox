@@ -295,7 +295,8 @@ public final class ChipThemeHelper {
      */
     public static void applyGroupHeaderTextStyle(TextView view) {
         view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
-        view.setTypeface(view.getTypeface(), android.graphics.Typeface.NORMAL);
+        // 同 GroupHeaderUtil：必须传 null 才能清掉 XML 的 bold
+        view.setTypeface(null, android.graphics.Typeface.NORMAL);
         try {
             Context ctx = view.getContext();
             float density = ctx.getResources().getDisplayMetrics().density;
@@ -331,7 +332,12 @@ public final class ChipThemeHelper {
         float density = ctx.getResources().getDisplayMetrics().density;
         int accent = DialogThemeHelper.accent(ctx);
         int surface = DialogThemeHelper.surfaceColor(ctx);
-        boolean light = !isLight(surface);
+        // 这里语义是「弹窗面板本身是否是浅色」。
+        // 原先写成 !isLight(surface)，把浅面板判成深面板，后果是：
+        //   normalStroke 取到 0x26FFFFFF（15% 白）—— 白色面板上完全不可见，
+        //   所以「纯白 Material」「iOS 风格」等白色弹窗里的胶囊全都像没有边框。
+        // 同时 normalBg 也错给了 0x24000000（深色半透明），白底上出现灰块。
+        boolean light = isLight(surface);
         // 底色由弹窗表面色派生：浅色面板用纯白不透明底，深色面板用半透明深灰黑，保证任何风格都看得清
         int normalBg = light ? 0xFFFFFFFF : 0x24000000;
         int normalStroke = light ? 0x26000000 : 0x26FFFFFF;
@@ -348,12 +354,19 @@ public final class ChipThemeHelper {
         sb.setColor(accent);
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_activated}, sb);
+        // 兼容老控件（如 ControlDialog 的「原始/16:9」）用 setSelected() 表达选中，
+        // 只认 state_activated 会让它们点了不变色。
+        states.addState(new int[]{android.R.attr.state_selected}, sb);
         states.addState(new int[]{android.R.attr.state_focused}, sb);
         states.addState(new int[]{}, nb);
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33808080), states, null));
         view.setTextColor(new ColorStateList(
-                new int[][]{{android.R.attr.state_activated}, {android.R.attr.state_focused}, {}},
-                new int[]{selTx, selTx, normalTx}));
+                new int[][]{
+                        {android.R.attr.state_activated},
+                        {android.R.attr.state_selected},
+                        {android.R.attr.state_focused},
+                        {}},
+                new int[]{selTx, selTx, selTx, normalTx}));
         int px = Math.round(12 * density), py = Math.round(6 * density);
         view.setPadding(px, py, px, py);
         view.setSingleLine();
@@ -365,6 +378,23 @@ public final class ChipThemeHelper {
         }
         updateMarquee(view);
     }
+    /**
+     * 批量把一组选项 TextView 统一成「线路胶囊」同款外观（含 1dp 描边）。
+     * <p>用于 ControlDialog 的缩放/播放/轨道/其它等选项组：这些控件原先用
+     * {@code @drawable/shape_accent}，其未选中描边为 {@code #26FFFFFF}（15% 白），
+     * 在白色弹窗面板上完全不可见，看起来「没有边框」，与详情页线路胶囊不一致。</p>
+     *
+     * @param views    选项控件（不可为 null）
+     * @param radiusDp 圆角，与调用方原视觉一致即可（通常 8f 或 20f）
+     */
+    public static void applyDialogChips(java.util.List<? extends TextView> views, float radiusDp) {
+        if (views == null) return;
+        for (TextView v : views) {
+            if (v == null) continue;
+            applyDialog(v, radiusDp);
+        }
+    }
+
     private static boolean isLight(int c) {
         return 0.299 * android.graphics.Color.red(c) + 0.587 * android.graphics.Color.green(c) + 0.114 * android.graphics.Color.blue(c) > 160;
     }
