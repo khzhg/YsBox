@@ -132,6 +132,12 @@
             </intent-filter>
         </service>
 
+        <!-- 音乐悬浮球前台保活：让独立 ExoPlayer 在后台稳定播放 -->
+        <service
+            android:name=".service.MusicPlaybackKeepAlive"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />

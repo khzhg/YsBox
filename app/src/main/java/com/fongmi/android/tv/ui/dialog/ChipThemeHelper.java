@@ -280,9 +280,10 @@ public final class ChipThemeHelper {
         view.setMarqueeRepeatLimit(-1);
         view.setHorizontalFadingEdgeEnabled(true);
         if (view.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) {
-            view.setSelected(true);
             view.setTag(com.fongmi.android.tv.R.id.tag_chip_applied, Boolean.TRUE);
+            installAutoMarquee(view);
         }
+        updateMarquee(view);
     }
     /** 弹窗内胶囊：跟随弹窗风格明暗，与弹窗表面拉开对比；选中态=弹窗强调色实底。 */
     public static void applyDialog(TextView view, float radiusDp) {
@@ -291,14 +292,16 @@ public final class ChipThemeHelper {
         int accent = DialogThemeHelper.accent(ctx);
         int surface = DialogThemeHelper.surfaceColor(ctx);
         boolean light = !isLight(surface);
-        // 底色由弹窗表面色派生：深色面板上铺亮底(白 26%)，浅色面板上铺暗底(黑 14%)，保证任何风格都看得清
-        int normalBg = light ? 0x42FFFFFF : 0x24000000;
-        int normalTx = light ? 0xF5FFFFFF : 0xE6101216;
+        // 底色由弹窗表面色派生：浅色面板用纯白不透明底，深色面板用半透明深灰黑，保证任何风格都看得清
+        int normalBg = light ? 0xFFFFFFFF : 0x24000000;
+        int normalStroke = light ? 0x26000000 : 0x26FFFFFF;
+        int normalTx = light ? 0xFF101216 : 0xE6101216;
         int selTx = isLight(accent) ? 0xFF101216 : 0xFFFFFFFF;
         GradientDrawable nb = new GradientDrawable();
         nb.setShape(GradientDrawable.RECTANGLE);
         nb.setCornerRadius(radiusDp * density);
         nb.setColor(normalBg);
+        nb.setStroke(Math.round(1 * density), normalStroke);
         GradientDrawable sb = new GradientDrawable();
         sb.setShape(GradientDrawable.RECTANGLE);
         sb.setCornerRadius(radiusDp * density);
@@ -311,24 +314,46 @@ public final class ChipThemeHelper {
         view.setTextColor(new ColorStateList(
                 new int[][]{{android.R.attr.state_activated}, {android.R.attr.state_focused}, {}},
                 new int[]{selTx, selTx, normalTx}));
-        int px = Math.round(12 * density), py = Math.round(8 * density);
+        int px = Math.round(12 * density), py = Math.round(6 * density);
         view.setPadding(px, py, px, py);
         view.setSingleLine();
         view.setEllipsize(TextUtils.TruncateAt.MARQUEE);
         view.setMarqueeRepeatLimit(-1);
         if (view.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) {
-            view.setSelected(true);
             view.setTag(com.fongmi.android.tv.R.id.tag_chip_applied, Boolean.TRUE);
+            installAutoMarquee(view);
         }
+        updateMarquee(view);
     }
     private static boolean isLight(int c) {
         return 0.299 * android.graphics.Color.red(c) + 0.587 * android.graphics.Color.green(c) + 0.114 * android.graphics.Color.blue(c) > 160;
     }
-    /** 选中态开关：activated 背景联动 + marquee 滚动开关 */
+    /** 选中态开关：只联动背景(activated)；跑马灯由 installAutoMarquee 按文字是否溢出自动决定 */
     public static void select(TextView view, boolean on) {
         view.setActivated(on);
-        // 已 apply() 过的胶囊需要常驻 selected 才能跑马灯；普通选择器仍由 on 控制选中态
-        boolean marquee = view.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) != null;
-        view.setSelected(on || marquee);
+        updateMarquee(view);
+    }
+
+    /** 文字变化/布局后调用：只有文字宽度超过胶囊可用宽度(显示不全)时才 selected 跑马灯 */
+    public static void updateMarquee(TextView v) {
+        if (v == null || v.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) return;
+        CharSequence text = v.getText();
+        if (text == null || text.length() == 0) { v.setSelected(false); return; }
+        float avail = v.getWidth() - v.getPaddingLeft() - v.getPaddingRight();
+        if (avail <= 0) { v.setSelected(false); return; }
+        float need = v.getPaint().measureText(text.toString());
+        v.setSelected(need > avail + 0.5f);
+    }
+
+    /**
+     * 给胶囊装上「按需跑马灯」：在文字变化、尺寸变化后自动测量，
+     * 只有真正显示不全才滚动，显示得下时保持静止。
+     */
+    private static void installAutoMarquee(TextView v) {
+        // 只装一次：用一个自定义 key（-1 非法资源 id 不可用），这里复用 view 的 tag key 机制
+        if (v.getTag(0x7F000001) != null) return;
+        v.setTag(0x7F000001, Boolean.TRUE);
+        v.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> updateMarquee((TextView) view));
+        v.post(() -> updateMarquee(v));
     }
 }

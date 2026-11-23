@@ -4,18 +4,14 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
 
 /**
- * 短剧识别：全部自动判断，没有任何手动标识。
- * 1) 插件文件名含「短剧」或「[短]」；
- * 2) 分类名含 短剧/竖屏/微剧/micro；
- * 视频本体判定在起播后由 VideoActivity.maybePromoteShortDrama 按
- * 时长≤8分钟+≥3集自动升格，不再按封面/集名猜测。
+ * 短剧识别：名称命中关键词即短剧（关键词可在设置里改，默认 短剧/[短]/漫剧）。
+ * 不再用时长/集数判断，只按关键词。
  */
 public class ShortDramaHelper {
 
-    /** 插件（PY/JS 文件）是否短剧：只看文件名。 */
+    /** 插件（PY/JS 文件）是否短剧：文件名命中短剧关键词。 */
     public static boolean isPluginShortDrama(String fileName) {
-        if (fileName == null || fileName.isEmpty()) return false;
-        return fileName.contains("短剧") || fileName.contains("[短]");
+        return ShortDramaDetectSetting.matches(fileName);
     }
 
     /** 通过站点 key 找到其插件文件名，再判断。 */
@@ -36,11 +32,17 @@ public class ShortDramaHelper {
         }
     }
 
-    /** 分类名自动匹配：短剧/竖屏/微剧/micro（不区分大小写）。 */
+    /** 分类名匹配：命中短剧关键词，或竖屏/微剧/micro（不区分大小写）。 */
     public static boolean isShortDramaCategoryName(String name) {
         if (name == null || name.isEmpty()) return false;
         String n = name.toLowerCase();
-        return n.contains("短剧") || n.contains("竖屏") || n.contains("微剧") || n.contains("micro");
+        if (ShortDramaDetectSetting.matches(name)) return true;
+        return n.contains("竖屏") || n.contains("micro");
+    }
+
+    /** 标题/片名是否命中短剧关键词（供详情页按标题识别）。 */
+    public static boolean isShortDramaName(String name) {
+        return ShortDramaDetectSetting.matches(name);
     }
 
     /** 点击分流：插件文件名或分类名命中短剧即直接进短剧播放。 */

@@ -98,6 +98,17 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         setTitle();
         setLogo();
         tintOverflow();
+        applyStatusBarInset();
+    }
+
+    /** 全屏沉浸模式下工具条会顶到状态栏：给 AppBar 补状态栏高度的顶部内边距 */
+    private void applyStatusBarInset() {
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(mBinding.appBar, (v, insets) -> {
+            int top = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top;
+            v.setPadding(v.getPaddingLeft(), top, v.getPaddingRight(), v.getPaddingBottom());
+            return insets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(mBinding.appBar);
     }
 
     @Override

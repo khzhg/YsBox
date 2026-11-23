@@ -191,14 +191,14 @@ public class Setting {
     }
 
     public static int getDialogStyle() {
-        return Math.clamp(Prefers.getInt("dialog_style", 6), MIN_DIALOG_STYLE, MAX_DIALOG_STYLE);
+        return Math.clamp(Prefers.getInt("dialog_style", 3), MIN_DIALOG_STYLE, MAX_DIALOG_STYLE);
     }
 
     public static void putDialogStyle(int style) {
         Prefers.put("dialog_style", style);
     }
     public static int getChipStyle() {
-        return Prefers.getInt("chip_style", 0);
+        return Prefers.getInt("chip_style", 1);
     }
     public static void putChipStyle(int style) {
         Prefers.put("chip_style", style);

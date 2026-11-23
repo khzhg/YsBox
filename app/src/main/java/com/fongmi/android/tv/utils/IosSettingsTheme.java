@@ -39,6 +39,8 @@ public final class IosSettingsTheme {
     public static final String TAG_VALUE = "ios_value";
     public static final String TAG_TERTIARY = "ios_tertiary";
     public static final String TAG_TINT_TEXT = "ios_tint_text";
+    /** 分组标题（站点与内容 / 网络与存储 …）：跟随主题强调色 */
+    public static final String TAG_SECTION = "ios_section";
     public static final String TAG_DESTRUCTIVE_TEXT = "ios_destructive_text";
 
     // 深色档配色（半透明深灰黑 + 白字）
@@ -129,6 +131,17 @@ public final class IosSettingsTheme {
                 break;
             case TAG_VALUE:
                 if (v instanceof TextView) ((TextView) v).setTextColor(light ? LIGHT_VALUE : DARK_VALUE);
+                break;
+            case TAG_SECTION:
+                if (v instanceof TextView) {
+                    // 分组标题：用主题强调色，未取到主题色时退回默认灰
+                    int accent = 0;
+                    try {
+                        accent = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.accent(v.getContext());
+                    } catch (Throwable ignored) {
+                    }
+                    ((TextView) v).setTextColor(accent != 0 ? accent : (light ? LIGHT_VALUE : DARK_VALUE));
+                }
                 break;
             case TAG_TERTIARY:
                 if (v instanceof TextView) ((TextView) v).setTextColor(light ? LIGHT_TERTIARY : DARK_TERTIARY);

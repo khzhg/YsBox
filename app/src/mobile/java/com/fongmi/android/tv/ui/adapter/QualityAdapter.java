@@ -41,6 +41,11 @@ public class QualityAdapter extends RecyclerView.Adapter<QualityAdapter.ViewHold
         return position;
     }
 
+    /** 当前画质数据（画质弹窗需要读取名称列表与选中项） */
+    public Result getResult() {
+        return result;
+    }
+
     @Override
     public int getItemCount() {
         return result.getUrl().getValues().size();

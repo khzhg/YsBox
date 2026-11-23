@@ -53,6 +53,11 @@ import java.util.Map;
 
 public class PlayerManager implements ParseCallback {
 
+    /** Music detection hook: set by VideoActivity so a music direct-link skips video playback. */
+    public interface OnMusicDetectedListener { void onMusicDetected(String url, java.util.Map<String, String> headers); }
+    private static volatile OnMusicDetectedListener sMusicListener = null;
+    public static void setOnMusicDetectedListener(OnMusicDetectedListener l) { sMusicListener = l; }
+
     private final PlayerEffectManager effects;
     private final Runnable runnable;
     private final Callback callback;
@@ -594,6 +599,12 @@ public class PlayerManager implements ParseCallback {
 
     public void start(PlaySpec spec, long timeout, long startPositionMs) {
         this.spec = spec;
+        OnMusicDetectedListener ml = sMusicListener;
+        if (ml != null && spec != null && spec.getUrl() != null
+                && com.fongmi.android.tv.utils.MusicFormat.isMusic(spec.getUrl())) {
+            try { ml.onMusicDetected(spec.getUrl(), spec.getHeaders()); } catch (Throwable ignored) { }
+            return;
+        }
         setMediaItem(timeout, startPositionMs);
     }
 
@@ -667,6 +678,12 @@ public class PlayerManager implements ParseCallback {
     public void onParseSuccess(Map<String, String> headers, String url, String from) {
         if (!TextUtils.isEmpty(from)) Notify.show(ResUtil.getString(R.string.parse_from, from));
         if (headers != null) headers.remove(HttpHeaders.RANGE);
+        OnMusicDetectedListener ml = sMusicListener;
+        if (ml != null && com.fongmi.android.tv.utils.MusicFormat.isMusic(url)) {
+            try { ml.onMusicDetected(url, headers); } catch (Throwable ignored) { }
+            pendingStartPositionMs = C.TIME_UNSET;
+            return;
+        }
         if (spec != null) spec.setHeaders(headers);
         if (spec != null) spec.setUrl(url);
         startCurrent(pendingStartPositionMs);

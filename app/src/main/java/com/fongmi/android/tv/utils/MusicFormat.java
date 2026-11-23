@@ -24,6 +24,21 @@ public final class MusicFormat {
         if (fragment >= 0) end = Math.min(end, fragment);
         token = token.substring(0, end);
         for (String extension : EXTENSIONS) if (token.endsWith(extension)) return true;
+        // 自定义关键词判断：文件名/标题含关键词（如 [听]、音乐）也算音乐
+        if (matchesKeyword(value)) return true;
+        return false;
+    }
+
+    /** 是否命中自定义音乐识别关键词（不区分大小写，逗号/空格/分号分隔）。 */
+    public static boolean matchesKeyword(String value) {
+        if (value == null || value.isEmpty()) return false;
+        String rules = MusicDetectSetting.getKeywords();
+        if (rules == null || rules.trim().isEmpty()) return false;
+        String v = value.toLowerCase(Locale.US);
+        for (String rule : rules.split("[,\\s;；，]+")) {
+            if (rule.isEmpty()) continue;
+            if (v.contains(rule.toLowerCase(Locale.US))) return true;
+        }
         return false;
     }
 

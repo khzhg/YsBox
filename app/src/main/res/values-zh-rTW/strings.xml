@@ -528,6 +528,10 @@
     <string name="setting_pan_drive_login">網盤登入</string>
     <string name="setting_server_login">伺服器登入</string>
     <string name="setting_mini_app">海闊小程式</string>
+    <string name="setting_music_detect">音樂辨識關鍵字</string>
+    <string name="setting_music_detect_hint">標題或檔案名稱含關鍵字即進入音樂播放器</string>
+    <string name="setting_drama_detect">短劇辨識關鍵字</string>
+    <string name="setting_drama_detect_hint">標題或檔案名稱含關鍵字即進入短劇播放器</string>
     <string name="plugin_search_hint">搜尋腳本名稱</string>
     <string name="setting_mini_app_on">已開啟</string>
     <string name="setting_mini_app_off">已關閉</string>

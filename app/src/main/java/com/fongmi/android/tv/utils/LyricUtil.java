@@ -13,6 +13,9 @@ public final class LyricUtil {
     /** 形如 [mm:ss.xx] 的时间戳 */
     private static final Pattern TIME = Pattern.compile("\\[(\\d{1,2}):(\\d{1,2})(?:[.:](\\d{1,3}))?]");
 
+    /** 逐字增强 LRC 的 <start,duration> 字级标记，展示时需剔除 */
+    private static final Pattern WORD_MARK = Pattern.compile("<\\d+,-?\\d+>");
+
     private LyricUtil() {
     }
 
@@ -50,16 +53,18 @@ public final class LyricUtil {
                 }
             }
             body.append(block, last, block.length());
-            String lyric = body.toString().trim();
+            String lyric = WORD_MARK.matcher(body.toString()).replaceAll("").trim();
             if (times.isEmpty()) {
-                if (!lyric.isEmpty()) lines.add(new Line(-1, lyric));
+                // no timestamp = metadata line, skip it
             } else {
                 for (long t : times) lines.add(new Line(t, lyric));
             }
         }
+
         lines.sort((a, b) -> Long.compare(a.timeMs, b.timeMs));
         return lines;
     }
+
 
     /** 找到当前时间应高亮的行索引；无匹配返回 -1。 */
     public static int findIndex(List<Line> lines, long timeMs) {

@@ -236,7 +236,7 @@ public class PlayerSetting {
     }
 
     public static boolean isOsdTitle() {
-        return Prefers.getBoolean("player_osd_title", true);
+        return Prefers.getBoolean("player_osd_title", false);
     }
 
     public static void putOsdTitle(boolean value) {
@@ -244,7 +244,7 @@ public class PlayerSetting {
     }
 
     public static boolean isOsdResolution() {
-        return Prefers.getBoolean("player_osd_resolution", true);
+        return Prefers.getBoolean("player_osd_resolution", false);
     }
 
     public static void putOsdResolution(boolean value) {
@@ -260,7 +260,7 @@ public class PlayerSetting {
     }
 
     public static boolean isOsdProgress() {
-        return Prefers.getBoolean("player_osd_progress", true);
+        return Prefers.getBoolean("player_osd_progress", false);
     }
 
     public static void putOsdProgress(boolean value) {
@@ -367,10 +367,10 @@ public class PlayerSetting {
     }
 
     public static void resetOsd() {
-        Prefers.put("player_osd_title", true);
-        Prefers.put("player_osd_resolution", true);
+        Prefers.put("player_osd_title", false);
+        Prefers.put("player_osd_resolution", false);
         Prefers.put("player_osd_time", false);
-        Prefers.put("player_osd_progress", true);
+        Prefers.put("player_osd_progress", false);
         Prefers.put("player_osd_traffic", false);
         Prefers.put("player_osd_mini", false);
         Prefers.put("player_osd_diagnostics", false);

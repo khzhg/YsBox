@@ -74,33 +74,10 @@
                     tools:text="周传雄" />
             </LinearLayout>
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/fullscreenBtn"
+            <!-- 顶部只留收起与标题；全屏/队列/设置已移到底部 bottomBar -->
+            <View
                 android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:contentDescription="沉浸全屏"
-                android:padding="9dp"
-                android:src="@drawable/ic_music_full"
-                app:tint="#FFFFFFFF" />
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/queueBtn"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:contentDescription="@string/music_queue"
-                android:padding="9dp"
-                android:src="@drawable/ic_music_queue"
-                app:tint="#FFFFFFFF" />
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/settingsBtn"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/music_setting"
-                android:padding="9dp"
-                android:src="@drawable/ic_music_settings_gear"
-                app:tint="#FFFFFFFF" />
+                android:layout_height="40dp" />
         </LinearLayout>
 
         <!-- 黑胶 + 频谱环 -->
@@ -197,8 +174,8 @@
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="2"
-                    android:textColor="#FF3E3E48"
-                    android:textSize="12.5sp"
+                    android:textColor="#FF6A6A78"
+                    android:textSize="11sp"
                     android:visibility="gone" />
 
                 <com.google.android.material.textview.MaterialTextView
@@ -209,26 +186,26 @@
                     android:gravity="center"
                     android:maxLines="2"
                     android:textColor="#FF5A5A66"
-                    android:textSize="12.5sp"
+                    android:textSize="11sp"
                     tools:text="词：周传雄" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/lyricPrev"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="3dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="2"
                     android:textColor="#FF8A8A96"
-                    android:textSize="14sp"
+                    android:textSize="12sp"
                     tools:text="还在疑惑什么" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/lyricCurrent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="3"
@@ -241,12 +218,12 @@
                     android:id="@+id/lyricNext"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="3dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="2"
                     android:textColor="#FF8A8A96"
-                    android:textSize="14sp"
+                    android:textSize="12sp"
                     tools:text="当月光洒在…" />
 
                 <com.google.android.material.textview.MaterialTextView
@@ -256,10 +233,20 @@
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="2"
-                    android:textColor="#FF3E3E48"
-                    android:textSize="12.5sp"
+                    android:textColor="#FF6A6A78"
+                    android:textSize="11sp"
                     android:visibility="gone" />
             </LinearLayout>
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/lyricList"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:paddingTop="160dp"
+                android:paddingBottom="180dp"
+                android:scrollbars="none"
+                android:visibility="gone" />
         </FrameLayout>
 
         <!-- 下一首预览 -->
@@ -449,7 +436,7 @@
 
             <LinearLayout
                 android:id="@+id/repeatBtn"
-                android:layout_width="64dp"
+                android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:gravity="center"
@@ -474,7 +461,7 @@
 
             <LinearLayout
                 android:id="@+id/shuffleBtn"
-                android:layout_width="64dp"
+                android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:gravity="center"
@@ -497,7 +484,7 @@
 
             <LinearLayout
                 android:id="@+id/lyricBtn"
-                android:layout_width="64dp"
+                android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:gravity="center"
@@ -519,7 +506,7 @@
 
             <LinearLayout
                 android:id="@+id/favBtn"
-                android:layout_width="64dp"
+                android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:gravity="center"
@@ -536,6 +523,51 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/music_favorite"
+                    android:textColor="#8CFFFFFF"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- 从顶部移下来的：全屏/队列/设置 -->
+            <LinearLayout
+                android:id="@+id/queueBtn"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="2dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@string/music_queue"
+                    android:src="@drawable/ic_music_queue"
+                    app:tint="#8CFFFFFF" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/music_queue"
+                    android:textColor="#8CFFFFFF"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/settingsBtn"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="2dp">
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@string/music_setting"
+                    android:src="@drawable/ic_music_settings_gear"
+                    app:tint="#8CFFFFFF" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/music_setting"
                     android:textColor="#8CFFFFFF"
                     android:textSize="11sp" />
             </LinearLayout>

@@ -37,3 +37,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# 本地备份文件
+*.bak_*

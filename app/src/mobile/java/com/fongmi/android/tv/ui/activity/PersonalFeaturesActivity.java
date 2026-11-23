@@ -52,6 +52,8 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.aggregatedSearch.setOnClickListener(this::setAggregatedSearch);
         mBinding.miniApp.setOnClickListener(view -> toggleMiniApp());
         mBinding.debugFloat.setOnClickListener(this::setDebugFloat);
+        mBinding.musicDetect.setOnClickListener(view -> editMusicDetectKeywords());
+        mBinding.dramaDetect.setOnClickListener(view -> editDramaDetectKeywords());
     }
 
     @Override
@@ -67,6 +69,46 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.aggregatedSearchText.setText(Setting.getSwitch(Setting.isAggregatedSearch()));
         mBinding.miniAppText.setText(MiniAppActivity.isEnabled(this) ? R.string.state_on : R.string.state_off);
         mBinding.debugFloatText.setText(com.fongmi.android.tv.debug.DebugCenter.isEnabled() ? R.string.state_on : R.string.state_off);
+        mBinding.musicDetectText.setText(com.fongmi.android.tv.utils.MusicDetectSetting.getKeywords());
+        mBinding.dramaDetectText.setText(com.fongmi.android.tv.utils.ShortDramaDetectSetting.getKeywords());
+    }
+
+    /** 编辑音乐识别关键词：逗号/空格分隔，标题或文件名命中即进音乐播放器。 */
+    private void editMusicDetectKeywords() {
+        final android.widget.EditText input = new android.widget.EditText(this);
+        input.setSingleLine(true);
+        input.setText(com.fongmi.android.tv.utils.MusicDetectSetting.getKeywords());
+        input.setSelection(input.getText().length());
+        input.setHint(com.fongmi.android.tv.utils.MusicDetectSetting.getDefaultKeywords());
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.setting_music_detect)
+                .setMessage(R.string.setting_music_detect_hint)
+                .setView(input)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, which) -> {
+                    com.fongmi.android.tv.utils.MusicDetectSetting.putKeywords(input.getText().toString());
+                    refresh();
+                })
+                .show();
+    }
+
+    /** 编辑短剧识别关键词：逗号/空格分隔，标题或文件名命中即进短剧播放器。 */
+    private void editDramaDetectKeywords() {
+        final android.widget.EditText input = new android.widget.EditText(this);
+        input.setSingleLine(true);
+        input.setText(com.fongmi.android.tv.utils.ShortDramaDetectSetting.getKeywords());
+        input.setSelection(input.getText().length());
+        input.setHint(com.fongmi.android.tv.utils.ShortDramaDetectSetting.getDefaultKeywords());
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.setting_drama_detect)
+                .setMessage(R.string.setting_drama_detect_hint)
+                .setView(input)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, which) -> {
+                    com.fongmi.android.tv.utils.ShortDramaDetectSetting.putKeywords(input.getText().toString());
+                    refresh();
+                })
+                .show();
     }
 
     private void setIncognito(View view) {

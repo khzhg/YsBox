@@ -13,6 +13,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.ForwardingPlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.CommandButton;
 import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.LibraryResult;
@@ -56,6 +57,9 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     public static final String LOCAL_BIND_ACTION = BuildConfig.APPLICATION_ID.concat(".LOCAL_BIND");
 
     private static final SessionCommand COMMAND_REPEAT = new SessionCommand(ActionEvent.REPEAT, Bundle.EMPTY);
+    /** 音乐页通过 MediaController 请求 service 播放音乐直链（带 header） */
+    public static final String ACTION_PLAY_MUSIC = BuildConfig.APPLICATION_ID.concat(".PLAY_MUSIC");
+    private static final SessionCommand COMMAND_PLAY_MUSIC = new SessionCommand(ACTION_PLAY_MUSIC, Bundle.EMPTY);
     private static final String ACTION_MEDIA_BROWSER_SERVICE = "android.media.browse.MediaBrowserService";
 
     private static volatile boolean running;
@@ -95,6 +99,26 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
 
     public PlayerManager player() {
         return player;
+    }
+
+    /* ===== 统一播放：详情页/音乐页/悬浮球共用 PlaybackService 的同一个 ExoPlayer ===== */
+    /** 音乐页或悬浮球占用共享播放器期间，详情页剧集状态机(reset/下一集/暂停)必须让位。 */
+    private static volatile boolean musicOccupied = false;
+    public static void setMusicOccupied(boolean v) { musicOccupied = v; }
+    public static boolean isMusicOccupied() { return musicOccupied; }
+
+    /** 共享的底层 ExoPlayer（PlayerManager 内部实例），供音乐页/悬浮球复用。 */
+    public ExoPlayer getSharedPlayer() {
+        Player p = player == null ? null : player.getPlayer();
+        return p instanceof ExoPlayer ? (ExoPlayer) p : null;
+    }
+
+    /** p 是否为当前共享播放器（防止各处误 release 它）。 */
+    public static boolean isShared(Player p) {
+        try {
+            PlaybackService svc = Server.get().getService();
+            return p != null && svc != null && svc.getSharedPlayer() == p;
+        } catch (Throwable e) { return false; }
     }
 
     private boolean hasNavigationCallback() {
@@ -178,6 +202,24 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
+        // 从最近任务划掉 App 时：如果还有声音在播（视频/音乐），或悬浮球正在后台播放，
+        // 不要立刻 shutdown，否则前台服务被停、音乐跟着断。
+        try {
+            if (player != null && player.isPlaying()) {
+                saveProgress();
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (player != null && player.getPlayer() != null
+                    && player.getPlayer().getPlaybackState() != Player.STATE_IDLE
+                    && player.getPlayer().getPlayWhenReady()) {
+                saveProgress();
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
         tryShutdown();
     }
 
@@ -191,7 +233,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     public void onDestroy() {
         running = false;
         releaseSession();
-        player.release();
+        if (!isMusicOccupied() && player != null) player.release();
         if (desktopLyrics != null) desktopLyrics.release();
         removeForeground();
         Server.get().setService(null);
@@ -200,6 +242,8 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     }
 
     private void stopAndClear() {
+        // 统一播放：音乐占用共享播放器期间，禁止 stop/clear，否则悬浮球/音乐页正在播的歌会被停掉
+        if (isMusicOccupied()) return;
         player.stop();
         player.clearPreload();
         player.clearMediaItems();
@@ -211,6 +255,8 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     }
 
     public void shutdown() {
+        // 统一播放：音乐占用时不关闭服务，保住共享 ExoPlayer
+        if (isMusicOccupied()) return;
         if (!running) return;
         running = false;
         stopAndClear();
@@ -278,7 +324,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     @Override
     public MediaSession.ConnectionResult onConnect(@NonNull MediaSession session, @NonNull MediaSession.ControllerInfo controller) {
         clients.connect(controller, getPackageName());
-        SessionCommands commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(COMMAND_REPEAT).build();
+        SessionCommands commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(COMMAND_REPEAT).add(COMMAND_PLAY_MUSIC).build();
         return new MediaLibrarySession.ConnectionResult.AcceptedResultBuilder(session).setAvailableSessionCommands(commands).build();
     }
 
@@ -293,7 +339,31 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
             dispatchRepeat();
             return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
         }
+        if (ACTION_PLAY_MUSIC.equals(customCommand.customAction)) {
+            playMusicFromCommand(args);
+            return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+        }
         return MediaLibrarySession.Callback.super.onCustomCommand(session, controller, customCommand, args);
+    }
+
+    /** 处理音乐页播放请求：用 PlaySpec 让 PlayerManager 播放带 header 的音乐直链。 */
+    private void playMusicFromCommand(Bundle args) {
+        try {
+            if (args == null) return;
+            String url = args.getString("url");
+            if (url == null || url.isEmpty()) return;
+            long position = args.getLong("position", 0);
+            String key = args.getString("key");
+            if (key == null || key.isEmpty()) key = url;
+            String title = args.getString("title");
+            java.util.Map<String, String> headers = new java.util.HashMap<>();
+            Bundle hb = args.getBundle("headers");
+            if (hb != null) for (String k : hb.keySet()) headers.put(k, hb.getString(k));
+            androidx.media3.common.MediaMetadata.Builder mb = new androidx.media3.common.MediaMetadata.Builder();
+            if (title != null && !title.isEmpty()) mb.setTitle(title);
+            setMusicOccupied(true);
+            player.start(PlaySpec.from(key, url, headers, mb.build()), com.fongmi.android.tv.Constant.TIMEOUT_PLAY, position);
+        } catch (Throwable ignored) { }
     }
 
     public boolean hasMediaClient() {

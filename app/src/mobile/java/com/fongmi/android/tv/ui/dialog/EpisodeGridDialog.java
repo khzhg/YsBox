@@ -88,12 +88,24 @@ public class EpisodeGridDialog extends BaseBottomSheetDialog {
     }
 
     private void setSpanCount() {
-        int avg = (int) Math.ceil(episodes.stream().mapToInt(e -> e.getName().length()).average().orElse(0));
-        if (avg >= 12) spanCount = 1;
-        else if (avg >= 8) spanCount = 2;
-        else if (avg >= 4) spanCount = 3;
-        else if (avg >= 2) spanCount = 4;
-        itemCount = spanCount * (ResUtil.isLand(requireActivity()) ? 5 : 10);
+        // Flexbox 自适应宽度：不再固定列数。这里只估算「每页放多少集」用于分页。
+        // 胶囊宽度由文字决定，名越长一行放得越少 -> 每页集数相应减少。
+        String longest = "";
+        if (episodes != null) for (Episode e : episodes) {
+            String n = e == null ? null : e.getDisplayName();
+            if (n != null && n.length() > longest.length()) longest = n;
+        }
+        int chinese = 0, ascii = 0;
+        for (int i = 0; i < longest.length(); i++) {
+            if (longest.charAt(i) > 0x2E80) chinese++; else ascii++;
+        }
+        int chipNeedDp = chinese * 14 + ascii * 8 + 34;
+        int screenDp = ResUtil.getScreenWidth() / Math.max(1, (int) requireActivity().getResources().getDisplayMetrics().density);
+        int usableDp = screenDp - 24;
+        int perRow = Math.max(1, usableDp / Math.max(60, chipNeedDp)); // 一行大约放几个
+        int rows = ResUtil.isLand(requireActivity()) ? 5 : 10;          // 一页大约几行
+        itemCount = Math.max(perRow * rows, 20);
+        // 短剧模式全部一页，itemCount 由 setTitles 覆盖为 episodes.size()
     }
 
     private void setTitles() {

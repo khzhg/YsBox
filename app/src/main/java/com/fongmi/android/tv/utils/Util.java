@@ -52,14 +52,11 @@ public class Util {
 
     public static void hideSystemUI(Window window) {
         View decor = window.getDecorView();
-        // 全屏沉浸：新旧两套 API 一起上，压住厂商 ROM 强制绘制的手势提示条
+        // 取消沉浸式：顶部状态栏保留常显，只隐藏底部导航栏（页面内容可铺到屏幕边缘）
         decor.setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         WindowCompat.setDecorFitsSystemWindows(window, false);
         window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
         window.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
@@ -68,9 +65,10 @@ public class Util {
             window.setNavigationBarContrastEnforced(false);
         }
         WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(window, decor);
-        insets.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        insets.hide(WindowInsetsCompat.Type.systemBars());
-        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        // 状态栏常显，仅隐藏导航栏手势条
+        insets.show(WindowInsetsCompat.Type.statusBars());
+        insets.hide(WindowInsetsCompat.Type.navigationBars());
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
     }
 
     public static void showSystemUI(Activity activity) {

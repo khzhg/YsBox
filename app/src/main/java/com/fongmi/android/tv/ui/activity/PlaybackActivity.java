@@ -264,7 +264,11 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         if (useParse || result == null || result.needParse()) return false;
         if (com.fongmi.android.tv.ui.UiMode.isLeanback()) return false;
         String url = result.getRealUrl();
-        if (!com.fongmi.android.tv.utils.MusicFormat.isMusic(url)) return false;
+        // 扩展名/URL 命中，或标题命中自定义音乐关键词（如 [听]、音乐）都进音乐播放器
+        boolean byUrl = com.fongmi.android.tv.utils.MusicFormat.isMusic(url);
+        boolean byTitle = com.fongmi.android.tv.utils.MusicFormat.matchesKeyword(title)
+                || com.fongmi.android.tv.utils.MusicFormat.matchesKeyword(result.getDesc());
+        if (!byUrl && !byTitle) return false;
         try {
             // 修复：进音乐播放器前停掉后台视频播放（否则视频声音继续，暂停键只暂停音乐）
             try {
@@ -496,7 +500,9 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     }
 
     private boolean shouldKeepServiceAlive() {
-        return mService.hasMediaClient() || mService.hasPlayerCallback();
+        // 统一播放：音乐占用共享播放器时保活服务，避免详情页退出触发 shutdown 停掉音乐
+        return com.fongmi.android.tv.service.PlaybackService.isMusicOccupied()
+                || mService.hasMediaClient() || mService.hasPlayerCallback();
     }
 
     private void keepServiceAlive(boolean playbackOwner) {
@@ -510,6 +516,8 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     }
 
     private void pausePlayback() {
+        // 统一播放：音乐占用共享播放器时，详情页退后台/重定向不得暂停音乐
+        if (com.fongmi.android.tv.service.PlaybackService.isMusicOccupied()) return;
         if (mController != null) mController.pause();
         else if (mService != null) player().pause();
     }

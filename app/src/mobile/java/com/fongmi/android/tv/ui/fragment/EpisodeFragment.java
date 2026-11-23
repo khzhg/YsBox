@@ -51,11 +51,22 @@ public class EpisodeFragment extends BaseFragment implements EpisodeAdapter.OnCl
 
     private void setRecyclerView() {
         EpisodeAdapter adapter;
-        mBinding.recycler.setHasFixedSize(true);
+        mBinding.recycler.setHasFixedSize(false);
         mBinding.recycler.setItemAnimator(null);
-        mBinding.recycler.setLayoutManager(new GridLayoutManager(getContext(), getSpanCount()));
-        mBinding.recycler.setAdapter(adapter = new EpisodeAdapter(this, ViewType.GRID, getItems()));
+        // Flexbox 自动换行：胶囊宽度由文字长度自适应，一行放不下自动换到下一行
+        com.google.android.flexbox.FlexboxLayoutManager lm =
+                new com.google.android.flexbox.FlexboxLayoutManager(getContext(), com.google.android.flexbox.FlexDirection.ROW);
+        lm.setFlexWrap(com.google.android.flexbox.FlexWrap.WRAP);
+        // 不用 SPACE_AROUND：它会把不满的末行也分散到左中右。
+        // 改用「胶囊宽度精确铺满满行」，满行左右对齐，末行自然靠左不分散。
+        mBinding.recycler.setLayoutManager(lm);
+        adapter = new EpisodeAdapter(this, ViewType.GRID, getItems()).autoWidth().dialogMode();
+        mBinding.recycler.setAdapter(adapter);
         mBinding.recycler.scrollToPosition(adapter.getPosition());
+    }
+
+    private int dpToPx(int dp) {
+        return (int) (dp * getResources().getDisplayMetrics().density);
     }
 
     @Override

@@ -93,6 +93,13 @@ public class LyricsOverlayView extends FrameLayout {
         applyStyle();
     }
 
+    /** 短剧模式：歌词字号更小 */
+    private boolean shortDramaMode;
+    public void setShortDramaMode(boolean shortDramaMode) {
+        this.shortDramaMode = shortDramaMode;
+        applyStyle();
+    }
+
     /** 卡拉OK两行模式：详情页播放层使用，固定显示 2 句歌词。 */
     public void setTwoLineMode(boolean twoLineMode) {
         this.twoLineMode = twoLineMode;
@@ -631,6 +638,7 @@ public class LyricsOverlayView extends FrameLayout {
     }
 
     private float lyricTextScale() {
+        if (shortDramaMode) return 0.72f * PlayerSetting.getLyricsTextSizeScale(); // 短剧：歌词更小
         if (!landscapeAudioStage()) return PlayerSetting.getLyricsTextSizeScale();
         return switch (PlayerSetting.getLyricsTextSizeOption()) {
             case 0 -> 0.78f;

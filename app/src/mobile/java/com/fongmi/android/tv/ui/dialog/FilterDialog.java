@@ -12,6 +12,7 @@ import com.fongmi.android.tv.bean.Filter;
 import com.fongmi.android.tv.databinding.DialogFilterBinding;
 import com.fongmi.android.tv.impl.FilterListener;
 import com.fongmi.android.tv.ui.adapter.FilterAdapter;
+import com.fongmi.android.tv.utils.ResUtil;
 
 import java.util.List;
 
@@ -44,6 +45,12 @@ public class FilterDialog extends BaseBottomSheetDialog {
     @Override
     protected void initView() {
         binding.recycler.setHasFixedSize(true);
-        binding.recycler.setAdapter(new FilterAdapter(listener, filter));
+        binding.recycler.setAdapter(new FilterAdapter(listener, filter, true));
+    }
+
+    /** 限制筛选弹窗最大高度：最多约 62% 屏高，内容少时按内容收缩 */
+    @Override
+    protected int getMaxHeight() {
+        return (int) Math.min(ResUtil.getScreenHeight() * 0.62f, ResUtil.dp2px(560));
     }
 }

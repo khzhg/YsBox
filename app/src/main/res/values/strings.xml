@@ -2,6 +2,9 @@
 
     <!-- App -->
     <string name="app_name">Ys影视</string>
+    <string name="music_bubble_keepalive_channel">音乐后台播放</string>
+    <string name="music_bubble_keepalive_title">音乐播放中</string>
+    <string name="music_bubble_keepalive_text">悬浮球正在后台播放</string>
     <string name="setting_ui_mode">UI</string>
     <string name="setting_ui_mode_mobile">Mobile</string>
     <string name="setting_ui_mode_tv">TV</string>
@@ -550,6 +553,12 @@
     <string name="setting_mini_app">Haikuo Mini Program</string>
     <string name="setting_debug_float">Debug overlay</string>
     <string name="setting_debug_float_desc">Show real-time script log window</string>
+    <string name="setting_music_detect">Music detect keywords</string>
+    <string name="setting_music_detect_hint">Title/file name containing a keyword opens the music player</string>
+    <string name="setting_drama_detect">Short drama detect keywords</string>
+    <string name="setting_drama_detect_hint">Title/file name containing a keyword opens the short drama player</string>
+    <string name="setting_episode_chip">Episode chips per row</string>
+    <string name="setting_episode_chip_hint">On the detail page, tap the floating 集 button to adjust chips per row (1-6) by length tier with sliders. Width auto-fits the screen with symmetric margins.</string>
     <string name="plugin_search_hint">Search script name</string>
     <string name="setting_mini_app_on">Enabled</string>
     <string name="setting_mini_app_off">Disabled</string>

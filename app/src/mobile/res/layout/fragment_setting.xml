@@ -30,7 +30,7 @@
 
             <!-- ═══════════ 配置 ═══════════ -->
             <com.google.android.material.textview.MaterialTextView
-                android:tag="ios_value"
+                android:tag="ios_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -284,7 +284,7 @@
 
             <!-- ═══════════ 网络与存储 ═══════════ -->
             <com.google.android.material.textview.MaterialTextView
-                android:tag="ios_value"
+                android:tag="ios_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -370,7 +370,7 @@
 
             <!-- ═══════════ 播放与显示 ═══════════ -->
             <com.google.android.material.textview.MaterialTextView
-                android:tag="ios_value"
+                android:tag="ios_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -670,7 +670,7 @@
 
             <!-- ═══════════ 数据与版本 ═══════════ -->
             <com.google.android.material.textview.MaterialTextView
-                android:tag="ios_value"
+                android:tag="ios_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"

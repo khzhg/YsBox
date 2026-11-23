@@ -224,17 +224,17 @@ public final class DialogStylePickerDialog {
         final boolean hasBorder = !neon || primary;
         final int normalColor = neon ? Color.WHITE : ACCENT[i];
         final int pressedColor = onAccent(ACCENT[i]);
+        // 预览卡片不参与真实焦点/渐变着色：按钮字色固定为常态色，避免焦点触发 shader 后
+        // 停在渐变深色段（青→紫→粉红）看起来像黑字；霓虹渐变风格在此仅体现为渐变边框。
         btn.setOnTouchListener((v, event) -> {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     if (hasBorder) v.setBackground(buttonPressed(density, i, neon));
-                    if (neon && primary) NeonButtonStyler.applyGradient((TextView) v, true);
-                    else ((TextView) v).setTextColor(pressedColor);
+                    ((TextView) v).setTextColor(pressedColor);
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     if (hasBorder) v.setBackground(buttonNormal(density, i, neon, primary));
-                    if (neon && primary) NeonButtonStyler.applyGradient((TextView) v, false);
                     ((TextView) v).setTextColor(normalColor);
                     break;
                 default:
