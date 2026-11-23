@@ -134,12 +134,9 @@ public final class IosSettingsTheme {
                 break;
             case TAG_SECTION:
                 if (v instanceof TextView) {
-                    // 分组标题：用主题强调色，未取到主题色时退回默认灰
-                    int accent = 0;
-                    try {
-                        accent = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.accent(v.getContext());
-                    } catch (Throwable ignored) {
-                    }
+                    // 分组标题跟随「主界面主题色」，颜色解析统一交给 GroupHeaderUtil，
+                    // 保证设置页(ios_section)与增强功能等页(group_header)的取色逻辑完全一致。
+                    int accent = GroupHeaderUtil.themeColor(v.getContext());
                     ((TextView) v).setTextColor(accent != 0 ? accent : (light ? LIGHT_VALUE : DARK_VALUE));
                 }
                 break;

@@ -9,11 +9,14 @@
     android:orientation="horizontal"
     android:paddingVertical="4dp">
 
+    <!-- 标签列收窄到 40dp（原 52dp）并把多出的 12dp 让给胶囊：
+         「类型/地区/年份」都是 2 字，40dp 足够；胶囊就能多出 12dp 文字空间，
+         像「动作片」这类 3 字词就不用滚动了 -->
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/label"
-        android:layout_width="52dp"
+        android:layout_width="40dp"
         android:layout_height="36dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="6dp"
         android:gravity="center"
         android:singleLine="true"
         android:textSize="15sp"

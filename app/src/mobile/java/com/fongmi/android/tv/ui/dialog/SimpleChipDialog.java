@@ -84,18 +84,34 @@ public class SimpleChipDialog extends BaseBottomSheetDialog {
     }
 
     /**
-     * 优先 4 列：宽度不够放满 4 列时退回 3 列。
-     * chipW 是视图总宽（含 12dp*2 内边距），只扣外边距与 2dp 缓冲防抖动。
+     * 与「选集胶囊」同一套自适应算法：先量最宽文字反推每行能放几个，再拉伸铺满。
+     * 列数随内容自适应，尽量避免文字滚动，满行两端对齐。
      */
     private int chipWidth() {
         int avail = ResUtil.getScreenWidth() - ResUtil.dp2px(40);
         int margin = ResUtil.dp2px(4) * 2;
         int minChip = ResUtil.dp2px(44);
-        // 等分列宽：优先 4 列，窄到不可读时退 3 / 2 列。满行两端必然对齐。
-        int cols = 4;
-        if (avail / cols < minChip + margin) cols = 3;
-        if (avail / cols < minChip + margin) cols = 2;
-        return Math.max(minChip, (avail / cols) - margin);
+        if (avail <= 0) return minChip;
+        // 量最宽文字：沿用 chip 实际字号与内边距，保证「文字放得下、尽量不滚动」
+        int maxText = 0;
+        int padH = ResUtil.dp2px(24);
+        try {
+            android.widget.TextView sample = new android.widget.TextView(requireContext());
+            sample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
+            ChipThemeHelper.applyDialog(sample, 8f);
+            padH = sample.getPaddingLeft() + sample.getPaddingRight();
+            android.text.TextPaint paint = new android.text.TextPaint(sample.getPaint());
+            for (Item it : items) {
+                String nm = (it == null || it.name == null) ? "" : it.name;
+                maxText = Math.max(maxText, (int) Math.ceil(paint.measureText(nm)));
+            }
+        } catch (Throwable ignored) {
+        }
+        // 与选集胶囊同一套：由最宽文字反推每行能放几个，再拉伸铺满，
+        // 列数随内容自适应，尽量避免文字滚动，满行两端对齐。
+        int baseChip = Math.max(minChip, maxText + padH);
+        int n = Math.max(1, Math.min(8, avail / Math.max(1, baseChip + margin)));
+        return Math.max(minChip, (avail / n) - margin);
     }
 
     private class ChipAdapter extends RecyclerView.Adapter<ChipAdapter.VH> {

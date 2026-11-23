@@ -73,6 +73,20 @@ public class TypeAllDialog extends BaseBottomSheetDialog {
         return binding = DialogTypeAllBinding.inflate(inflater, container, false);
     }
 
+    /**
+     * 限制分类弹窗最大高度：原实现返回 0 = 不限制，分类多时一屏塞 20 多行，
+     * 既难找也不美观。这里限制为屏幕高度的 68%，超出部分内部滚动。
+     */
+    @Override
+    protected int getMaxHeight() {
+        try {
+            int screenH = getResources().getDisplayMetrics().heightPixels;
+            return Math.round(screenH * 0.68f);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     @Override
     protected void initView() {
         // 与筛选面板同款胶囊流：紧凑排列、自动换行，杜绝纵向长列表
@@ -86,7 +100,11 @@ public class TypeAllDialog extends BaseBottomSheetDialog {
 
     private int chipW = 0;
 
-    /** 由最宽文字 + 可用宽度算出统一胶囊宽：n 个刚好铺满一行 */
+    /**
+     * 与「选集胶囊」完全同一套算法：先由最宽文字反推每行能放几个，再拉伸铺满。
+     * 好处是列数由内容自适应——文字少的分类能多排几列，文字多的自动少几列，
+     * 从而「尽量不出现滚动」，同时满行仍然左右两端对齐。
+     */
     private int computeChipWidth(int avail) {
         MaterialTextView sample = new MaterialTextView(requireContext());
         sample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
@@ -94,19 +112,19 @@ public class TypeAllDialog extends BaseBottomSheetDialog {
         android.text.TextPaint paint = new android.text.TextPaint(sample.getPaint());
         int maxText = 0;
         if (items != null) for (TypeAllBean b : items) {
-            String nm = b == null || b.getName() == null ? "" : b.getName();
+            String nm = (b == null || b.getName() == null) ? "" : b.getName();
             maxText = Math.max(maxText, (int) Math.ceil(paint.measureText(nm)));
         }
         int padH = sample.getPaddingLeft() + sample.getPaddingRight();
         int minChip = ResUtil.dp2px(44);
         int margin = ResUtil.dp2px(4) * 2;
-        // 等分列宽：cols 个胶囊 + cols 份外边距 = 容器宽，满行两端必然对齐。
-        // 优先 4 列；窄到每格放不下 2 个字时退 3 列 / 2 列。
-        // 文字比格子宽时由 MARQUEE 滚动显示。
-        int cols = 4;
-        if (avail / cols < minChip + margin) cols = 3;
-        if (avail / cols < minChip + margin) cols = 2;
-        return Math.max(minChip, (avail / cols) - margin);
+        if (avail <= 0) return Math.max(minChip, maxText + padH);
+        // 基准宽 = 最宽文字 + 内边距（保证文字放得下，不触发滚动）
+        int baseChip = Math.max(minChip, maxText + padH);
+        // 一行最多放几个：由屏幕宽度决定，上限 8
+        int n = Math.max(1, Math.min(8, avail / Math.max(1, baseChip + margin)));
+        // 拉伸铺满：n 个胶囊 + n 份间距 = 整行宽，满行两端对齐
+        return Math.max(minChip, (avail / n) - margin);
     }
 
     private class ChipAdapter extends RecyclerView.Adapter<VH> {
@@ -115,6 +133,8 @@ public class TypeAllDialog extends BaseBottomSheetDialog {
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             MaterialTextView chip = (MaterialTextView) LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_value, parent, false);
             ChipThemeHelper.applyDialog(chip, 8f);
+            // 文字规格对齐设置页分组标题「播放行为」：14sp + 常规字重 + 60% 白
+            ChipThemeHelper.applyGroupHeaderTextStyle(chip);
             return new VH(chip);
         }
 

@@ -286,6 +286,46 @@ public final class ChipThemeHelper {
         updateMarquee(view);
     }
     /** 弹窗内胶囊：跟随弹窗风格明暗，与弹窗表面拉开对比；选中态=弹窗强调色实底。 */
+    /**
+     * 让 chip 与设置页分组标题（group_header「播放行为」）完全同款：
+     * 14sp + 常规字重 + #99FFFFFF（60% 白）。
+     * <p>60% 白在浅色面板上不可读，因此底色统一改为深色 scrim（与详情页选集
+     * detailMode 同源），深浅面板都成立：深底 + 60% 白字。
+     * 这样分类弹窗的观感与「播放行为」分组标题一致，不再随弹窗风格漂移。</p>
+     */
+    public static void applyGroupHeaderTextStyle(TextView view) {
+        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
+        view.setTypeface(view.getTypeface(), android.graphics.Typeface.NORMAL);
+        try {
+            Context ctx = view.getContext();
+            float density = ctx.getResources().getDisplayMetrics().density;
+            int accent = DialogThemeHelper.accent(ctx);
+            int radius = Math.round(8 * density);
+            int stroke = Math.max(1, Math.round(density));
+            // 常态：深色 scrim 底 + 60% 白字（与分组标题同色）
+            GradientDrawable nb = new GradientDrawable();
+            nb.setShape(GradientDrawable.RECTANGLE);
+            nb.setCornerRadius(radius);
+            nb.setColor(0x40000000);              // 25% 黑，浅深面板上都压得住
+            nb.setStroke(stroke, 0x33FFFFFF);
+            // 选中：主题色底 + 实白字（保证选中态足够醒目）
+            GradientDrawable sb = new GradientDrawable();
+            sb.setShape(GradientDrawable.RECTANGLE);
+            sb.setCornerRadius(radius);
+            sb.setColor(accent);
+            sb.setStroke(stroke, accent);
+            StateListDrawable states = new StateListDrawable();
+            states.addState(new int[]{android.R.attr.state_activated}, sb);
+            states.addState(new int[]{android.R.attr.state_focused}, sb);
+            states.addState(new int[]{}, nb);
+            view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), states, null));
+            view.setTextColor(new ColorStateList(
+                    new int[][]{{android.R.attr.state_activated}, {android.R.attr.state_focused}, {}},
+                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0x99FFFFFF}));
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void applyDialog(TextView view, float radiusDp) {
         Context ctx = view.getContext();
         float density = ctx.getResources().getDisplayMetrics().density;

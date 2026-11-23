@@ -77,15 +77,14 @@ public class FilterAdapter extends RecyclerView.Adapter<FilterAdapter.ViewHolder
         int padH = sample.getPaddingLeft() + sample.getPaddingRight();
         int minChip = ResUtil.dp2px(44);
         int margin = ResUtil.dp2px(4) * 2;
-        // 可用宽度 = 屏幕宽 - 弹窗外边距(20dp*2) - 标签列(52dp+8dp)
-        int avail = ResUtil.getScreenWidth() - ResUtil.dp2px(40) - ResUtil.dp2px(60);
-        // 等分列宽：cols 个胶囊 + cols 份外边距 = 容器宽，满行两端必然对齐。
-        // 优先 4 列；窄到每格放不下 2 个字时退 3 列 / 2 列。
-        // 文字比格子宽时由 MARQUEE 滚动显示，不再为迁就文字而压缩列数。
-        int cols = 4;
-        if (avail / cols < minChip + margin) cols = 3;
-        if (avail / cols < minChip + margin) cols = 2;
-        return Math.max(minChip, (avail / cols) - margin);
+        // 可用宽度 = 屏幕宽 - 弹窗外边距(20dp*2) - 标签列(40dp + 6dp 右边距)
+        int avail = ResUtil.getScreenWidth() - ResUtil.dp2px(40) - ResUtil.dp2px(46);
+        if (avail <= 0) return Math.max(minChip, maxText + padH);
+        // 与选集胶囊同一套：基准宽 = 最宽文字 + 内边距，据此反推每行能放几个，
+        // 再拉伸铺满。列数随内容自适应，尽量避免文字滚动，满行两端仍然对齐。
+        int baseChip = Math.max(minChip, maxText + padH);
+        int n = Math.max(1, Math.min(8, avail / Math.max(1, baseChip + margin)));
+        return Math.max(minChip, (avail / n) - margin);
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
