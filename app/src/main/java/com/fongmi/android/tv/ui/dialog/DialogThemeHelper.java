@@ -24,10 +24,15 @@ import com.fongmi.android.tv.setting.Setting;
 /** 统一弹窗主题入口：所有自绘裸 Dialog / DialogFragment 都从这里取主题与语义色。 */
 public final class DialogThemeHelper {
 
+    /** 弹窗自定义配色档（用户自选边框/背景/文字/强调色） */
+    public static final int STYLE_CUSTOM = 9;
+    public static boolean isCustom() { return Setting.getDialogStyle() == STYLE_CUSTOM; }
+
     private DialogThemeHelper() {}
 
     /** 普通弹窗主题（带 5 种风格的语义色与按钮样式） */
     @StyleRes public static int getTheme() {
+        if (isCustom()) return isLightStyle() ? R.style.Theme_App_DialogIOS : R.style.Theme_App_DialogAmoled;
         switch (Setting.getDialogStyle()) {
             case 0: return R.style.Theme_App_DialogClassic;
             case 1: return R.style.Theme_App_DialogWhite;
@@ -50,6 +55,7 @@ public final class DialogThemeHelper {
     /** BottomSheet 弹窗专用 overlay：parent=ThemeOverlay.Material3.BottomSheetDialog，
         携带 bottomSheetStyle 白底；BaseBottomSheetDialog.getTheme() 应该用它 */
     @StyleRes public static int getSheetOverlay() {
+        if (isCustom()) return isLightStyle() ? R.style.ThemeOverlay_FongMi_Sheet_White : R.style.ThemeOverlay_FongMi_Sheet_Dark;
         // BottomSheet 底色跟随 9 种弹窗风格的深浅：暗色风格（星尘/AMOLED/霓虹/雾/紫/深黑）用暗 sheet，
         // 浅色风格（White/iOS/Original）用白 sheet；文字色走 ?attr/colorOnSurface 保证可读，
         // 避免「渐变暗色主题弹白窗」的割裂感。
@@ -70,6 +76,7 @@ public final class DialogThemeHelper {
     }
     /** 纯语义色 overlay：给 BottomSheet / SideSheet 用 ContextThemeWrapper 叠加 */
     @StyleRes public static int getOverlay() {
+        if (isCustom()) return isLightStyle() ? R.style.ThemeOverlay_FongMi_Dialog_IOS : R.style.ThemeOverlay_FongMi_Dialog_Amoled;
         switch (Setting.getDialogStyle()) {
             case 0: return R.style.ThemeOverlay_XingChen_GlassDialog_Dark;
             case 1: return R.style.ThemeOverlay_FongMi_Dialog_White;
@@ -86,6 +93,7 @@ public final class DialogThemeHelper {
 
     /** 透明窗口变体：给 loading / 原 Theme_Translucent_NoTitleBar 的自绘弹窗 */
     @StyleRes public static int getTranslucentTheme() {
+        if (isCustom()) return isLightStyle() ? R.style.Theme_App_DialogIOS_Translucent : R.style.Theme_App_DialogAmoled_Translucent;
         switch (Setting.getDialogStyle()) {
             case 0: return R.style.Theme_App_DialogClassic_Translucent;
             case 1: return R.style.Theme_App_DialogWhite_Translucent;
@@ -188,6 +196,21 @@ public final class DialogThemeHelper {
      */
     private static void applyWindowBackground(@Nullable androidx.appcompat.app.AlertDialog dialog) {
         if (dialog == null || dialog.getWindow() == null) return;
+        if (isCustom()) {
+            // 自定义档：直接构造带边框的 GradientDrawable（资源 ID 无法表达自定义色）
+            int bg = Setting.getDialogCustomBg();
+            int border = Setting.getDialogCustomBorder();
+            if (bg == -1) bg = isLightStyle() ? 0xFFFFFFFF : 0xFF1A1D24;
+            if (border == -1) border = isLightStyle() ? 0xFFC9CFDA : 0xFF4A9EFF;
+            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+            gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            gd.setColor(bg);
+            int density = Math.max(1, Math.round(dialog.getContext().getResources().getDisplayMetrics().density));
+            gd.setCornerRadius(20f * density);
+            gd.setStroke(Math.max(2, Math.round(2f * density)), border);
+            dialog.getWindow().setBackgroundDrawable(gd);
+            return;
+        }
         int res = dialogBackgroundRes();
         if (res != 0) dialog.getWindow().setBackgroundDrawableResource(res);
     }
@@ -454,12 +477,35 @@ public final class DialogThemeHelper {
         return new android.view.ContextThemeWrapper(ctx, getOverlay());
     }
 
-    @ColorInt public static int primaryText(Context c)   { return resolveColor(c, R.attr.dialogTextPrimary); }
-    @ColorInt public static int surfaceColor(Context c)  { return resolveColor(c, R.attr.dialogSurfaceColor); }
-    @ColorInt public static int secondaryText(Context c) { return resolveColor(c, R.attr.dialogTextSecondary); }
-    @ColorInt public static int hintText(Context c)      { return resolveColor(c, R.attr.dialogTextHint); }
-    @ColorInt public static int accent(Context c)        { return resolveColor(c, R.attr.dialogAccent); }
-    @ColorInt public static int divider(Context c)       { return resolveColor(c, R.attr.dialogDivider); }
+    @ColorInt public static int primaryText(Context c) {
+        if (isCustom()) { int v = Setting.getDialogCustomText(); if (v != -1) return v; }
+        return resolveColor(c, R.attr.dialogTextPrimary);
+    }
+    @ColorInt public static int surfaceColor(Context c) {
+        if (isCustom()) { int v = Setting.getDialogCustomBg(); if (v != -1) return v; }
+        return resolveColor(c, R.attr.dialogSurfaceColor);
+    }
+    @ColorInt public static int secondaryText(Context c) {
+        if (isCustom()) { int v = Setting.getDialogCustomText(); if (v != -1) return withAlpha(v, 0.7f); }
+        return resolveColor(c, R.attr.dialogTextSecondary);
+    }
+    @ColorInt public static int hintText(Context c) {
+        if (isCustom()) { int v = Setting.getDialogCustomText(); if (v != -1) return withAlpha(v, 0.45f); }
+        return resolveColor(c, R.attr.dialogTextHint);
+    }
+    @ColorInt public static int accent(Context c) {
+        if (isCustom()) { int v = Setting.getDialogCustomAccent(); if (v != -1) return v;
+            int b = Setting.getDialogCustomBorder(); if (b != -1) return b; }
+        return resolveColor(c, R.attr.dialogAccent);
+    }
+    @ColorInt public static int divider(Context c) {
+        if (isCustom()) { int v = Setting.getDialogCustomBorder(); if (v != -1) return withAlpha(v, 0.35f); }
+        return resolveColor(c, R.attr.dialogDivider);
+    }
+    private static int withAlpha(int color, float mul) {
+        return Color.argb(Math.round(Color.alpha(color) * mul),
+                Color.red(color), Color.green(color), Color.blue(color));
+    }
 
     public static int surfaceRes(Context c)              { return resolveResId(c, R.attr.dialogSurface); }
     public static int inputSurfaceRes(Context c)         { return resolveResId(c, R.attr.dialogInputSurface); }
@@ -468,6 +514,11 @@ public final class DialogThemeHelper {
     /** 浅色面板风格：纯白(1) / iOS(3) / 原始(5)。这些风格下文字必须是深色。 */
     public static boolean isLightStyle() {
         int s = Setting.getDialogStyle();
+        if (s == STYLE_CUSTOM) {
+            int bg = Setting.getDialogCustomBg();
+            if (bg != -1) return isLight(bg);
+            return false;
+        }
         return s == 1 || s == 3 || s == 5;
     }
     @ColorInt public static int lightTextColor() { return 0xFF101216; }

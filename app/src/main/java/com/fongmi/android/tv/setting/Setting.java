@@ -24,7 +24,7 @@ public class Setting {
     private static final int MAX_FLAG = 1;
     // 弹窗风格：0=经典深色 1=纯白Material 2=暗色模式 3=iOS风格 4=霓虹渐变 5=原始（系统默认） 6=毛玻璃 7=紫夜 8=M3深色
     private static final int MIN_DIALOG_STYLE = 0;
-    private static final int MAX_DIALOG_STYLE = 8;
+    private static final int MAX_DIALOG_STYLE = 9;
 
     /** 全局字体缩放：0.85 / 1.0 / 1.15 / 1.3 / 1.5，最后一项 -1 表示跟随系统；默认跟随系统 */
     public static float[] getFontScales() {
@@ -197,6 +197,20 @@ public class Setting {
     public static void putDialogStyle(int style) {
         Prefers.put("dialog_style", style);
     }
+
+    // ── 弹窗自定义配色（dialog_style=9 时生效）──
+    /** 弹窗边框色；-1=未设置 */
+    public static int getDialogCustomBorder() { return Prefers.getInt("dialog_custom_border", -1); }
+    public static void putDialogCustomBorder(int c) { Prefers.put("dialog_custom_border", c); }
+    /** 弹窗背景色；-1=未设置 */
+    public static int getDialogCustomBg() { return Prefers.getInt("dialog_custom_bg", -1); }
+    public static void putDialogCustomBg(int c) { Prefers.put("dialog_custom_bg", c); }
+    /** 弹窗文字色；-1=未设置 */
+    public static int getDialogCustomText() { return Prefers.getInt("dialog_custom_text", -1); }
+    public static void putDialogCustomText(int c) { Prefers.put("dialog_custom_text", c); }
+    /** 弹窗强调色(按钮/边框高亮)；-1=未设置 */
+    public static int getDialogCustomAccent() { return Prefers.getInt("dialog_custom_accent", -1); }
+    public static void putDialogCustomAccent(int c) { Prefers.put("dialog_custom_accent", c); }
     public static int getChipStyle() {
         return Prefers.getInt("chip_style", 1);
     }

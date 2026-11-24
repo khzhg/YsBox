@@ -27,21 +27,22 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public final class DialogStylePickerDialog {
 
     /** 与 Setting.getDialogStyle() 的 0~8 一一对应 */
-    private static final String[] NAMES = {"经典深色", "纯白 Material", "暗色模式", "iOS 风格", "霓虹渐变", "原始", "毛玻璃", "紫夜", "M3 深色"};
+    private static final String[] NAMES = {"经典深色", "纯白 Material", "暗色模式", "iOS 风格", "霓虹渐变", "原始", "毛玻璃", "紫夜", "M3 深色", "自定义"};
     // surface, primary, secondary, accent, card(按钮底), radius
-    private static final int[] SURFACE = {0xFF1A1D24, 0xFFFFFFFF, 0xFF0A0A0A, 0xFFF2F2F7, 0xFF101A33, 0xFFFFFBFE, 0xFF1E2633, 0xFF1A1428, 0xFF1C1B1F};
-    private static final int[] PRIMARY = {0xFFF2F4F8, 0xFF101216, 0xFFF0F0F0, 0xFF1C1C1E, 0xFFFFFFFF, 0xFF1C1B1F, 0xFFF2F6FC, 0xFFF4F0FF, 0xFFE6E1E5};
-    private static final int[] SECONDARY = {0xFFA8B0C0, 0xFF5F6368, 0xFF888888, 0xFF8E8E93, 0xFFAAAAFF, 0xFF49454F, 0xFFAEB9C9, 0xFFBDADD9, 0xFFCAC4D0};
-    private static final int[] ACCENT = {0xFFD9A420, 0xFF6750A4, 0xFF4A9EFF, 0xFF007AFF, 0xFFFF006E, 0xFF6750A4, 0xFF8AB4F8, 0xFFB79CFF, 0xFFD0BCFF};
-    private static final int[] RADIUS = {20, 20, 20, 20, 20, 20, 20, 20, 20};
+    private static final int[] SURFACE = {0xFF1A1D24, 0xFFFFFFFF, 0xFF0A0A0A, 0xFFF2F2F7, 0xFF101A33, 0xFFFFFBFE, 0xFF1E2633, 0xFF1A1428, 0xFF1C1B1F, 0xFF1A1D24};
+    private static final int[] PRIMARY = {0xFFF2F4F8, 0xFF101216, 0xFFF0F0F0, 0xFF1C1C1E, 0xFFFFFFFF, 0xFF1C1B1F, 0xFFF2F6FC, 0xFFF4F0FF, 0xFFE6E1E5, 0xFFFFFFFF};
+    private static final int[] SECONDARY = {0xFFA8B0C0, 0xFF5F6368, 0xFF888888, 0xFF8E8E93, 0xFFAAAAFF, 0xFF49454F, 0xFFAEB9C9, 0xFFBDADD9, 0xFFCAC4D0, 0xFFB3B3B3};
+    private static final int[] ACCENT = {0xFFD9A420, 0xFF6750A4, 0xFF4A9EFF, 0xFF007AFF, 0xFFFF006E, 0xFF6750A4, 0xFF8AB4F8, 0xFFB79CFF, 0xFFD0BCFF, 0xFF4A9EFF};
+    private static final int[] RADIUS = {20, 20, 20, 20, 20, 20, 20, 20, 20, 20};
     // 卡片/弹窗边框色：比 surface 明显一点，保证「有边框」肉眼可见
-    private static final int[] BORDER = {0xFFD9A420, 0xFFC9CFDA, 0xFF2F5A8A, 0xFFC7C7CC, 0xFFFFFFFF, 0x00000000, 0xFF8AB4F8, 0xFFB79CFF, 0x00000000};
+    private static final int[] BORDER = {0xFFD9A420, 0xFFC9CFDA, 0xFF2F5A8A, 0xFFC7C7CC, 0xFFFFFFFF, 0x00000000, 0xFF8AB4F8, 0xFFB79CFF, 0x00000000, 0xFF4A9EFF};
 
     /** 霓虹三色（与 bg_dialog_neon.xml 完全一致） */
     private static final int[] NEON = {0xFF00D4FF, 0xFF7B61FF, 0xFFFF006E};
     private static final int NEON_INDEX = 4;
     private static final int ORIGINAL_INDEX = 5;
     private static final int ORIGINAL_DARK_INDEX = 8;
+    private static final int CUSTOM_INDEX = 9;
     private static final int BTN_RADIUS = 14;
 
     public interface Listener {
@@ -62,6 +63,16 @@ public final class DialogStylePickerDialog {
         root.setPadding(pad, pad / 2, pad, 0);
 
         AlertDialog[] ref = new AlertDialog[1];
+        // 自定义档：用用户当前配色覆盖 index 9 的预览数组，所见即所得
+        int cb = Setting.getDialogCustomBg();
+        int ct = Setting.getDialogCustomText();
+        int ca = Setting.getDialogCustomAccent();
+        int cborder = Setting.getDialogCustomBorder();
+        SURFACE[CUSTOM_INDEX] = cb == -1 ? 0xFF1A1D24 : cb;
+        PRIMARY[CUSTOM_INDEX] = ct == -1 ? 0xFFFFFFFF : ct;
+        SECONDARY[CUSTOM_INDEX] = ct == -1 ? 0xFFB3B3B3 : ct;
+        ACCENT[CUSTOM_INDEX] = ca == -1 ? (cborder == -1 ? 0xFF4A9EFF : cborder) : ca;
+        BORDER[CUSTOM_INDEX] = cborder == -1 ? 0xFF4A9EFF : cborder;
         for (int i = 0; i < NAMES.length; i++) {
             final int style = i;
             FrameLayout cell = new FrameLayout(activity);
@@ -153,11 +164,40 @@ public final class DialogStylePickerDialog {
             cell.addView(check);
 
             cell.setOnClickListener(v -> {
-                Setting.putDialogStyle(style);
-                // 先关弹窗再 recreate，避免 Activity 重建时 dialog 窗口已失效
-                try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) {}
-                if (listener != null) listener.onPick(style);
-                RefreshEvent.theme();
+                if (style == CUSTOM_INDEX) {
+                    int dbg = Setting.getDialogCustomBg();
+                    int dtext = Setting.getDialogCustomText();
+                    int dborder = Setting.getDialogCustomBorder();
+                    int daccent = Setting.getDialogCustomAccent();
+                    int cbg = Setting.getChipCustomBg();
+                    int ctext = Setting.getChipCustomText();
+                    int[] init = {
+                            dborder == -1 ? 0xFF4A9EFF : dborder,
+                            dbg == -1 ? 0xFF1A1D24 : dbg,
+                            dtext == -1 ? 0xFFFFFFFF : dtext,
+                            daccent == -1 ? 0xFF4A9EFF : daccent,
+                            cbg == -1 ? 0xFF2A2E37 : cbg,
+                            ctext == -1 ? 0xFFFFFFFF : ctext
+                    };
+                    String[] labels = {"弹窗边框", "弹窗背景", "弹窗文字", "强调色", "胶囊背景", "胶囊文字"};
+                    CustomColorPickerDialog.showMulti(activity, "自定义弹窗配色", init, labels, picked -> {
+                        Setting.putDialogCustomBorder(picked[0]);
+                        Setting.putDialogCustomBg(picked[1]);
+                        Setting.putDialogCustomText(picked[2]);
+                        Setting.putDialogCustomAccent(picked[3]);
+                        Setting.putChipCustomBg(picked[4]);
+                        Setting.putChipCustomText(picked[5]);
+                        Setting.putDialogStyle(DialogThemeHelper.STYLE_CUSTOM);
+                        try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) {}
+                        if (listener != null) listener.onPick(DialogThemeHelper.STYLE_CUSTOM);
+                        RefreshEvent.theme();
+                    });
+                } else {
+                    Setting.putDialogStyle(style);
+                    try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) {}
+                    if (listener != null) listener.onPick(style);
+                    RefreshEvent.theme();
+                }
             });
             root.addView(cell);
         }

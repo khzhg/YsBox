@@ -42,6 +42,13 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
         this.autoWidth = autoWidth;
         this.uniformChipW = uniformChipW;
     }
+    /** 换源后宽度变化：更新持有的统一宽度，下次 initView 用新值。 */
+    private int currentChipW = 0;
+    @Override
+    public void applyChipWidth(int chipW) {
+        this.currentChipW = chipW;
+    }
+
     @Override
     public void initView(Episode item) {
         // 选中态用 activated（高亮焦点只给当前集）；selected 常驻给跑马灯用，二者不冲突
@@ -65,16 +72,16 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
             // 这里让 fixedChipWidth 优先，保证所有胶囊同一宽度、左右对齐。
             binding.text.setMinimumWidth(0);
             binding.text.setMaxWidth(Integer.MAX_VALUE);
-            // 按每行3列等分宽度（3列是本页选集的常见布局），所有胶囊严格同宽、左右对齐；
-            // 长文字（如"05 [534.02MB]"）由跑马灯滚动，不撑宽按钮。
-            int gap = ResUtil.dp2px(2);
-            int chipW = (ResUtil.getScreenWidth() - ResUtil.dp2px(32)) / 3 - gap * 2;
-            chipW = Math.max(ResUtil.dp2px(96), chipW);
+            // 用 Adapter 的列数优化算法算出的统一宽度（最长文字基准 + 尽量多放），
+            // 所有胶囊严格同宽、左右对齐；长文字（如"05 [534.02MB]"）由跑马灯滚动，不撑宽按钮。
+            int chipW = currentChipW > 0 ? currentChipW : (uniformChipW > 0 ? uniformChipW
+                    : (ResUtil.getScreenWidth() - ResUtil.dp2px(32)) / 3 - ResUtil.dp2px(6));
+            int margin = ResUtil.dp2px(3);
             com.google.android.flexbox.FlexboxLayoutManager.LayoutParams flp =
                     new com.google.android.flexbox.FlexboxLayoutManager.LayoutParams(chipW, ResUtil.dp2px(44));
             flp.setFlexShrink(0);
             flp.setFlexGrow(0);
-            flp.setMargins(ResUtil.dp2px(2), ResUtil.dp2px(2), ResUtil.dp2px(2), ResUtil.dp2px(2));
+            flp.setMargins(margin, margin, margin, margin);
             itemView.setLayoutParams(flp);
             android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                     android.widget.FrameLayout.LayoutParams.MATCH_PARENT,

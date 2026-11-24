@@ -46,6 +46,12 @@ public final class CustomColorPickerDialog {
                 picked -> onPick.accept(picked[0], picked[1]));
     }
 
+    /** 多色调色盘：一屏同时调 N 种颜色，只点一次确定。 */
+    public static void showMulti(Activity a, String title, int[] initColors, String[] labels,
+                                 java.util.function.Consumer<int[]> onPick) {
+        build(a, title, initColors, labels, onPick);
+    }
+
     /** 通用构建：colors 为待编辑颜色，labels 为对应标签。 */
     private static void build(Activity activity, String title,
                               int[] colors, String[] labels,
@@ -81,9 +87,9 @@ public final class CustomColorPickerDialog {
             root.setOrientation(LinearLayout.VERTICAL);
             root.setPadding(pad, dp(a, 12), pad, dp(a, 8));
 
-            // 顶部色块行：点色块切换当前编辑目标
-            LinearLayout swatchRow = new LinearLayout(a);
-            swatchRow.setOrientation(LinearLayout.HORIZONTAL);
+            // 顶部色块：点色块切换当前编辑目标（每行最多3个，自动换行）
+            android.widget.GridLayout swatchRow = new android.widget.GridLayout(a);
+            swatchRow.setColumnCount(3);
             for (int i = 0; i < colors.length; i++) {
                 LinearLayout cell = new LinearLayout(a);
                 cell.setOrientation(LinearLayout.VERTICAL);
@@ -100,9 +106,12 @@ public final class CustomColorPickerDialog {
                 label.setTextSize(12);
                 label.setGravity(Gravity.CENTER);
                 cell.addView(label);
-                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                cp.setMargins(i == 0 ? 0 : dp(a, 8), 0, 0, 0);
+                android.widget.GridLayout.LayoutParams cp = new android.widget.GridLayout.LayoutParams();
+                cp.width = 0;
+                cp.height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT;
+                cp.columnSpec = android.widget.GridLayout.spec(i % 3, 1f);
+                cp.rowSpec = android.widget.GridLayout.spec(i / 3);
+                cp.setMargins(i % 3 == 0 ? 0 : dp(a, 6), dp(a, 6), dp(a, 6), 0);
                 cell.setLayoutParams(cp);
                 final int idx = i;
                 cell.setOnClickListener(v -> {
