@@ -122,9 +122,13 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
         // 一行最多能放几个（按理想宽度算的真实容量）
         int fit = Math.max(1, avail / Math.max(1, ideal + margin));
 
-        // 关键：铺不满一行（集数 < 一行容量）时不做等宽/压缩，返回 0
-        // 让 holder 直接按文字自适应，避免"没铺满却压窄文字截断"。
-        if (mItems.size() < fit) return 0;
+        // 铺不满一行：也保持等宽，但宽度至少为高度的 1.6 倍（宽明显比高长），
+        // 同时不小于最长文字所需宽度，保证文字完整、胶囊横向比例好看。
+        if (mItems.size() < fit) {
+            int chipH = com.fongmi.android.tv.utils.ResUtil.dp2px(44); // 与 holder 高度一致
+            int wideMin = (int) (chipH * 1.6f);
+            return Math.max(ideal, Math.max(minChip, wideMin));
+        }
 
         // 铺得满一行：按实际能放的个数等分铺满，左右对齐。
         int cols = Math.min(maxCols, fit);
