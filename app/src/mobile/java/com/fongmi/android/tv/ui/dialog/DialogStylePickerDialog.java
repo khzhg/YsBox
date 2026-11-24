@@ -43,6 +43,8 @@ public final class DialogStylePickerDialog {
     private static final int ORIGINAL_INDEX = 5;
     private static final int ORIGINAL_DARK_INDEX = 8;
     private static final int CUSTOM_INDEX = 9;
+    /** 显示顺序：自定义置顶，其后是原 9 档（值是数组索引/style 值） */
+    private static final int[] ORDER = {9, 0, 1, 2, 3, 4, 5, 6, 7, 8};
     private static final int BTN_RADIUS = 14;
 
     public interface Listener {
@@ -73,7 +75,8 @@ public final class DialogStylePickerDialog {
         SECONDARY[CUSTOM_INDEX] = customText == -1 ? 0xFFB3B3B3 : customText;
         ACCENT[CUSTOM_INDEX] = customAccent == -1 ? (customBorder == -1 ? 0xFF4A9EFF : customBorder) : customAccent;
         BORDER[CUSTOM_INDEX] = customBorder == -1 ? 0xFF4A9EFF : customBorder;
-        for (int i = 0; i < NAMES.length; i++) {
+        for (int pos = 0; pos < ORDER.length; pos++) {
+            final int i = ORDER[pos];
             final int style = i;
             FrameLayout cell = new FrameLayout(activity);
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cardH);
