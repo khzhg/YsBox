@@ -332,18 +332,16 @@ public final class ChipThemeHelper {
         float density = ctx.getResources().getDisplayMetrics().density;
         int accent = DialogThemeHelper.accent(ctx);
         int surface = DialogThemeHelper.surfaceColor(ctx);
-        // 关键：这里必须跟随「胶囊背景」自身的明暗（chipIsLight），而不是只看弹窗面板。
-        // 原因：胶囊背景是独立开关（白磨砂 / 深灰黑 / 跟随弹窗风格）。
-        // 原实现只看 surface，导致用户把胶囊背景选成「黑色」时：
-        //   面板仍是浅色 → light=true → 文字取深色 0xFF101216，
-        //   可胶囊底却是黑的 → 黑底深字，胶囊内容几乎看不见。
-        // 改用 chipIsLight() 后，文字色、胶囊底色、描边三者按同一口径判定。
-        boolean light = chipIsLight();
-        // 仅当「跟随弹窗风格」时才参考面板色做细微兜底（保持原有浅色面板表现）
-        if (getStyle() == STYLE_FOLLOW) light = isLight(surface) || chipIsLight();
-        // 底色/描边与「胶囊背景」设置复用同一套常量（与 apply() 完全对齐）。
-        // 原先是 applyDialog 自己另写了一套 0xFFFFFFFF / 0x24000000，
-        // 与胶囊背景设置脱节，用户选「黑色胶囊背景」时底和字对不上。
+        // 弹窗「内部」胶囊的文字/底色必须跟随「弹窗面板」明暗，而不是「胶囊背景」设置。
+        // 这两套设置彼此独立：
+        //   - 胶囊背景（chipIsLight）只管详情页线路胶囊等主界面胶囊；
+        //   - 弹窗面板由弹窗风格单独控制（黑面板 / 白面板）。
+        // 上一版误用 chipIsLight() 判定，导致「黑色弹窗面板 + 胶囊背景选中白磨砂」时
+        // light=true，胶囊拿到深色文字 0xFF101216，黑面板里就成了黑字（看不清）。
+        // 正确做法：只看 surface —— 黑面板出白字，白面板出黑字。
+        boolean light = isLight(surface);
+        // 底色/描边同样按「面板」明暗取：深面板用深灰黑底+白描边，浅面板用白底+深描边。
+        // 与 apply() 共用同一套常量，保证视觉语言一致。
         int normalBg = light ? GLASS_NORMAL : DARK_NORMAL;
         int normalStroke = light ? GLASS_STROKE_NORMAL : DARK_STROKE_NORMAL;
         // 深色面板上的未选中文案必须是浅色。原先写成 0xE6101216（近似黑），
