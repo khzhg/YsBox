@@ -17,15 +17,36 @@ import com.fongmi.android.tv.event.RefreshEvent;
  */
 public final class ChipStylePickerDialog {
 
-    private static final String[] NAMES = {"半透明深灰黑", "白色磨砂玻璃", "跟随弹窗风格"};
+    private static final String[] NAMES = {
+            "半透明深灰黑", "白色磨砂玻璃", "跟随弹窗风格",
+            "实心深灰黑", "纯白实心", "蓝色玻璃", "极简描边"
+    };
     private static final String[] DESCS = {
             "胶囊铺半透明深灰黑，暗色界面首选",
             "胶囊铺白色磨砂玻璃，亮色界面首选",
-            "浅色弹窗自动用白磨砂，深色弹窗自动用深灰黑"
+            "浅色弹窗自动用白磨砂，深色弹窗自动用深灰黑",
+            "不透明深灰底，边界清晰更沉稳",
+            "纯白实心底，干净利落",
+            "蓝色玻璃质感，带一点主题色",
+            "透明底仅留描边，最轻量"
     };
-    // 预览用固定色板（不依赖当前弹窗风格，自成一体展示三档区别）
-    private static final int[] PREVIEW_NORMAL = {0x8014181F, 0x40FFFFFF, 0x8014181F};
-    private static final int[] PREVIEW_STROKE = {0x26FFFFFF, 0x26FFFFFF, 0x26FFFFFF};
+    // 预览色板：与 ChipThemeHelper 的实际取色保持一致（跟随档位按深色弹窗演示）
+    // 顺序与 NAMES 一一对应
+    private static final int[] PREVIEW_NORMAL = {
+            0x8014181F,  // 0 半透明深灰黑
+            0x40FFFFFF,  // 1 白色磨砂玻璃
+            0x8014181F,  // 2 跟随弹窗风格（按暗色演示）
+            0xFF2A2E37,  // 3 实心深灰黑
+            0xFFFFFFFF,  // 4 纯白实心
+            0x404A9EFF,  // 5 蓝色玻璃
+            0x00000000   // 6 极简描边
+    };
+    private static final int[] PREVIEW_STROKE = {
+            0x26FFFFFF, 0x26FFFFFF, 0x26FFFFFF,
+            0x50FFFFFF, 0xFFD8DCE4, 0x804A9EFF, 0x70FFFFFF
+    };
+    // 预览文字：浅底档用深字，深底档用白字
+    private static final boolean[] PREVIEW_LIGHT = {false, true, false, false, true, false, false};
     private static final int ACCENT = 0xFF4A9EFF;
 
     public interface Listener {
@@ -145,7 +166,7 @@ public final class ChipStylePickerDialog {
         } else {
             bg.setColor(PREVIEW_NORMAL[i]);
             bg.setStroke(Math.max(1, dp(density, 1)), PREVIEW_STROKE[i]);
-            chip.setTextColor(i == 1 ? 0xFF101216 : 0xFFF2F4F8);
+            chip.setTextColor(PREVIEW_LIGHT[i] ? 0xFF101216 : 0xFFF2F4F8);
         }
         chip.setBackground(bg);
         chip.setPadding(dp(density, 12), dp(density, 6), dp(density, 12), dp(density, 6));

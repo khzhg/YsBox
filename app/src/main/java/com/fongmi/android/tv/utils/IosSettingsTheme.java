@@ -71,11 +71,9 @@ public final class IosSettingsTheme {
     public static int groupCardColor() { return isLight() ? LIGHT_CARD : DARK_CARD; }
 
     /** 是否浅色胶囊背景档（与 ChipThemeHelper.cardColor 同口径） */
+    /** 是否浅色胶囊背景档（与 ChipThemeHelper 全档位同口径，复用 isChipLight） */
     private static boolean isLight() {
-        int style = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.getStyle();
-        if (style == com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_GLASS) return true;
-        if (style == com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_DARK) return false;
-        return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLightStyle();
+        return com.fongmi.android.tv.ui.dialog.ChipThemeHelper.isChipLight();
     }
 
     /** 入口：遍历上色。仅在含 tag 标记的根视图上生效。 */

@@ -21,6 +21,13 @@ public final class ChipThemeHelper {
     public static final int STYLE_GLASS = 1;
     /** 跟随弹窗风格：浅色弹窗用白磨砂，深色弹窗用半透明深灰黑，由弹窗明暗自动决定 */
     public static final int STYLE_FOLLOW = 2;
+    // ── 新增胶囊背景档位（固定色值，不依赖运行时主题，保证各页面取色一致）──
+    public static final int STYLE_SOLID_DARK = 3;   // 实心深灰黑
+    public static final int STYLE_SOLID_WHITE = 4;  // 纯白实心
+    public static final int STYLE_BLUE_GLASS = 5;   // 蓝色玻璃
+    public static final int STYLE_MINIMAL = 6;      // 极简描边（透明底）
+    /** 胶囊背景档位总数，选择器据此遍历 */
+    public static final int STYLE_COUNT = 7;
     /** 胶囊内边距按弧度档位（与原版 drawable 的 <padding> 一致） */
     private static final int[] PADDING_28 = {14, 8};   // selector_chip_glass / shape_item_round
     private static final int[] PADDING_16 = {14, 8};   // selector_detail_chip_glass
@@ -28,23 +35,61 @@ public final class ChipThemeHelper {
     private static final int[] PADDING_FILTER = {12, 8}; // shape_accent 筛选胶囊
     private static final int TEXT_NORMAL = 0xFFFFFFFF;
     private static final int TEXT_DARK = 0xFF101216;
-    /** 胶囊文字色必须跟随自身底色：白色磨砂玻璃用深色字，半透明深灰黑用白字。 */
+    /** 胶囊文字色必须跟随自身底色：浅底用深色字，深底用白字。 */
     public static int textNormal() { return chipIsLight() ? TEXT_DARK : TEXT_NORMAL; }
     /** 详情卡片与线路胶囊同源：同一底色 + 同一描边，保证「胶囊背景」设置同时控制两者。 */
-    public static int cardColor()  { return chipIsLight() ? GLASS_NORMAL : DARK_NORMAL; }
-    public static int cardStroke() { return chipIsLight() ? GLASS_STROKE_NORMAL : DARK_STROKE_NORMAL; }
-    /** 胶囊底色明暗：白磨砂=浅、深灰黑=深；跟随档位时按弹窗风格明暗自动决定（浅色弹窗→白磨砂） */
+    public static int cardColor() {
+        switch (getStyle()) {
+            case STYLE_SOLID_DARK: return SOLID_DARK_BG;
+            case STYLE_SOLID_WHITE: return SOLID_WHITE_BG;
+            case STYLE_BLUE_GLASS: return BLUE_GLASS_BG;
+            case STYLE_MINIMAL: return MINIMAL_BG;
+            default: return chipIsLight() ? GLASS_NORMAL : DARK_NORMAL;
+        }
+    }
+    public static int cardStroke() {
+        switch (getStyle()) {
+            case STYLE_SOLID_DARK: return SOLID_DARK_STROKE;
+            case STYLE_SOLID_WHITE: return SOLID_WHITE_STROKE;
+            case STYLE_BLUE_GLASS: return BLUE_GLASS_STROKE;
+            case STYLE_MINIMAL: return MINIMAL_STROKE;
+            default: return chipIsLight() ? GLASS_STROKE_NORMAL : DARK_STROKE_NORMAL;
+        }
+    }
+    /** 胶囊底色明暗：浅底档(白磨砂/纯白)用深字，其余深底档用白字；跟随档位按弹窗明暗决定。 */
+    /** 对外暴露：当前胶囊背景档是否为浅底（供 IosSettingsTheme 等复用，保持全档位口径一致）。 */
+    public static boolean isChipLight() { return chipIsLight(); }
+
     private static boolean chipIsLight() {
         int style = getStyle();
-        if (style == STYLE_GLASS) return true;
-        if (style == STYLE_DARK) return false;
-        return DialogThemeHelper.isLightStyle();
+        switch (style) {
+            case STYLE_GLASS:
+            case STYLE_SOLID_WHITE:
+                return true;
+            case STYLE_DARK:
+            case STYLE_SOLID_DARK:
+            case STYLE_BLUE_GLASS:
+            case STYLE_MINIMAL:
+                return false;
+            case STYLE_FOLLOW:
+            default:
+                return DialogThemeHelper.isLightStyle();
+        }
     }
     private static final int DARK_NORMAL = 0x8014181F;
     private static final int DARK_STROKE_NORMAL = 0x26FFFFFF;
     private static final int GLASS_NORMAL = 0x40FFFFFF;
     private static final int GLASS_SELECTED = 0xB3FFFFFF;
     private static final int GLASS_STROKE_NORMAL = 0x26FFFFFF;
+    // 新增档位配色：底色 / 描边（文字深浅由 chipIsLight 决定）
+    private static final int SOLID_DARK_BG = 0xFF2A2E37;
+    private static final int SOLID_DARK_STROKE = 0x50FFFFFF;
+    private static final int SOLID_WHITE_BG = 0xFFFFFFFF;
+    private static final int SOLID_WHITE_STROKE = 0xFFD8DCE4;
+    private static final int BLUE_GLASS_BG = 0x404A9EFF;
+    private static final int BLUE_GLASS_STROKE = 0x804A9EFF;
+    private static final int MINIMAL_BG = 0x00000000;
+    private static final int MINIMAL_STROKE = 0x70FFFFFF;
     // ── 弹窗「内部」胶囊专用：面板是纯黑/纯白，半透明玻璃色会与面板同化，
     //    因此这里用不透明的实心底 + 明显描边，保证在纯色面板上也能看清胶囊边界。
     //    这些常量只被 applyDialog() 使用，主界面线路胶囊仍用上面的 GLASS_/DARK_ 玻璃色。
@@ -60,9 +105,16 @@ public final class ChipThemeHelper {
     private ChipThemeHelper() {}
     public static int getStyle() { return Setting.getChipStyle(); }
     public static String nameOf(int style) {
-        if (style == STYLE_GLASS) return "白色磨砂玻璃";
-        if (style == STYLE_FOLLOW) return "跟随弹窗风格";
-        return "半透明深灰黑";
+        switch (style) {
+            case STYLE_GLASS: return "白色磨砂玻璃";
+            case STYLE_FOLLOW: return "跟随弹窗风格";
+            case STYLE_SOLID_DARK: return "实心深灰黑";
+            case STYLE_SOLID_WHITE: return "纯白实心";
+            case STYLE_BLUE_GLASS: return "蓝色玻璃";
+            case STYLE_MINIMAL: return "极简描边";
+            case STYLE_DARK:
+            default: return "半透明深灰黑";
+        }
     }
     /** 按原版弧度档位取内边距 */
     private static int[] paddingFor(float radiusDp) {
@@ -250,13 +302,12 @@ public final class ChipThemeHelper {
      */
     public static void apply(TextView view, float radiusDp) {
         Context ctx = view.getContext();
-        int style = getStyle();
         float density = ctx.getResources().getDisplayMetrics().density;
         int accent = DialogThemeHelper.accent(ctx);
         boolean light = chipIsLight();
-        int normal = light ? GLASS_NORMAL : DARK_NORMAL;
+        int normal = cardColor();
         int selectedBg = light ? GLASS_SELECTED : Color.argb(0xCC, 0x14, 0x18, 0x1F);
-        int strokeNormal = light ? GLASS_STROKE_NORMAL : DARK_STROKE_NORMAL;
+        int strokeNormal = cardStroke();
         GradientDrawable normalBg = new GradientDrawable();
         normalBg.setShape(GradientDrawable.RECTANGLE);
         normalBg.setCornerRadius(radiusDp * density);
