@@ -9,10 +9,6 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
-
-import com.fongmi.android.tv.R;
-
 import java.util.function.IntConsumer;
 
 /**

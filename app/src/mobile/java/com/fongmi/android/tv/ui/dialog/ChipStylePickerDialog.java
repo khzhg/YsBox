@@ -151,8 +151,8 @@ public final class ChipStylePickerDialog {
                 Setting.putChipStyle(style);
                 if (style == 7) {
                     // 自定义档：依次选背景色、文字色
-                    int bg = Setting.getChipCustomBg();
-                    CustomColorPickerDialog.show(activity, "胶囊背景色", bg == -1 ? 0xFF2A2E37 : bg, bgColor -> {
+                    int customBg = Setting.getChipCustomBg();
+                    CustomColorPickerDialog.show(activity, "胶囊背景色", customBg == -1 ? 0xFF2A2E37 : customBg, bgColor -> {
                         Setting.putChipCustomBg(bgColor);
                         int tx = Setting.getChipCustomText();
                         int defaultText = (android.graphics.Color.red(bgColor) * 299
