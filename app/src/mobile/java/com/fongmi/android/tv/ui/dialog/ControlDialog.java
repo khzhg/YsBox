@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -124,6 +125,31 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
                 binding.osdTitle, binding.osdResolution, binding.osdTime, binding.osdProgress,
                 binding.osdTraffic, binding.osdMini, binding.osdDiagnostics, binding.osdReset
         ), radius);
+        applySliderTint();
+    }
+
+    /**
+     * 让倍速滑块与胶囊边框取同一个强调色。
+     * <p>问题：BottomSheet 用的是 {@code ThemeOverlay.FongMi.Sheet.Dark}，该 overlay 里
+     * {@code colorPrimary / colorControlActivated / colorAccent} 被写死为 Material3 默认紫
+     * {@code #6750A4}，不会跟随用户选择的弹窗风格。而胶囊边框走的是
+     * {@link ChipThemeHelper#applyDialog}，读的是 Activity 主题的 {@code dialogAccent}
+     * （例如暗色模式 {@code #4A9EFF}）。两者不同源，于是出现「滑块紫、边框蓝」。</p>
+     * <p>这里显式把 Slider 的轨道/滑块/光晕设成 {@code DialogThemeHelper.accent()}，
+     * 与边框强制同源，且随风格切换自动生效。</p>
+     */
+    private void applySliderTint() {
+        try {
+            int accent = DialogThemeHelper.accent(requireContext());
+            ColorStateList tint = ColorStateList.valueOf(accent);
+            binding.speed.setTrackActiveTintList(tint);
+            binding.speed.setThumbTintList(tint);
+            binding.speed.setHaloTintList(tint);
+            // 未激活轨道给个低透明度同色，避免默认灰与主题色打架
+            binding.speed.setTrackInactiveTintList(ColorStateList.valueOf(
+                    (accent & 0x00FFFFFF) | 0x40000000));
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
