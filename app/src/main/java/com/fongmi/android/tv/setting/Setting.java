@@ -204,6 +204,22 @@ public class Setting {
         Prefers.put("chip_style", style);
     }
 
+    // ── 胶囊自定义颜色（STYLE_CUSTOM=7 时生效）──
+    /** 自定义胶囊背景色；-1 表示未设置（回退默认深灰）。 */
+    public static int getChipCustomBg() {
+        return Prefers.getInt("chip_custom_bg", -1);
+    }
+    public static void putChipCustomBg(int color) {
+        Prefers.put("chip_custom_bg", color);
+    }
+    /** 自定义胶囊文字色；-1 表示未设置（按背景明暗自动推断）。 */
+    public static int getChipCustomText() {
+        return Prefers.getInt("chip_custom_text", -1);
+    }
+    public static void putChipCustomText(int color) {
+        Prefers.put("chip_custom_text", color);
+    }
+
     public static Context wrapLocale(Context context) {
         Configuration config = new Configuration(context.getResources().getConfiguration());
         String tag = getLanguage();

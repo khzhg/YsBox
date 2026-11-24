@@ -19,7 +19,7 @@ public final class ChipStylePickerDialog {
 
     private static final String[] NAMES = {
             "半透明深灰黑", "白色磨砂玻璃", "跟随弹窗风格",
-            "实心深灰黑", "纯白实心", "蓝色玻璃", "极简描边"
+            "实心深灰黑", "纯白实心", "蓝色玻璃", "极简描边", "自定义"
     };
     private static final String[] DESCS = {
             "胶囊铺半透明深灰黑，暗色界面首选",
@@ -28,7 +28,8 @@ public final class ChipStylePickerDialog {
             "不透明深灰底，边界清晰更沉稳",
             "纯白实心底，干净利落",
             "蓝色玻璃质感，带一点主题色",
-            "透明底仅留描边，最轻量"
+            "透明底仅留描边，最轻量",
+            "用调色盘自定义背景色与文字色"
     };
     // 预览色板：与 ChipThemeHelper 的实际取色保持一致（跟随档位按深色弹窗演示）
     // 顺序与 NAMES 一一对应
@@ -39,14 +40,16 @@ public final class ChipStylePickerDialog {
             0xFF2A2E37,  // 3 实心深灰黑
             0xFFFFFFFF,  // 4 纯白实心
             0x404A9EFF,  // 5 蓝色玻璃
-            0x00000000   // 6 极简描边
+            0x00000000,  // 6 极简描边
+            0xFF2A2E37   // 7 自定义（预览用当前自定义色，运行时覆盖）
     };
     private static final int[] PREVIEW_STROKE = {
             0x26FFFFFF, 0x26FFFFFF, 0x26FFFFFF,
-            0x50FFFFFF, 0xFFD8DCE4, 0x804A9EFF, 0x70FFFFFF
+            0x50FFFFFF, 0xFFD8DCE4, 0x804A9EFF, 0x70FFFFFF,
+            0x50FFFFFF   // 7 自定义
     };
     // 预览文字：浅底档用深字，深底档用白字
-    private static final boolean[] PREVIEW_LIGHT = {false, true, false, false, true, false, false};
+    private static final boolean[] PREVIEW_LIGHT = {false, true, false, false, true, false, false, false};
     private static final int ACCENT = 0xFF4A9EFF;
 
     public interface Listener {
@@ -97,6 +100,11 @@ public final class ChipStylePickerDialog {
             desc.setPadding(0, dp(activity, 2), 0, dp(activity, 6));
             card.addView(desc);
 
+            // 自定义档：用用户当前设置色覆盖预览背景（文字色在 styleChip 里单独处理）
+            if (style == 7) {
+                int cb = Setting.getChipCustomBg();
+                PREVIEW_NORMAL[7] = cb == -1 ? 0xFF2A2E37 : cb;
+            }
             // 演示胶囊：两个，一个常态、一个选中态
             LinearLayout chips = new LinearLayout(activity);
             chips.setOrientation(LinearLayout.HORIZONTAL);
@@ -141,8 +149,26 @@ public final class ChipStylePickerDialog {
 
             cell.setOnClickListener(v -> {
                 Setting.putChipStyle(style);
-                try { if (listener != null) listener.onPick(style); } catch (Exception ignored) {}
-                RefreshEvent.theme();
+                if (style == 7) {
+                    // 自定义档：依次选背景色、文字色
+                    int bg = Setting.getChipCustomBg();
+                    CustomColorPickerDialog.show(activity, "胶囊背景色", bg == -1 ? 0xFF2A2E37 : bg, bgColor -> {
+                        Setting.putChipCustomBg(bgColor);
+                        int tx = Setting.getChipCustomText();
+                        int defaultText = (android.graphics.Color.red(bgColor) * 299
+                                + android.graphics.Color.green(bgColor) * 587
+                                + android.graphics.Color.blue(bgColor) * 114) / 1000 > 160
+                                ? 0xFF101216 : 0xFFFFFFFF;
+                        CustomColorPickerDialog.show(activity, "胶囊文字色", tx == -1 ? defaultText : tx, txColor -> {
+                            Setting.putChipCustomText(txColor);
+                            try { if (listener != null) listener.onPick(style); } catch (Exception ignored) {}
+                            RefreshEvent.theme();
+                        });
+                    });
+                } else {
+                    try { if (listener != null) listener.onPick(style); } catch (Exception ignored) {}
+                    RefreshEvent.theme();
+                }
             });
             root.addView(cell);
         }
@@ -166,7 +192,12 @@ public final class ChipStylePickerDialog {
         } else {
             bg.setColor(PREVIEW_NORMAL[i]);
             bg.setStroke(Math.max(1, dp(density, 1)), PREVIEW_STROKE[i]);
-            chip.setTextColor(PREVIEW_LIGHT[i] ? 0xFF101216 : 0xFFF2F4F8);
+            if (i == 7) {
+                int ct = Setting.getChipCustomText();
+                chip.setTextColor(ct != -1 ? ct : (PREVIEW_LIGHT[i] ? 0xFF101216 : 0xFFF2F4F8));
+            } else {
+                chip.setTextColor(PREVIEW_LIGHT[i] ? 0xFF101216 : 0xFFF2F4F8);
+            }
         }
         chip.setBackground(bg);
         chip.setPadding(dp(density, 12), dp(density, 6), dp(density, 12), dp(density, 6));

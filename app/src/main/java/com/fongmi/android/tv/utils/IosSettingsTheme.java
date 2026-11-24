@@ -78,6 +78,10 @@ public final class IosSettingsTheme {
             case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_SOLID_WHITE: return 0xFFFFFFFF;
             case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_BLUE_GLASS: return 0xFF24529C;
             case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_MINIMAL: return 0xE61C1C22;
+            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_CUSTOM: {
+                int c = com.fongmi.android.tv.setting.Setting.getChipCustomBg();
+                return c == -1 ? 0xFF2A2E37 : c;
+            }
             case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_GLASS: return LIGHT_CARD;
             case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_DARK: return DARK_CARD;
             case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_FOLLOW:

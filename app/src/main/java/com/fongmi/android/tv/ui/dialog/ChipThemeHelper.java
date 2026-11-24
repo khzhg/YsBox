@@ -26,8 +26,10 @@ public final class ChipThemeHelper {
     public static final int STYLE_SOLID_WHITE = 4;  // 纯白实心
     public static final int STYLE_BLUE_GLASS = 5;   // 蓝色玻璃
     public static final int STYLE_MINIMAL = 6;      // 极简描边（透明底）
+    /** 自定义颜色档：用户用调色盘自选背景色/文字色 */
+    public static final int STYLE_CUSTOM = 7;
     /** 胶囊背景档位总数，选择器据此遍历 */
-    public static final int STYLE_COUNT = 7;
+    public static final int STYLE_COUNT = 8;
     /** 胶囊内边距按弧度档位（与原版 drawable 的 <padding> 一致） */
     private static final int[] PADDING_28 = {14, 8};   // selector_chip_glass / shape_item_round
     private static final int[] PADDING_16 = {14, 8};   // selector_detail_chip_glass
@@ -36,7 +38,13 @@ public final class ChipThemeHelper {
     private static final int TEXT_NORMAL = 0xFFFFFFFF;
     private static final int TEXT_DARK = 0xFF101216;
     /** 胶囊文字色必须跟随自身底色：浅底用深色字，深底用白字。 */
-    public static int textNormal() { return chipIsLight() ? TEXT_DARK : TEXT_NORMAL; }
+    public static int textNormal() {
+        if (getStyle() == STYLE_CUSTOM) {
+            int custom = com.fongmi.android.tv.setting.Setting.getChipCustomText();
+            if (custom != -1) return custom;
+        }
+        return chipIsLight() ? TEXT_DARK : TEXT_NORMAL;
+    }
     /** 详情卡片与线路胶囊同源：同一底色 + 同一描边，保证「胶囊背景」设置同时控制两者。 */
     public static int cardColor() {
         switch (getStyle()) {
@@ -44,6 +52,7 @@ public final class ChipThemeHelper {
             case STYLE_SOLID_WHITE: return SOLID_WHITE_BG;
             case STYLE_BLUE_GLASS: return BLUE_GLASS_BG;
             case STYLE_MINIMAL: return MINIMAL_BG;
+            case STYLE_CUSTOM: return customBg();
             default: return chipIsLight() ? GLASS_NORMAL : DARK_NORMAL;
         }
     }
@@ -53,6 +62,7 @@ public final class ChipThemeHelper {
             case STYLE_SOLID_WHITE: return SOLID_WHITE_STROKE;
             case STYLE_BLUE_GLASS: return BLUE_GLASS_STROKE;
             case STYLE_MINIMAL: return MINIMAL_STROKE;
+            case STYLE_CUSTOM: return customStroke();
             default: return chipIsLight() ? GLASS_STROKE_NORMAL : DARK_STROKE_NORMAL;
         }
     }
@@ -71,6 +81,8 @@ public final class ChipThemeHelper {
             case STYLE_BLUE_GLASS:
             case STYLE_MINIMAL:
                 return false;
+            case STYLE_CUSTOM:
+                return isLight(customBg());
             case STYLE_FOLLOW:
             default:
                 return DialogThemeHelper.isLightStyle();
@@ -103,6 +115,18 @@ public final class ChipThemeHelper {
     private static final int NAV_LIGHT = 0xE6FFFFFF;
     private static final int NAV_LIGHT_STROKE = 0x2E000000;
     private ChipThemeHelper() {}
+    /** 自定义胶囊背景色；未设置(-1)时回退默认深灰。 */
+    private static int customBg() {
+        int c = Setting.getChipCustomBg();
+        return c == -1 ? 0xFF2A2E37 : c;
+    }
+    /** 自定义描边：从背景色派生一个略微提亮/加深的对比描边。 */
+    private static int customStroke() {
+        int bg = customBg();
+        boolean light = isLight(bg);
+        return light ? 0x33000000 : 0x50FFFFFF;
+    }
+
     public static int getStyle() { return Setting.getChipStyle(); }
     public static String nameOf(int style) {
         switch (style) {
@@ -112,6 +136,7 @@ public final class ChipThemeHelper {
             case STYLE_SOLID_WHITE: return "纯白实心";
             case STYLE_BLUE_GLASS: return "蓝色玻璃";
             case STYLE_MINIMAL: return "极简描边";
+            case STYLE_CUSTOM: return "自定义";
             case STYLE_DARK:
             default: return "半透明深灰黑";
         }
