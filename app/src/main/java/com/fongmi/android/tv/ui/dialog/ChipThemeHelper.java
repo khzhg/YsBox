@@ -70,6 +70,23 @@ public final class ChipThemeHelper {
     /** 对外暴露：当前胶囊背景档是否为浅底（供 IosSettingsTheme 等复用，保持全档位口径一致）。 */
     public static boolean isChipLight() { return chipIsLight(); }
 
+    /**
+     * 解析「普通文字色」：自定义档且设了自定义文字色时优先用它（可按 alphaMul 调透明度），
+     * 否则回退到调用方给的明暗配色。供设置页/功能页/底栏等所有文字路径统一调用，
+     * 保证自定义文字色真正贯穿全局，而不是只在详情页胶囊生效。
+     */
+    public static int customTextOr(int fallback, float alphaMul) {
+        if (getStyle() == STYLE_CUSTOM) {
+            int c = com.fongmi.android.tv.setting.Setting.getChipCustomText();
+            if (c != -1) {
+                if (alphaMul >= 1f) return c;
+                return Color.argb(Math.round(Color.alpha(c) * alphaMul),
+                        Color.red(c), Color.green(c), Color.blue(c));
+            }
+        }
+        return fallback;
+    }
+
     private static boolean chipIsLight() {
         int style = getStyle();
         switch (style) {
@@ -236,10 +253,10 @@ public final class ChipThemeHelper {
             android.widget.TextView t = (android.widget.TextView) g.getChildAt(i);
             if (found == 0) {
                 t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f);
-                t.setTextColor(chipIsLight() ? 0xFF1C1C1E : 0xFFFFFFFF);
+                t.setTextColor(customTextOr(chipIsLight() ? 0xFF1C1C1E : 0xFFFFFFFF, 1f));
             } else {
                 t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
-                t.setTextColor(chipIsLight() ? 0x991C1C1E : 0xB3EBEBF5);
+                t.setTextColor(customTextOr(chipIsLight() ? 0x991C1C1E : 0xB3EBEBF5, 1f));
             }
             found++;
         }
@@ -309,7 +326,7 @@ public final class ChipThemeHelper {
     /** 底栏图标色：跟随胶囊底色做对比，避免浅色胶囊上出现白图标看不见 */
     public static ColorStateList navIconTint(Context ctx) {
         int accent = DialogThemeHelper.accent(ctx);
-        int normal = chipIsLight() ? TEXT_DARK : TEXT_NORMAL;
+        int normal = customTextOr(chipIsLight() ? TEXT_DARK : TEXT_NORMAL, 1f);
         return new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{accent, normal});

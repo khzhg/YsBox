@@ -94,6 +94,16 @@ public final class IosSettingsTheme {
         return com.fongmi.android.tv.ui.dialog.ChipThemeHelper.isChipLight();
     }
 
+    /** 文字色解析：自定义档所有文字统一用用户选的纯色（不衰减透明度，所见即所得）；
+     *  非自定义档才用深浅配色的透明度层次。 */
+    private static int txt(int fallback, float alphaMul) {
+        if (com.fongmi.android.tv.ui.dialog.ChipThemeHelper.getStyle()
+                == com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_CUSTOM) {
+            return com.fongmi.android.tv.ui.dialog.ChipThemeHelper.customTextOr(fallback, 1f);
+        }
+        return fallback;
+    }
+
     /** 入口：遍历上色。仅在含 tag 标记的根视图上生效。 */
     public static void apply(View root) {
         if (root == null) return;
@@ -143,21 +153,21 @@ public final class IosSettingsTheme {
                 if (v instanceof ImageView) ((ImageView) v).setColorFilter(light ? LIGHT_CHEVRON : DARK_CHEVRON);
                 break;
             case TAG_LABEL:
-                if (v instanceof TextView) ((TextView) v).setTextColor(light ? LIGHT_LABEL : DARK_LABEL);
+                if (v instanceof TextView) ((TextView) v).setTextColor(txt(light ? LIGHT_LABEL : DARK_LABEL, 1f));
                 break;
             case TAG_VALUE:
-                if (v instanceof TextView) ((TextView) v).setTextColor(light ? LIGHT_VALUE : DARK_VALUE);
+                if (v instanceof TextView) ((TextView) v).setTextColor(txt(light ? LIGHT_VALUE : DARK_VALUE, 0.7f));
                 break;
             case TAG_SECTION:
                 if (v instanceof TextView) {
                     // 分组标题跟随「主界面主题色」，颜色解析统一交给 GroupHeaderUtil，
                     // 保证设置页(ios_section)与增强功能等页(group_header)的取色逻辑完全一致。
                     int accent = GroupHeaderUtil.themeColor(v.getContext());
-                    ((TextView) v).setTextColor(accent != 0 ? accent : (light ? LIGHT_VALUE : DARK_VALUE));
+                    ((TextView) v).setTextColor(accent != 0 ? accent : txt(light ? LIGHT_VALUE : DARK_VALUE, 0.7f));
                 }
                 break;
             case TAG_TERTIARY:
-                if (v instanceof TextView) ((TextView) v).setTextColor(light ? LIGHT_TERTIARY : DARK_TERTIARY);
+                if (v instanceof TextView) ((TextView) v).setTextColor(txt(light ? LIGHT_TERTIARY : DARK_TERTIARY, 0.45f));
                 break;
             case TAG_TINT_TEXT:
                 if (v instanceof TextView) ((TextView) v).setTextColor(light ? LIGHT_TINT : DARK_TINT);
