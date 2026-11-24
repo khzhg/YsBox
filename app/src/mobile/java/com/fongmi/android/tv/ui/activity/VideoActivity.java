@@ -2260,7 +2260,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void onCast() {
-        if (player() == null) { onNoData(); return; }
+        // 无播放器或无播放链接时，提示"暂无播放数据"，不再弹投屏对话框报错
+        if (player() == null || android.text.TextUtils.isEmpty(player().getUrl())) { onNoData(); return; }
         CastDialog.create(player()).history(mHistory).show(this);
     }
 

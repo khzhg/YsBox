@@ -65,17 +65,11 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
         binding.text.setFocusableInTouchMode(true);
         // 跑马灯由 ChipThemeHelper 按文字是否溢出自动决定（显示全了不滚动）
         binding.text.setSelected(false);
-        if (fixedChipWidth) {
-            // 等宽模式优先：setEpisodeAdapter 会在选集>=2时打开 fixedChipWidth，
-            // 但 adapter 初始化时还带了 autoWidth()；原判断顺序把 autoWidth 放前面，
-            // 导致 fixedChipWidth 的等宽逻辑永远走不到，按钮宽度随文字长短变化（"没有等宽"）。
-            // 这里让 fixedChipWidth 优先，保证所有胶囊同一宽度、左右对齐。
+        if (fixedChipWidth && currentChipW > 0) {
+            // 等宽模式：铺得满一行时才走这里，所有胶囊同宽、左右对齐。
             binding.text.setMinimumWidth(0);
             binding.text.setMaxWidth(Integer.MAX_VALUE);
-            // 用 Adapter 的列数优化算法算出的统一宽度（最长文字基准 + 尽量多放），
-            // 所有胶囊严格同宽、左右对齐；长文字（如"05 [534.02MB]"）由跑马灯滚动，不撑宽按钮。
-            int chipW = currentChipW > 0 ? currentChipW : (uniformChipW > 0 ? uniformChipW
-                    : (ResUtil.getScreenWidth() - ResUtil.dp2px(32)) / 3 - ResUtil.dp2px(6));
+            int chipW = currentChipW;
             int margin = ResUtil.dp2px(3);
             com.google.android.flexbox.FlexboxLayoutManager.LayoutParams flp =
                     new com.google.android.flexbox.FlexboxLayoutManager.LayoutParams(chipW, ResUtil.dp2px(44));
@@ -93,17 +87,19 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
             //   个数 n 已按基准宽度算好，chipW = 整行/n - 间距 -> n 个刚好铺满，不挤不留空
             //   个别文字若仍略超出（字体取整误差），由跑马灯滚动显示
             binding.text.setHorizontalFadingEdgeEnabled(false);
-            int chipW = uniformChipW;
-            if (chipW <= 0) {
-                // 兜底：宽度未就绪时按屏幕宽度估一个
-                int avail = ResUtil.getScreenWidth() - ResUtil.dp2px(32);
-                chipW = Math.max(ResUtil.dp2px(44), avail / 3 - ResUtil.dp2px(6));
+            com.google.android.flexbox.FlexboxLayoutManager.LayoutParams flp;
+            if (currentChipW > 0) {
+                // 宽度已算好：定宽铺满，多列对齐
+                flp = new com.google.android.flexbox.FlexboxLayoutManager.LayoutParams(
+                        currentChipW, com.google.android.flexbox.FlexboxLayoutManager.LayoutParams.WRAP_CONTENT);
+                flp.setFlexShrink(0);
+                flp.setFlexGrow(0);
+            } else {
+                // 铺不满一行：按文字自适应（WRAP_CONTENT），不做等宽/压缩
+                flp = new com.google.android.flexbox.FlexboxLayoutManager.LayoutParams(
+                        com.google.android.flexbox.FlexboxLayoutManager.LayoutParams.WRAP_CONTENT,
+                        com.google.android.flexbox.FlexboxLayoutManager.LayoutParams.WRAP_CONTENT);
             }
-            com.google.android.flexbox.FlexboxLayoutManager.LayoutParams flp =
-                    new com.google.android.flexbox.FlexboxLayoutManager.LayoutParams(
-                            chipW, com.google.android.flexbox.FlexboxLayoutManager.LayoutParams.WRAP_CONTENT);
-            flp.setFlexShrink(0); // 定宽，禁止压缩
-            flp.setFlexGrow(0);   // 定宽，禁止拉伸
             flp.setMargins(ResUtil.dp2px(3), ResUtil.dp2px(3), ResUtil.dp2px(3), ResUtil.dp2px(3));
             itemView.setLayoutParams(flp);
 

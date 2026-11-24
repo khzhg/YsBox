@@ -94,13 +94,11 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
     }
 
     /**
-     * 计算详情页统一胶囊宽度（列数优化算法）：
-     *  1) 先按各集文字自适应测量，取「最长文字+内边距」为 idealChip（理想宽度）。
-     *  2) 求 idealChip 下一行能放几个 n（左右对齐，最多 6 个）。
-     *  3) 判断「少放一个(n-1)会空很多、加一个(n+1)又放不下」时，
-     *     适当缩短胶囊宽度到 chipN1，让 n+1 个刚好铺满整行（文字超长走跑马灯）。
-     *  4) 目标是：在左右对齐、不过分压缩的前提下，一行尽量多放胶囊。
-     * 返回的 chipW 是「每个胶囊的内容宽度」，不含 item margin。
+     * 计算详情页统一胶囊宽度：
+     *  原则（按用户要求）：先自适应量出最长文字，尽量多放胶囊、左右铺满对齐；
+     *  只有当「放 n 个明显空、再放 1 个只差一点点」时才小幅压缩胶囊宽度换取多放一个；
+     *  绝不出现「一行没铺满却把文字压得显示不全」的情况。
+     * 返回的是每个胶囊的内容宽度（不含 item margin）。
      */
     private int computeUniformChipW(android.widget.TextView sample) {
         if (mItems.isEmpty() || sample == null) return 0;
@@ -116,30 +114,32 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
         int maxCols = 6;                                                // 一行最多 6 个
         int margin = com.fongmi.android.tv.utils.ResUtil.dp2px(3) * 2;  // 每个 item 左右 margin 合计
         int avail = com.fongmi.android.tv.utils.ResUtil.getScreenWidth() - com.fongmi.android.tv.utils.ResUtil.dp2px(32);
-        if (avail <= 0) return Math.max(minChip, maxText + padH);
-
-        // 理想宽度 = 最长文字 + 内边距
+        // 理想宽度 = 最长文字 + 内边距（保证文字完整显示，不截断）
         int ideal = Math.max(minChip, maxText + padH);
-        // ideal 下能放几个（左右对齐）
-        int n = Math.max(1, Math.min(maxCols, avail / Math.max(1, ideal + margin)));
-        int n1 = n + 1;
+        if (avail <= 0) return ideal;
 
-        // 计算放 n 个时每个能分到的宽度（铺满整行）
-        int chipN = avail / n - margin;
-        // 「少放一个会空很多」的判定：n 个时每个比理想宽很多 -> 说明还有空间，或者 n-1 浪费大
-        // 「加一个又放不下」的判定：ideal 宽度下 n+1 个放不下，但缩短一点可以
-        boolean canTryN1 = n1 <= maxCols;
-        int chipN1 = canTryN1 ? avail / n1 - margin : 0;
+        // 一行最多能放几个（不提前用 maxCols 截断，先算真实容量）
+        // 一行最多能放几个（按理想宽度算的真实容量）
+        int fit = Math.max(1, avail / Math.max(1, ideal + margin));
 
-        // 如果 n+1 个时每个仍 >= 最小宽度，且缩短后不超过理想宽度太多（牺牲可接受），就采用 n+1
-        // 即：少放一个(n)时空余较大，加一个(n+1)虽要缩短但仍可读（>=minChip）-> 多放一个
-        if (canTryN1 && chipN1 >= minChip && chipN1 >= ideal * 0.62f) {
-            return chipN1; // 缩短胶囊，一行多放一个，文字超长跑马灯
+        // 关键：铺不满一行（集数 < 一行容量）时不做等宽/压缩，返回 0
+        // 让 holder 直接按文字自适应，避免"没铺满却压窄文字截断"。
+        if (mItems.size() < fit) return 0;
+
+        // 铺得满一行：按实际能放的个数等分铺满，左右对齐。
+        int cols = Math.min(maxCols, fit);
+        int chipW = avail / cols - margin;
+
+        // 只有当「再放一个只差一点点」且压缩幅度很小（>= ideal 的 88%）时，
+        // 才压缩宽度多放一个；否则保持宽度，文字完整显示。
+        if (cols < maxCols && cols < mItems.size()) {
+            int chipNext = avail / (cols + 1) - margin;
+            if (chipNext >= ideal * 0.88f && chipNext >= minChip) {
+                chipW = chipNext;
+            }
         }
-        // 否则用 n 个铺满（chipN 可能比 ideal 宽，读起来更舒服）
-        return Math.max(minChip, Math.min(chipN, avail - margin));
+        return Math.max(minChip, chipW);
     }
-
     public int getPosition() {
         for (int i = 0; i < mItems.size(); i++) if (mItems.get(i).isSelected()) return i;
         return 0;
@@ -187,7 +187,7 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
     @Override
     public void onBindViewHolder(@NonNull BaseEpisodeHolder holder, int position) {
         // 换源/列数变化后，把当前统一宽度同步给 holder（复用时持有的是旧值）
-        if (uniformChipW > 0) holder.applyChipWidth(uniformChipW);
+        holder.applyChipWidth(uniformChipW); // 0 表示铺不满 -> holder 走自适应
         holder.initView(mItems.get(position));
     }
 
