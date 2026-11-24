@@ -75,8 +75,8 @@ public final class DialogStylePickerDialog {
         SECONDARY[CUSTOM_INDEX] = customText == -1 ? 0xFFB3B3B3 : customText;
         ACCENT[CUSTOM_INDEX] = customAccent == -1 ? (customBorder == -1 ? 0xFF4A9EFF : customBorder) : customAccent;
         BORDER[CUSTOM_INDEX] = customBorder == -1 ? 0xFF4A9EFF : customBorder;
-        for (int pos = 0; pos < ORDER.length; pos++) {
-            final int i = ORDER[pos];
+        for (int idx = 0; idx < ORDER.length; idx++) {
+            final int i = ORDER[idx];
             final int style = i;
             FrameLayout cell = new FrameLayout(activity);
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cardH);
