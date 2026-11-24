@@ -108,17 +108,21 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
      */
     private void applyChipStyles() {
         float radius = 8f;
+        // 覆盖 dialog_control.xml 中所有 background=@drawable/shape_accent 的控件。
+        // 必须与 XML 一一对应：漏掉任何一个，那个胶囊就会保留旧的 shape_accent 描边色，
+        // 与相邻胶囊不一致（曾经漏掉 danmaku / osdReset，展开后能明显看出「弹幕」边框异色）。
         ChipThemeHelper.applyDialogChips(scales, radius);
         ChipThemeHelper.applyDialogChips(Arrays.asList(
+                // 播放
                 binding.player, binding.decode, binding.opening, binding.ending,
-                binding.edition, binding.chapter, binding.repeat, binding.timer
-        ), radius);
-        ChipThemeHelper.applyDialogChips(Arrays.asList(
-                binding.text, binding.audio, binding.video
-        ), radius);
-        ChipThemeHelper.applyDialogChips(Arrays.asList(
+                binding.edition, binding.chapter,
+                // 轨道
+                binding.text, binding.audio, binding.video,
+                // 其它
+                binding.danmaku, binding.repeat, binding.timer,
+                // 屏显
                 binding.osdTitle, binding.osdResolution, binding.osdTime, binding.osdProgress,
-                binding.osdTraffic, binding.osdMini, binding.osdDiagnostics
+                binding.osdTraffic, binding.osdMini, binding.osdDiagnostics, binding.osdReset
         ), radius);
     }
 
