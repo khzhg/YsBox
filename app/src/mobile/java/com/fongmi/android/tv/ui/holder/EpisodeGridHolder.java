@@ -58,7 +58,29 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
         binding.text.setFocusableInTouchMode(true);
         // 跑马灯由 ChipThemeHelper 按文字是否溢出自动决定（显示全了不滚动）
         binding.text.setSelected(false);
-        if (autoWidth) {
+        if (fixedChipWidth) {
+            // 等宽模式优先：setEpisodeAdapter 会在选集>=2时打开 fixedChipWidth，
+            // 但 adapter 初始化时还带了 autoWidth()；原判断顺序把 autoWidth 放前面，
+            // 导致 fixedChipWidth 的等宽逻辑永远走不到，按钮宽度随文字长短变化（"没有等宽"）。
+            // 这里让 fixedChipWidth 优先，保证所有胶囊同一宽度、左右对齐。
+            binding.text.setMinimumWidth(0);
+            binding.text.setMaxWidth(Integer.MAX_VALUE);
+            // 按每行3列等分宽度（3列是本页选集的常见布局），所有胶囊严格同宽、左右对齐；
+            // 长文字（如"05 [534.02MB]"）由跑马灯滚动，不撑宽按钮。
+            int gap = ResUtil.dp2px(2);
+            int chipW = (ResUtil.getScreenWidth() - ResUtil.dp2px(32)) / 3 - gap * 2;
+            chipW = Math.max(ResUtil.dp2px(96), chipW);
+            com.google.android.flexbox.FlexboxLayoutManager.LayoutParams flp =
+                    new com.google.android.flexbox.FlexboxLayoutManager.LayoutParams(chipW, ResUtil.dp2px(44));
+            flp.setFlexShrink(0);
+            flp.setFlexGrow(0);
+            flp.setMargins(ResUtil.dp2px(2), ResUtil.dp2px(2), ResUtil.dp2px(2), ResUtil.dp2px(2));
+            itemView.setLayoutParams(flp);
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT);
+            binding.text.setLayoutParams(lp);
+        } else if (autoWidth) {
             // 统一宽度铺满：
             //   宽度由 Adapter 用「全集最宽文字」统一算出（所有胶囊同宽 -> 左右严格对齐）
             //   个数 n 已按基准宽度算好，chipW = 整行/n - 间距 -> n 个刚好铺满，不挤不留空
@@ -91,22 +113,6 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
             binding.text.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
                     android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                     android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
-        } else if (fixedChipWidth) {
-            // Flexbox 等宽：每个胶囊固定宽度，列数由 Flexbox 按屏宽自动算；文字超长跑马灯
-            int chipW = Math.max(ResUtil.dp2px(140), ResUtil.getScreenWidth() / 3 - ResUtil.dp2px(16));
-            // 关键：Flexbox 测量 item 根布局的 LayoutParams；用 Flexbox 专属参数固定宽度、禁止压缩
-            com.google.android.flexbox.FlexboxLayoutManager.LayoutParams flp =
-                    new com.google.android.flexbox.FlexboxLayoutManager.LayoutParams(chipW, ResUtil.dp2px(44));
-            flp.setFlexShrink(0);
-            flp.setFlexGrow(0);
-            flp.setMargins(ResUtil.dp2px(2), ResUtil.dp2px(2), ResUtil.dp2px(2), ResUtil.dp2px(2));
-            itemView.setLayoutParams(flp);
-            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
-                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT);
-            binding.text.setLayoutParams(lp);
-            binding.text.setMinimumWidth(0);
-            binding.text.setMaxWidth(Integer.MAX_VALUE);
         } else {
             binding.text.setMinimumWidth(ResUtil.dp2px(48));
             binding.text.setMaxWidth(ResUtil.getScreenWidth() - ResUtil.dp2px(48));
