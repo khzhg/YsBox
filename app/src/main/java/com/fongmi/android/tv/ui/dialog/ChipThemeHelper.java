@@ -45,6 +45,14 @@ public final class ChipThemeHelper {
     private static final int GLASS_NORMAL = 0x40FFFFFF;
     private static final int GLASS_SELECTED = 0xB3FFFFFF;
     private static final int GLASS_STROKE_NORMAL = 0x26FFFFFF;
+    // ── 弹窗「内部」胶囊专用：面板是纯黑/纯白，半透明玻璃色会与面板同化，
+    //    因此这里用不透明的实心底 + 明显描边，保证在纯色面板上也能看清胶囊边界。
+    //    这些常量只被 applyDialog() 使用，主界面线路胶囊仍用上面的 GLASS_/DARK_ 玻璃色。
+    private static final int DIALOG_CHIP_DARK_BG = 0xFF262A33;      // 深面板：实心深灰（比 #0A0A0A 亮一档）
+    private static final int DIALOG_CHIP_DARK_STROKE = 0xFF4A5561;  // 深面板：中灰描边，轮廓清晰
+    private static final int DIALOG_CHIP_LIGHT_BG = 0xFFF2F3F6;     // 浅面板：实心浅灰（比 #FFFFFF 深一档）
+    private static final int DIALOG_CHIP_LIGHT_STROKE = 0xFFC4CAD4;  // 浅面板：中灰描边，轮廓清晰
+
     private static final int NAV_DARK = 0xE614181F;
     private static final int NAV_DARK_STROKE = 0x33FFFFFF;
     private static final int NAV_LIGHT = 0xE6FFFFFF;
@@ -340,10 +348,11 @@ public final class ChipThemeHelper {
         // light=true，胶囊拿到深色文字 0xFF101216，黑面板里就成了黑字（看不清）。
         // 正确做法：只看 surface —— 黑面板出白字，白面板出黑字。
         boolean light = isLight(surface);
-        // 底色/描边同样按「面板」明暗取：深面板用深灰黑底+白描边，浅面板用白底+深描边。
-        // 与 apply() 共用同一套常量，保证视觉语言一致。
-        int normalBg = light ? GLASS_NORMAL : DARK_NORMAL;
-        int normalStroke = light ? GLASS_STROKE_NORMAL : DARK_STROKE_NORMAL;
+        // 底色/描边用「弹窗专用」的不透明实心底+明显描边：
+        // 面板是纯黑/纯白，若沿用主界面的半透明玻璃色（GLASS_NORMAL / DARK_NORMAL），
+        // 胶囊会与面板同化、边界消失（用户反馈「胶囊背景都看不清了」）。
+        int normalBg = light ? DIALOG_CHIP_LIGHT_BG : DIALOG_CHIP_DARK_BG;
+        int normalStroke = light ? DIALOG_CHIP_LIGHT_STROKE : DIALOG_CHIP_DARK_STROKE;
         // 深色面板上的未选中文案必须是浅色。原先写成 0xE6101216（近似黑），
         // 在「黑色胶囊背景」+ 暗色弹窗风格下文字与底几乎同色，胶囊内容看不见。
         int normalTx = light ? 0xFF101216 : 0xE6FFFFFF;
@@ -352,7 +361,7 @@ public final class ChipThemeHelper {
         nb.setShape(GradientDrawable.RECTANGLE);
         nb.setCornerRadius(radiusDp * density);
         nb.setColor(normalBg);
-        nb.setStroke(Math.round(1 * density), normalStroke);
+        nb.setStroke(Math.round(1.5f * density), normalStroke);
         GradientDrawable sb = new GradientDrawable();
         sb.setShape(GradientDrawable.RECTANGLE);
         sb.setCornerRadius(radiusDp * density);
