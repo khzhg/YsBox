@@ -8,48 +8,44 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
-import com.fongmi.android.tv.setting.Setting;
+
 import com.fongmi.android.tv.event.RefreshEvent;
+import com.fongmi.android.tv.setting.Setting;
 
 /**
- * 胶囊背景选择器：仿弹窗风格选择器，3 张卡片预览（深灰黑 / 白磨砂 / 跟随弹窗），点卡即应用。
+ * 胶囊背景选择器：4 张卡片（自定义置顶 / 半透明深灰黑 / 白色磨砂 / 跟随弹窗风格）。
+ * 点「自定义」打开双色调色盘，一屏同时调背景色与文字色，只需点一次确定。
+ * <p>显示顺序与 style 值解耦：{@link #ORDER} 存显示顺序对应的 style 值。</p>
  */
 public final class ChipStylePickerDialog {
 
-    private static final String[] NAMES = {
-            "半透明深灰黑", "白色磨砂玻璃", "跟随弹窗风格",
-            "实心深灰黑", "纯白实心", "蓝色玻璃", "极简描边", "自定义"
+    // 显示顺序：自定义置顶，然后是原 3 档
+    private static final int[] ORDER = {
+            ChipThemeHelper.STYLE_CUSTOM,
+            ChipThemeHelper.STYLE_DARK,
+            ChipThemeHelper.STYLE_GLASS,
+            ChipThemeHelper.STYLE_FOLLOW
     };
+    private static final String[] NAMES = {"自定义", "半透明深灰黑", "白色磨砂玻璃", "跟随弹窗风格"};
     private static final String[] DESCS = {
+            "用调色盘自定义背景色与文字色",
             "胶囊铺半透明深灰黑，暗色界面首选",
             "胶囊铺白色磨砂玻璃，亮色界面首选",
-            "浅色弹窗自动用白磨砂，深色弹窗自动用深灰黑",
-            "不透明深灰底，边界清晰更沉稳",
-            "纯白实心底，干净利落",
-            "蓝色玻璃质感，带一点主题色",
-            "透明底仅留描边，最轻量",
-            "用调色盘自定义背景色与文字色"
+            "浅色弹窗自动用白磨砂，深色弹窗自动用深灰黑"
     };
-    // 预览色板：与 ChipThemeHelper 的实际取色保持一致（跟随档位按深色弹窗演示）
-    // 顺序与 NAMES 一一对应
+    // 与 ORDER 一一对应的预览底色（跟随档按深色弹窗演示）
     private static final int[] PREVIEW_NORMAL = {
-            0x8014181F,  // 0 半透明深灰黑
-            0x40FFFFFF,  // 1 白色磨砂玻璃
-            0x8014181F,  // 2 跟随弹窗风格（按暗色演示）
-            0xFF2A2E37,  // 3 实心深灰黑
-            0xFFFFFFFF,  // 4 纯白实心
-            0x404A9EFF,  // 5 蓝色玻璃
-            0x00000000,  // 6 极简描边
-            0xFF2A2E37   // 7 自定义（预览用当前自定义色，运行时覆盖）
+            0xFF2A2E37,  // 自定义（运行时覆盖）
+            0x8014181F,  // 深灰黑
+            0x40FFFFFF,  // 白磨砂
+            0x8014181F   // 跟随（按暗色演示）
     };
     private static final int[] PREVIEW_STROKE = {
-            0x26FFFFFF, 0x26FFFFFF, 0x26FFFFFF,
-            0x50FFFFFF, 0xFFD8DCE4, 0x804A9EFF, 0x70FFFFFF,
-            0x50FFFFFF   // 7 自定义
+            0x50FFFFFF, 0x26FFFFFF, 0x26FFFFFF, 0x26FFFFFF
     };
-    // 预览文字：浅底档用深字，深底档用白字
-    private static final boolean[] PREVIEW_LIGHT = {false, true, false, false, true, false, false, false};
+    private static final boolean[] PREVIEW_LIGHT = {false, false, true, false};
     private static final int ACCENT = 0xFF4A9EFF;
 
     public interface Listener {
@@ -67,15 +63,17 @@ public final class ChipStylePickerDialog {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad / 2, pad, 0);
-        for (int i = 0; i < NAMES.length; i++) {
-            final int style = i;
+
+        for (int pos = 0; pos < ORDER.length; pos++) {
+            final int style = ORDER[pos];
             FrameLayout cell = new FrameLayout(activity);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cardH);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, cardH);
             cp.setMargins(0, gap, 0, 0);
             cell.setLayoutParams(cp);
             cell.setClickable(true);
 
-            // 卡片本体：黑底卡 + 演示胶囊排
+            // 卡片本体
             LinearLayout card = new LinearLayout(activity);
             card.setOrientation(LinearLayout.VERTICAL);
             float density = activity.getResources().getDisplayMetrics().density;
@@ -88,49 +86,53 @@ public final class ChipStylePickerDialog {
             card.setPadding(cpad, dp(activity, 10), cpad, dp(activity, 10));
 
             TextView title = new TextView(activity);
-            title.setText(NAMES[i]);
+            title.setText(NAMES[pos]);
             title.setTextColor(0xFFF2F4F8);
             title.setTextSize(14);
             title.setTypeface(null, android.graphics.Typeface.BOLD);
             card.addView(title);
             TextView desc = new TextView(activity);
-            desc.setText(DESCS[i]);
+            desc.setText(DESCS[pos]);
             desc.setTextColor(0xFFA8B0C0);
             desc.setTextSize(10);
             desc.setPadding(0, dp(activity, 2), 0, dp(activity, 6));
             card.addView(desc);
 
-            // 自定义档：用用户当前设置色覆盖预览背景（文字色在 styleChip 里单独处理）
-            if (style == 7) {
+            // 自定义档：用当前设置色覆盖预览背景
+            if (style == ChipThemeHelper.STYLE_CUSTOM) {
                 int cb = Setting.getChipCustomBg();
-                PREVIEW_NORMAL[7] = cb == -1 ? 0xFF2A2E37 : cb;
+                PREVIEW_NORMAL[pos] = cb == -1 ? 0xFF2A2E37 : cb;
             }
-            // 演示胶囊：两个，一个常态、一个选中态
+
+            // 演示胶囊：常态 + 选中态
             LinearLayout chips = new LinearLayout(activity);
             chips.setOrientation(LinearLayout.HORIZONTAL);
             chips.setGravity(Gravity.CENTER_VERTICAL);
             TextView n1 = new TextView(activity);
             n1.setText("普通胶囊");
-            styleChip(n1, density, i, false);
+            styleChip(n1, density, pos, false);
             chips.addView(n1);
             TextView n2 = new TextView(activity);
             n2.setText("选中胶囊");
-            styleChip(n2, density, i, true);
-            LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            styleChip(n2, density, pos, true);
+            LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp2.setMarginStart(dp(activity, 8));
             n2.setLayoutParams(lp2);
             chips.addView(n2);
             card.addView(chips);
-            cell.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            cell.addView(card, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-            // 选中态：强调色描边 + 勾选角标（所有风格统一，区别只在胶囊本身）
+            // 选中态：强调色描边 + 勾选角标
             View border = new View(activity);
             GradientDrawable ring = new GradientDrawable();
             ring.setColor(Color.TRANSPARENT);
             ring.setCornerRadius(dp(density, 16));
             ring.setStroke(Math.max(1, dp(density, 3)), ACCENT);
             border.setBackground(ring);
-            cell.addView(border, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            cell.addView(border, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             TextView check = new TextView(activity);
             check.setText("\u2713");
             check.setTextSize(22);
@@ -148,31 +150,33 @@ public final class ChipStylePickerDialog {
             cell.addView(check);
 
             cell.setOnClickListener(v -> {
-                Setting.putChipStyle(style);
-                if (style == 7) {
-                    // 自定义档：依次选背景色、文字色
-                    int customBg = Setting.getChipCustomBg();
-                    CustomColorPickerDialog.show(activity, "胶囊背景色", customBg == -1 ? 0xFF2A2E37 : customBg, bgColor -> {
-                        Setting.putChipCustomBg(bgColor);
-                        int tx = Setting.getChipCustomText();
-                        int defaultText = (android.graphics.Color.red(bgColor) * 299
-                                + android.graphics.Color.green(bgColor) * 587
-                                + android.graphics.Color.blue(bgColor) * 114) / 1000 > 160
-                                ? 0xFF101216 : 0xFFFFFFFF;
-                        CustomColorPickerDialog.show(activity, "胶囊文字色", tx == -1 ? defaultText : tx, txColor -> {
-                            Setting.putChipCustomText(txColor);
-                            try { if (listener != null) listener.onPick(style); } catch (Exception ignored) {}
-                            RefreshEvent.theme();
-                        });
-                    });
+                if (style == ChipThemeHelper.STYLE_CUSTOM) {
+                    // 自定义：一个对话框同时调背景色+文字色，只点一次确定
+                    int initBg = Setting.getChipCustomBg();
+                    int initText = Setting.getChipCustomText();
+                    int defBg = 0xFF2A2E37;
+                    int defText = 0xFFFFFFFF;
+                    CustomColorPickerDialog.showDual(activity, "自定义胶囊配色",
+                            initBg == -1 ? defBg : initBg,
+                            initText == -1 ? defText : initText,
+                            (bgColor, txtColor) -> {
+                                Setting.putChipCustomBg(bgColor);
+                                Setting.putChipCustomText(txtColor);
+                                Setting.putChipStyle(ChipThemeHelper.STYLE_CUSTOM);
+                                try { if (listener != null) listener.onPick(ChipThemeHelper.STYLE_CUSTOM); }
+                                catch (Exception ignored) {}
+                                RefreshEvent.theme();
+                            });
                 } else {
+                    Setting.putChipStyle(style);
                     try { if (listener != null) listener.onPick(style); } catch (Exception ignored) {}
                     RefreshEvent.theme();
                 }
             });
             root.addView(cell);
         }
-        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+
+        ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         scroll.addView(root);
         DialogThemeHelper.builder(activity)
@@ -181,8 +185,8 @@ public final class ChipStylePickerDialog {
                 .show();
     }
 
-    /** 演示胶囊：按档位绘制常态/选中态 */
-    private static void styleChip(TextView chip, float density, int i, boolean selected) {
+    /** 演示胶囊：按位置绘制常态/选中态 */
+    private static void styleChip(TextView chip, float density, int pos, boolean selected) {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
         bg.setCornerRadius(dp(density, 8));
@@ -190,13 +194,13 @@ public final class ChipStylePickerDialog {
             bg.setColor(ACCENT);
             chip.setTextColor(Color.WHITE);
         } else {
-            bg.setColor(PREVIEW_NORMAL[i]);
-            bg.setStroke(Math.max(1, dp(density, 1)), PREVIEW_STROKE[i]);
-            if (i == 7) {
+            bg.setColor(PREVIEW_NORMAL[pos]);
+            bg.setStroke(Math.max(1, dp(density, 1)), PREVIEW_STROKE[pos]);
+            if (ORDER[pos] == ChipThemeHelper.STYLE_CUSTOM) {
                 int ct = Setting.getChipCustomText();
-                chip.setTextColor(ct != -1 ? ct : (PREVIEW_LIGHT[i] ? 0xFF101216 : 0xFFF2F4F8));
+                chip.setTextColor(ct != -1 ? ct : (PREVIEW_LIGHT[pos] ? 0xFF101216 : 0xFFF2F4F8));
             } else {
-                chip.setTextColor(PREVIEW_LIGHT[i] ? 0xFF101216 : 0xFFF2F4F8);
+                chip.setTextColor(PREVIEW_LIGHT[pos] ? 0xFF101216 : 0xFFF2F4F8);
             }
         }
         chip.setBackground(bg);
@@ -205,8 +209,12 @@ public final class ChipStylePickerDialog {
         chip.setSingleLine();
     }
 
+    /** 供设置页显示当前档位名称 */
     public static String nameOf(int style) {
-        return NAMES[style >= 0 && style < NAMES.length ? style : 0];
+        for (int i = 0; i < ORDER.length; i++) {
+            if (ORDER[i] == style) return NAMES[i];
+        }
+        return NAMES[0];
     }
 
     private static int dp(float density, int v) {

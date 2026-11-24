@@ -12,12 +12,13 @@ import android.widget.TextView;
 import java.util.function.IntConsumer;
 
 /**
- * 自定义颜色调色盘：HSV 四滑杆（色相/饱和度/明度/透明度）+ 实时预览 + 16 个预设色块。
- * 供胶囊背景/文字色自定义使用。关闭弹窗即回调最终颜色。
+ * 自定义颜色调色盘：HSV 四滑杆 + 实时预览 + 16 预设色块。
+ * <p>{@link #showDual} 在一个对话框里同时调「背景色 + 文字色」，点色块切换编辑目标，
+ * 只需点一次确定，避免连弹两个框要点两次。</p>
  */
 public final class CustomColorPickerDialog {
 
-    private static final int TAG_ROW = 0x7F010101; // 自定义 tag key：存滑杆所在行容器
+    private static final int TAG_ROW = 0x7F010101;
 
     private static final int[] PRESETS = {
             0xFF000000, 0xFFFFFFFF, 0xFF1C1C1E, 0xFF8A8A8A,
@@ -29,120 +30,189 @@ public final class CustomColorPickerDialog {
     private CustomColorPickerDialog() {
     }
 
-    /**
-     * @param activity  宿主
-     * @param title     标题
-     * @param current   当前颜色（ARGB）
-     * @param onPick    选色回调
-     */
-    public static void show(Activity activity, String title, int current, IntConsumer onPick) {
-        int pad = dp(activity, 20);
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, dp(activity, 12), pad, dp(activity, 8));
-
-        float[] hsv = new float[3];
-        Color.colorToHSV(current, hsv);
-        int alpha = Color.alpha(current);
-        final int[] result = {current};
-
-        // 预览色块
-        View preview = new View(activity);
-        GradientDrawable pd = new GradientDrawable();
-        pd.setCornerRadius(dp(activity, 12));
-        pd.setColor(current);
-        pd.setStroke(dp(activity, 1), 0x33000000);
-        preview.setBackground(pd);
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 56));
-        pp.setMargins(0, 0, 0, dp(activity, 16));
-        preview.setLayoutParams(pp);
-        root.addView(preview);
-
-        final TextView valueText = new TextView(activity);
-        valueText.setTextColor(DialogThemeHelper.primaryText(activity));
-        valueText.setTextSize(13);
-        valueText.setGravity(Gravity.CENTER);
-        valueText.setPadding(0, 0, 0, dp(activity, 12));
-        root.addView(valueText);
-
-        // 四个滑杆：色相 0-360、饱和度/明度/透明度 0-100
-        SeekBar hue = seek(activity, "色相", (int) hsv[0], 360);
-        SeekBar sat = seek(activity, "饱和度", Math.round(hsv[1] * 100), 100);
-        SeekBar val = seek(activity, "明度", Math.round(hsv[2] * 100), 100);
-        SeekBar alp = seek(activity, "透明度", alpha * 100 / 255, 100);
-        root.addView((View) hue.getTag(TAG_ROW));
-        root.addView((View) sat.getTag(TAG_ROW));
-        root.addView((View) val.getTag(TAG_ROW));
-        root.addView((View) alp.getTag(TAG_ROW));
-
-        final boolean[] updating = {false};
-        SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onStartTrackingTouch(SeekBar s) { }
-            @Override public void onStopTrackingTouch(SeekBar s) { }
-            @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                if (updating[0]) return;
-                hsv[0] = hue.getProgress();
-                hsv[1] = sat.getProgress() / 100f;
-                hsv[2] = val.getProgress() / 100f;
-                int a = Math.round(alp.getProgress() * 255f / 100f);
-                int rgb = Color.HSVToColor(hsv);
-                result[0] = Color.argb(a, Color.red(rgb), Color.green(rgb), Color.blue(rgb));
-                pd.setColor(result[0]);
-                valueText.setText(String.format("#%08X", result[0]));
-            }
-        };
-        hue.setOnSeekBarChangeListener(listener);
-        sat.setOnSeekBarChangeListener(listener);
-        val.setOnSeekBarChangeListener(listener);
-        alp.setOnSeekBarChangeListener(listener);
-        valueText.setText(String.format("#%08X", current));
-
-        // 预设色块
-        TextView presetLabel = new TextView(activity);
-        presetLabel.setText("预设颜色");
-        presetLabel.setTextColor(DialogThemeHelper.secondaryText(activity));
-        presetLabel.setTextSize(12);
-        presetLabel.setPadding(0, dp(activity, 12), 0, dp(activity, 6));
-        root.addView(presetLabel);
-        LinearLayout presets = new LinearLayout(activity);
-        presets.setOrientation(LinearLayout.HORIZONTAL);
-        for (int color : PRESETS) {
-            View dot = new View(activity);
-            GradientDrawable d = new GradientDrawable();
-            d.setShape(GradientDrawable.OVAL);
-            d.setColor(color);
-            d.setStroke(dp(activity, 1), 0x33000000);
-            dot.setBackground(d);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(activity, 32), dp(activity, 32));
-            lp.setMargins(0, 0, dp(activity, 8), 0);
-            dot.setLayoutParams(lp);
-            final int c = color;
-            dot.setOnClickListener(v -> {
-                updating[0] = true;
-                result[0] = c;
-                Color.colorToHSV(c, hsv);
-                hue.setProgress((int) hsv[0]);
-                sat.setProgress(Math.round(hsv[1] * 100));
-                val.setProgress(Math.round(hsv[2] * 100));
-                alp.setProgress(Color.alpha(c) * 100 / 255);
-                pd.setColor(c);
-                valueText.setText(String.format("#%08X", c));
-                updating[0] = false;
-            });
-            presets.addView(dot);
-        }
-        root.addView(presets);
-
-        DialogThemeHelper.builder(activity)
-                .setTitle(title)
-                .setView(root)
-                .setPositiveButton(android.R.string.ok, (d, w) -> onPick.accept(result[0]))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+    /** 单色调色盘（保留兼容）。 */
+    public static void show(Activity a, String title, int current, IntConsumer onPick) {
+        final int[] holder = {current};
+        build(a, title, new int[]{current}, new String[]{"颜色"}, picked -> {
+            holder[0] = picked[0];
+            onPick.accept(holder[0]);
+        });
     }
 
-    /** 造一个「标签 + 滑杆」行，行容器存在 tag 里返回，方便外部 addView */
+    /** 双色调色盘：一屏同时调背景色与文字色，只点一次确定。 */
+    public static void showDual(Activity a, String title, int initBg, int initText,
+                                final java.util.function.BiConsumer<Integer, Integer> onPick) {
+        build(a, title, new int[]{initBg, initText}, new String[]{"胶囊背景色", "胶囊文字色"},
+                picked -> onPick.accept(picked[0], picked[1]));
+    }
+
+    /** 通用构建：colors 为待编辑颜色，labels 为对应标签。 */
+    private static void build(Activity activity, String title,
+                              int[] colors, String[] labels,
+                              java.util.function.Consumer<int[]> onPick) {
+        Picker p = new Picker(activity, colors.clone(), labels, onPick);
+        p.buildView(title);
+    }
+
+    /** 内部状态类：把滑杆同步/色块刷新封装成方法，规避 lambda 前向引用。 */
+    private static final class Picker {
+        final Activity a;
+        final int[] colors;
+        final String[] labels;
+        final java.util.function.Consumer<int[]> onPick;
+        int active = 0;
+        boolean updating = false;
+        final View[] swatches;
+        TextView valueText;
+        SeekBar hue, sat, val, alp;
+        final float[] hsv = new float[3];
+
+        Picker(Activity a, int[] colors, String[] labels, java.util.function.Consumer<int[]> onPick) {
+            this.a = a;
+            this.colors = colors;
+            this.labels = labels;
+            this.onPick = onPick;
+            this.swatches = new View[colors.length];
+        }
+
+        void buildView(String title) {
+            int pad = dp(a, 20);
+            LinearLayout root = new LinearLayout(a);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setPadding(pad, dp(a, 12), pad, dp(a, 8));
+
+            // 顶部色块行：点色块切换当前编辑目标
+            LinearLayout swatchRow = new LinearLayout(a);
+            swatchRow.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = 0; i < colors.length; i++) {
+                LinearLayout cell = new LinearLayout(a);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                View sw = new View(a);
+                LinearLayout.LayoutParams swp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(a, 56));
+                swp.setMargins(0, 0, 0, dp(a, 6));
+                sw.setLayoutParams(swp);
+                cell.addView(sw);
+                swatches[i] = sw;
+                TextView label = new TextView(a);
+                label.setText(labels[i]);
+                label.setTextColor(DialogThemeHelper.secondaryText(a));
+                label.setTextSize(12);
+                label.setGravity(Gravity.CENTER);
+                cell.addView(label);
+                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                cp.setMargins(i == 0 ? 0 : dp(a, 8), 0, 0, 0);
+                cell.setLayoutParams(cp);
+                final int idx = i;
+                cell.setOnClickListener(v -> {
+                    active = idx;
+                    syncFromResult();
+                    refreshSwatches();
+                });
+                swatchRow.addView(cell);
+            }
+            root.addView(swatchRow);
+
+            valueText = new TextView(a);
+            valueText.setTextColor(DialogThemeHelper.primaryText(a));
+            valueText.setTextSize(13);
+            valueText.setGravity(Gravity.CENTER);
+            valueText.setPadding(0, dp(a, 10), 0, dp(a, 8));
+            root.addView(valueText);
+
+            hue = seek(a, "色相", 0, 360);
+            sat = seek(a, "饱和度", 100, 100);
+            val = seek(a, "明度", 100, 100);
+            alp = seek(a, "透明度", 100, 100);
+            root.addView((View) hue.getTag(TAG_ROW));
+            root.addView((View) sat.getTag(TAG_ROW));
+            root.addView((View) val.getTag(TAG_ROW));
+            root.addView((View) alp.getTag(TAG_ROW));
+
+            SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onStartTrackingTouch(SeekBar s) { }
+                @Override public void onStopTrackingTouch(SeekBar s) { }
+                @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                    if (updating) return;
+                    hsv[0] = hue.getProgress();
+                    hsv[1] = sat.getProgress() / 100f;
+                    hsv[2] = val.getProgress() / 100f;
+                    int alpha = Math.round(alp.getProgress() * 255f / 100f);
+                    int rgb = Color.HSVToColor(hsv);
+                    colors[active] = Color.argb(alpha, Color.red(rgb), Color.green(rgb), Color.blue(rgb));
+                    valueText.setText(String.format("#%08X", colors[active]));
+                    refreshSwatches();
+                }
+            };
+            hue.setOnSeekBarChangeListener(listener);
+            sat.setOnSeekBarChangeListener(listener);
+            val.setOnSeekBarChangeListener(listener);
+            alp.setOnSeekBarChangeListener(listener);
+
+            TextView presetLabel = new TextView(a);
+            presetLabel.setText("预设颜色");
+            presetLabel.setTextColor(DialogThemeHelper.secondaryText(a));
+            presetLabel.setTextSize(12);
+            presetLabel.setPadding(0, dp(a, 12), 0, dp(a, 6));
+            root.addView(presetLabel);
+            LinearLayout presets = new LinearLayout(a);
+            presets.setOrientation(LinearLayout.HORIZONTAL);
+            for (int color : PRESETS) {
+                View dot = new View(a);
+                GradientDrawable d = new GradientDrawable();
+                d.setShape(GradientDrawable.OVAL);
+                d.setColor(color);
+                d.setStroke(dp(a, 1), 0x33000000);
+                dot.setBackground(d);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(a, 32), dp(a, 32));
+                lp.setMargins(0, 0, dp(a, 8), 0);
+                dot.setLayoutParams(lp);
+                final int c = color;
+                dot.setOnClickListener(v -> {
+                    colors[active] = c;
+                    syncFromResult();
+                    refreshSwatches();
+                });
+                presets.addView(dot);
+            }
+            root.addView(presets);
+
+            syncFromResult();
+            refreshSwatches();
+
+            DialogThemeHelper.builder(a)
+                    .setTitle(title)
+                    .setView(root)
+                    .setPositiveButton(android.R.string.ok, (d, w) -> onPick.accept(colors.clone()))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        }
+
+        void syncFromResult() {
+            int c = colors[active];
+            Color.colorToHSV(c, hsv);
+            updating = true;
+            hue.setProgress(Math.round(hsv[0]));
+            sat.setProgress(Math.round(hsv[1] * 100));
+            val.setProgress(Math.round(hsv[2] * 100));
+            alp.setProgress(Color.alpha(c) * 100 / 255);
+            updating = false;
+            valueText.setText(String.format("#%08X", c));
+        }
+
+        void refreshSwatches() {
+            for (int i = 0; i < swatches.length; i++) {
+                GradientDrawable gd = new GradientDrawable();
+                gd.setCornerRadius(dp(a, 10));
+                gd.setColor(colors[i]);
+                gd.setStroke(dp(a, i == active ? 3 : 1),
+                        i == active ? DialogThemeHelper.accent(a) : 0x33000000);
+                swatches[i].setBackground(gd);
+            }
+        }
+    }
+
     private static SeekBar seek(Activity a, String label, int progress, int max) {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.VERTICAL);
