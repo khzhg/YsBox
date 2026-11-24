@@ -41,6 +41,12 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
         this.fixedChipWidth = fixedChipWidth;
         this.autoWidth = autoWidth;
         this.uniformChipW = uniformChipW;
+        // 以下均为不变属性，构造时设一次即可，避免每次 onBind 重复设置（快速滚动性能）。
+        binding.text.setMinimumHeight(ResUtil.dp2px(40));
+        binding.text.setMarqueeRepeatLimit(-1);
+        binding.text.setSingleLine(true);
+        binding.text.setFocusable(true);
+        binding.text.setFocusableInTouchMode(true);
     }
     /** 换源后宽度变化：更新持有的统一宽度，下次 initView 用新值。 */
     private int currentChipW = 0;
@@ -56,13 +62,6 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
         // 显示紧凑后的名称（已去除公共前缀，只留歌名/集数）
         String name = item.getDisplayName();
         binding.text.setText(name);
-        // 跑马灯：文字超长时滚动显示完整内容
-        binding.text.setMinimumHeight(ResUtil.dp2px(40));
-        binding.text.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
-        binding.text.setMarqueeRepeatLimit(-1);
-        binding.text.setSingleLine(true);
-        binding.text.setFocusable(true);
-        binding.text.setFocusableInTouchMode(true);
         // 跑马灯由 ChipThemeHelper 按文字是否溢出自动决定（显示全了不滚动）
         binding.text.setSelected(false);
         if (fixedChipWidth && currentChipW > 0) {
@@ -121,6 +120,7 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
             binding.text.setMaxWidth(ResUtil.getScreenWidth() - ResUtil.dp2px(48));
         }
         binding.text.setOnClickListener(v -> listener.onItemClick(item));
-        binding.text.post(() -> com.fongmi.android.tv.ui.dialog.ChipThemeHelper.updateMarquee(binding.text));
+        // 不再 post：ChipThemeHelper.installAutoMarquee 已挂 OnLayoutChangeListener，
+        // setText/改宽度触发布局后会自动按需更新跑马灯，避免消息队列堆积。
     }
 }

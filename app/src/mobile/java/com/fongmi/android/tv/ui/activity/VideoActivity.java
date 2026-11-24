@@ -2187,7 +2187,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         String name = getVodName();
         if (mEpisodeAdapter.getItemCount() > 0) {
             Episode episode = mEpisodeAdapter.getActivated();
-            if (!episode.getName().isEmpty()) name += " - " + episode.getName();
+            if (episode != null && !episode.getName().isEmpty()) name += " - " + episode.getName();
         }
         final String link = url;
         final String fileName = name;

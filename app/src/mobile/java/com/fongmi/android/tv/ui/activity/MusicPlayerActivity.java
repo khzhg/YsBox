@@ -585,15 +585,42 @@ public class MusicPlayerActivity extends BaseActivity {
 
     /** 真正设置播放源：优先用选集 id 解析，失败回退到传入 url。 */
     private void applyMediaSource(String idOrUrl, long positionMs) {
-        Playable p = resolvePlayable(idOrUrl);
-        if (p == null || TextUtils.isEmpty(p.url)) p = new Playable(url, null, null);
-        currentHeaders = p.headers;
+        applyMediaSource(idOrUrl, positionMs, null);
+    }
+
+    /**
+     * 设置播放源（异步）：playerContent 解析是同步网络请求（可能重试 + 等待），
+     * 绝不能跑在主线程——否则弱网下切歌/进页面会卡顿甚至 ANR。
+     * 解析在 Task 线程池执行，完成后切回主线程 setMediaItem，再回调 onDone。
+     */
+    private void applyMediaSource(String idOrUrl, long positionMs, Runnable onDone) {
+        final String src = idOrUrl;
+        final long seekMs = positionMs;
+        com.fongmi.android.tv.utils.Task.execute(() -> {
+            Playable p;
+            try {
+                p = resolvePlayable(src);
+                if (p == null || TextUtils.isEmpty(p.url)) p = new Playable(url, null, null);
+            } catch (Throwable t) {
+                p = new Playable(url, null, null);
+            }
+            final Playable result = p;
+            runOnUiThread(() -> postApply(result, seekMs, onDone));
+        });
+    }
+
+    /** 解析完成后回到主线程真正设置播放器（Activity 已销毁则跳过）。 */
+    private void postApply(Playable p, long positionMs, Runnable onDone) {
+        if (isFinishing() || isDestroyed() || player == null) return;
+        String playUrl = (p != null && !TextUtils.isEmpty(p.url)) ? p.url : url;
+        Map<String, String> headers = p == null ? null : p.headers;
+        currentHeaders = headers;
         // 歌词优先级：队列带入 > playerContent 解析 > intent 传入
         if (!TextUtils.isEmpty(queueLrc)) srcLrc = queueLrc;
-        else if (!TextUtils.isEmpty(p.lrc)) srcLrc = p.lrc;
+        else if (p != null && !TextUtils.isEmpty(p.lrc)) srcLrc = p.lrc;
         // 封面：队列带入
         if (!TextUtils.isEmpty(queueCover)) applyQueueCover(queueCover);
-        player.setMediaItem(buildMediaItem(p.url, p.headers));
+        player.setMediaItem(buildMediaItem(playUrl, headers));
         player.setPlayWhenReady(true);
         player.prepare();
         // 断点续播：无 intent 进度时读取本地保存的进度
@@ -604,6 +631,7 @@ public class MusicPlayerActivity extends BaseActivity {
         long[] ab = com.fongmi.android.tv.utils.MusicPrefs.getAB(this, url);
         if (ab != null) { abA = ab[0]; abB = ab[1]; abStage = 2; }
         else { abA = -1; abB = -1; abStage = 0; }
+        if (onDone != null) onDone.run();
     }
 
     private void setupPlayer() {
@@ -641,8 +669,11 @@ public class MusicPlayerActivity extends BaseActivity {
             // 同步悬浮球里的元信息（标题/歌词/队列），但不动播放器
             syncFromBubble();
         } else {
-            // 详情页进入等常规路径：优先用选集原始 id 解析（带 header/Referer），没有则直接播放传入 url
-            applyMediaSource(TextUtils.isEmpty(currentId) ? url : currentId, startPosition);
+            // 详情页进入等常规路径：优先用选集原始 id 解析（带 header/Referer），没有则直接播放传入 url。
+            // 解析是异步的（网络），歌词必须在播放源解析完成后再加载，否则 srcLrc 还没就绪。
+            applyMediaSource(TextUtils.isEmpty(currentId) ? url : currentId, startPosition, () -> {
+                if (lyricOn) loadLyric();
+            });
         }
         startPosition = 0;
         // 播放历史
@@ -650,7 +681,7 @@ public class MusicPlayerActivity extends BaseActivity {
         // 进入播放页自动打开歌词面板并加载歌词
         lyricOn = true;
         mBinding.lyricPanel.setVisibility(android.view.View.VISIBLE);
-        loadLyric();
+        if (reuse) loadLyric();   // 复用共享播放器：无需等待解析，直接加载歌词
         updateNextPreview();
         syncPlayIconNow();
     }
@@ -2025,22 +2056,23 @@ public class MusicPlayerActivity extends BaseActivity {
         mBinding.coverArt.setImageResource(R.drawable.ic_music_note);
         updateFavTint();
         mBinding.bgArt.setImageDrawable(null);
-        // 先解析播放源（会更新 srcLrc），再加载歌词，顺序不能反
-        applyMediaSource(newUrl, 0);
-        // 切歌后把当前 player + 新歌信息重新挂给悬浮球：悬浮球与页面共用同一路播放，
-        // 既不会残留旧歌造成双声音，悬浮球也会显示/点开后播放当前这首。
-        try {
-            com.fongmi.android.tv.player.music.MusicBubbleManager.get().reattach(
-                    player, url, title, artist, srcLrc);
-        } catch (Throwable ignored) {}
         if (lyricOn) {
             mBinding.lyricText.setText(R.string.music_lyric_none);
             mBinding.lyricCurrent.setText("");
             mBinding.lyricPrev.setText("");
             mBinding.lyricNext.setText("");
-            loadLyric();
         }
-        updateNextPreview();
+        // 先解析播放源（异步，会更新 srcLrc），解析完成后再挂悬浮球、加载歌词。
+        applyMediaSource(newUrl, 0, () -> {
+            // 切歌后把当前 player + 新歌信息重新挂给悬浮球：悬浮球与页面共用同一路播放，
+            // 既不会残留旧歌造成双声音，悬浮球也会显示/点开后播放当前这首。
+            try {
+                com.fongmi.android.tv.player.music.MusicBubbleManager.get().reattach(
+                        player, url, title, artist, srcLrc);
+            } catch (Throwable ignored) {}
+            if (lyricOn) loadLyric();
+            updateNextPreview();
+        });
     }
 
     private long lastSavePos = 0;

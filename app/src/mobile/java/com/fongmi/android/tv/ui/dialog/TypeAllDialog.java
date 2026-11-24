@@ -146,10 +146,14 @@ public class TypeAllDialog extends BaseBottomSheetDialog {
             holder.chip.setLayoutParams(lp);
             holder.chip.setText(items.get(position).getName());
             ChipThemeHelper.select(holder.chip, position == selected);
+            // 不能捕获 position：列表变化后 position 会失效，点击会选错项/越界。
+            // 用 holder.getBindingAdapterPosition() 在点击时实时取位置。
             holder.chip.setOnClickListener(v -> {
-                selected = position;
+                int pos = holder.getBindingAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION || items == null || pos >= items.size()) return;
+                selected = pos;
                 notifyDataSetChanged();
-                if (listener != null) listener.onTypeAllPick(position);
+                if (listener != null) listener.onTypeAllPick(pos);
             });
         }
 

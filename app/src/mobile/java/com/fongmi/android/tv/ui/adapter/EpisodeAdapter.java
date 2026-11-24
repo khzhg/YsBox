@@ -154,7 +154,10 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
     }
 
     public Episode getActivated() {
-        return mItems.get(getPosition());
+        if (mItems.isEmpty()) return null;
+        int pos = getPosition();
+        if (pos < 0 || pos >= mItems.size()) pos = 0;
+        return mItems.get(pos);
     }
 
     public Episode getNext() {
@@ -190,7 +193,19 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
 
     @Override
     public void onBindViewHolder(@NonNull BaseEpisodeHolder holder, int position) {
-        // 换源/列数变化后，把当前统一宽度同步给 holder（复用时持有的是旧值）
+        // 换源集数变少时 RecyclerView 会复用旧 holder 而不触发 onCreateViewHolder，
+        // 导致 computeUniformChipW 从未执行、宽度一直是旧值/0。这里用已在屏的 chip
+        // 作为样本补算一次，确保等宽逻辑始终基于当前数据集。
+        if (autoWidth && uniformChipW <= 0 && !mItems.isEmpty()) {
+            android.view.View v = holder.itemView;
+            if (v instanceof android.view.ViewGroup) {
+                android.view.View child = ((android.view.ViewGroup) v).getChildAt(0);
+                if (child instanceof android.widget.TextView) {
+                    int w = computeUniformChipW((android.widget.TextView) child);
+                    if (w > 0) uniformChipW = w;
+                }
+            }
+        }
         holder.applyChipWidth(uniformChipW); // 0 表示铺不满 -> holder 走自适应
         holder.initView(mItems.get(position));
     }
