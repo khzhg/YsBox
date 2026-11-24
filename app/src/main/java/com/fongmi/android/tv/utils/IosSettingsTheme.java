@@ -67,10 +67,24 @@ public final class IosSettingsTheme {
     private IosSettingsTheme() {
     }
 
-    /** 外层分组卡底色：供 ChipThemeHelper 分组行统一取色，保证功能页与设置页同色 */
-    public static int groupCardColor() { return isLight() ? LIGHT_CARD : DARK_CARD; }
+    /** 设置页分组卡片底色：按胶囊背景 7 档取色。
+     *  原 3 档保持既有视觉，新增 4 档补上对应卡片色，避免选了「蓝色玻璃」卡片仍是黑的。 */
+    public static int groupCardColor() { return cardBgForStyle(); }
 
-    /** 是否浅色胶囊背景档（与 ChipThemeHelper.cardColor 同口径） */
+    private static int cardBgForStyle() {
+        int style = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.getStyle();
+        switch (style) {
+            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_SOLID_DARK: return 0xFF2A2E37;
+            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_SOLID_WHITE: return 0xFFFFFFFF;
+            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_BLUE_GLASS: return 0xFF24529C;
+            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_MINIMAL: return 0xE61C1C22;
+            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_GLASS: return LIGHT_CARD;
+            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_DARK: return DARK_CARD;
+            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_FOLLOW:
+            default: return isLight() ? LIGHT_CARD : DARK_CARD;
+        }
+    }
+
     /** 是否浅色胶囊背景档（与 ChipThemeHelper 全档位同口径，复用 isChipLight） */
     private static boolean isLight() {
         return com.fongmi.android.tv.ui.dialog.ChipThemeHelper.isChipLight();
@@ -152,7 +166,7 @@ public final class IosSettingsTheme {
 
     /** 背景上色：外层分组卡 14dp 圆角（行背景由 ChipThemeHelper 直角处理，不在此） */
     private static void setCardBg(View v, boolean light, boolean pressed, int density) {
-        int normal = light ? LIGHT_CARD : DARK_CARD;
+        int normal = cardBgForStyle();
         int pressedColor = light ? LIGHT_CARD_PRESSED : DARK_CARD_PRESSED;
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
