@@ -64,15 +64,15 @@ public final class DialogStylePickerDialog {
 
         AlertDialog[] ref = new AlertDialog[1];
         // 自定义档：用用户当前配色覆盖 index 9 的预览数组，所见即所得
-        int cb = Setting.getDialogCustomBg();
-        int ct = Setting.getDialogCustomText();
-        int ca = Setting.getDialogCustomAccent();
-        int cborder = Setting.getDialogCustomBorder();
-        SURFACE[CUSTOM_INDEX] = cb == -1 ? 0xFF1A1D24 : cb;
-        PRIMARY[CUSTOM_INDEX] = ct == -1 ? 0xFFFFFFFF : ct;
-        SECONDARY[CUSTOM_INDEX] = ct == -1 ? 0xFFB3B3B3 : ct;
-        ACCENT[CUSTOM_INDEX] = ca == -1 ? (cborder == -1 ? 0xFF4A9EFF : cborder) : ca;
-        BORDER[CUSTOM_INDEX] = cborder == -1 ? 0xFF4A9EFF : cborder;
+        int customBg = Setting.getDialogCustomBg();
+        int customText = Setting.getDialogCustomText();
+        int customAccent = Setting.getDialogCustomAccent();
+        int customBorder = Setting.getDialogCustomBorder();
+        SURFACE[CUSTOM_INDEX] = customBg == -1 ? 0xFF1A1D24 : customBg;
+        PRIMARY[CUSTOM_INDEX] = customText == -1 ? 0xFFFFFFFF : customText;
+        SECONDARY[CUSTOM_INDEX] = customText == -1 ? 0xFFB3B3B3 : customText;
+        ACCENT[CUSTOM_INDEX] = customAccent == -1 ? (customBorder == -1 ? 0xFF4A9EFF : customBorder) : customAccent;
+        BORDER[CUSTOM_INDEX] = customBorder == -1 ? 0xFF4A9EFF : customBorder;
         for (int i = 0; i < NAMES.length; i++) {
             final int style = i;
             FrameLayout cell = new FrameLayout(activity);
