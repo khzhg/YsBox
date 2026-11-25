@@ -324,9 +324,12 @@ public class MusicBubbleManager {
     }
 
     public boolean isShowing() { return showing; }
-
     /** Hide bubble UI only, keep player (music page takes over). */
     public void hide() { hideBubble(); }
+    /** 音乐/短剧播放页占用前台时强制隐藏悬浮球（sticky 常驻也要让位），播放器不释放。 */
+    public void hideForPlayerPage() {
+        hideBubble(true);
+    }
 
     public boolean canDrawOverlays() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -912,9 +915,17 @@ public class MusicBubbleManager {
     }
 
     private void openPlayer() {
-        // 点击悬浮球始终尝试打开音乐播放器；若当前是详情页遥控模式，heldUrl 仍是媒体直链，
-        // 可以交给音乐播放器继续播放，不再因 externalControl 存在而拦截。
+        // 点击悬浮球打开音乐播放器：隐藏悬浮球；若这首歌来自详情页，返回时回到详情页。
+        // 用前台 Activity 作为 context 启动（去掉 NEW_TASK），使音乐页入当前栈，finish 后自然回上一页。
         try {
+            // 进音乐页时隐藏悬浮球（音乐页 onStart 也会再 hide 一次，保证立即消失）
+            hideBubble();
+            // 悬浮球只属于音乐：sFromDetailOrigin 持久记录这首歌是否源自视频详情页
+            // （detailActive 在详情页 onStop 时已被清掉，不可靠），返回时据此回到详情页。
+            if (com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sFromDetailOrigin) {
+                com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sLaunchedFromDetail = true;
+            }
+            android.app.Activity top = com.fongmi.android.tv.App.activity();
             Intent intent = new Intent(appContext, MusicPlayerActivity.class);
             intent.putExtra("from_bubble", true);
             intent.putExtra("url", heldUrl);
@@ -930,8 +941,13 @@ public class MusicBubbleManager {
             if (!android.text.TextUtils.isEmpty(heldSiteKey)) intent.putExtra("site_key", heldSiteKey);
             if (!android.text.TextUtils.isEmpty(heldFlag)) intent.putExtra("flag", heldFlag);
             if (!android.text.TextUtils.isEmpty(heldCurrentId)) intent.putExtra("current_id", heldCurrentId);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            appContext.startActivity(intent);
+            if (top != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                top.startActivity(intent);
+            } else {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                appContext.startActivity(intent);
+            }
         } catch (Throwable ignored) { }
     }
 

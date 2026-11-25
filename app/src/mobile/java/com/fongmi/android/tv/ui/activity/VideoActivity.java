@@ -188,10 +188,26 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private Runnable mR2;
     private Runnable mR3;
     private Runnable mR4;
+    private Runnable mShortUiHide;
+    /** 短剧控制层（顶栏/侧边栏/底栏）当前是否可见。 */
+    private boolean shortControlsVisible = true;
     private History mHistory;
     private boolean fullscreen;
     /** 短剧模式：进页即全屏，详情到达后自动起播（与普通视频同一套播放链，仅省掉详情停留）。 */
     private boolean mShortDramaMode;
+    /** 从短剧播放器返回详情页：详情加载完成后按历史记录续播（集数+进度）。 */
+    public static volatile boolean sJustReturnedFromDrama = false;
+    /** 本次详情页要接管上一页仍在播的共享播放器（一次性，消费后置 false）。 */
+    private boolean adoptPlaybackOnce = false;
+    private boolean stayOnDetailOnce = false;
+    /** 返回详情页时识别为短剧：仅用于把视频区加高，不进短剧全屏模式。 */
+    private boolean shortDramaShape = false;
+    /** 功能栏短剧图标进入的同Activity短剧模式：返回时退出短剧模式回详情页，保活播放器。 */
+    private boolean dramaModeFromFunc = false;
+    /** 服务未就绪时挂起的接管请求，在 onServiceConnected 补开。 */
+    private boolean pendingAdoptOnServiceReady = false;
+    /** 音乐直达：同短剧进页即全屏，数据走完整详情流程，播放结果识别为音乐后自动跳音乐页。 */
+    private boolean mMusicDirect;
     /** 选集直达在 Service 未就绪时挂起，连接完成后再跑（对齐 xingchen 的 deferPlayRequest）。 */
     private boolean mPendingHkDirect;
 
@@ -249,6 +265,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private TextView mSdTimeTotal;
     private View mSdQualityBtn;
     private View mSdFlagBtn;
+    /** 短剧右侧功能栏（投屏/倍速/清晰度/追剧/分享/锁定/更多），5秒自动隐藏、双击呼出。 */
+    private View mSdRail;
     private View mSdSpeedBtn;
     private android.view.ViewGroup mSdLyricSlot;
     /** 短剧倍速档位：1.0 → 1.5 → 2.0 → 1.0。 */
@@ -342,6 +360,37 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         intent.putExtra("key", key);
         intent.putExtra("id", id);
         intent.putExtra("short_drama", true);
+        // 保活型直达短剧：返回时退出短剧模式回本页详情页，保活播放器、不新开详情页
+        intent.putExtra("short_drama_keep_alive", true);
+        activity.startActivity(intent);
+    }
+
+    /** 从独立短剧播放器返回：只打开详情页，不自动进入短剧全屏播放。 */
+    public static void startDramaDetail(Activity activity, String key, String id, String name, String pic) {
+        Intent intent = new Intent(activity, VideoActivity.class);
+        intent.putExtra("name", name);
+        intent.putExtra("pic", pic);
+        intent.putExtra("key", key);
+        intent.putExtra("id", id);
+        intent.putExtra("drama_return_detail", true);
+        activity.startActivity(intent);
+    }
+
+    /**
+     * 音乐入口分流：与短剧同构——进入 VideoActivity 走完整详情流程（数据层拿 flag/选集），
+     * UI 层按短剧方式进页即全屏、不停留详情页；播放结果由已有的 onMusicDetectedListener
+     * 识别为音乐后自动切音乐播放器（带队列/歌词/封面/进度，退出自然返回本页）。
+     * 这样每首都用 siteKey+flag 解析、歌词进 LyricsCache，彻底解决直达页无 flag 的问题。
+     */
+    public static void startMusic(Activity activity, String key, String id, String name, String pic) {
+        // 告知播放器：本次播放结果强制按音乐处理（直链无扩展名也能触发 onMusicDetected）
+        try { com.fongmi.android.tv.player.PlayerManager.setForceMusicOnce(true); } catch (Throwable ignored) { }
+        Intent intent = new Intent(activity, VideoActivity.class);
+        intent.putExtra("name", name);
+        intent.putExtra("pic", pic);
+        intent.putExtra("key", key);
+        intent.putExtra("id", id);
+        intent.putExtra("music_direct", true);
         activity.startActivity(intent);
     }
 
@@ -506,12 +555,23 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     protected void onServiceConnected() {
         mVod.onPlaybackServiceReady();
         checkLand();
-        if (mShortDramaMode && !isFullscreen()) enterFullscreen();
+        if ((mShortDramaMode || mMusicDirect) && !isFullscreen() && !stayOnDetailOnce) enterFullscreen();
         // onCreate 阶段 player 可能还没建，预下配置要到服务就绪后再落一次
         applyShortDramaPreload();
         if (mPendingHkDirect) {
             mPendingHkDirect = false;
             playHkDirect();
+        }
+        // 从短剧播放器返回：onStart 时服务可能还没连上，到这里补开接管开关，
+        // 否则 shouldAdoptPlaybackSession() 会因 service()==null 直接返回 false，退回重新起播。
+        if (pendingAdoptOnServiceReady) {
+            pendingAdoptOnServiceReady = false;
+            try {
+                if (service() != null && player() != null && player().hasPlaySpec()
+                        && getHistoryKey().equals(player().getKey())) {
+                    adoptPlaybackOnce = true;
+                }
+            } catch (Throwable ignored) { }
         }
     }
 
@@ -564,6 +624,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mR2 = this::setTraffic;
         mR3 = this::setOrient;
         mR4 = this::showEmpty;
+        mShortUiHide = this::hideShortControls;
         mPiP = new PiP();
         checkDanmakuImg();
         setRecyclerView();
@@ -935,6 +996,50 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         return service() != null && isOwner() && player().hasPlaySpec();
     }
 
+    /**
+     * 是否接管上一页的共享播放器。
+     *
+     * <p>仅当本次是「从短剧播放器返回详情页」且共享播放器确实还在播同一部剧时才接管。
+     * 接管后详情页不重发播放请求，直接复用那一路 ExoPlayer，实现无缝续播。</p>
+     */
+    @Override
+    public boolean shouldAdoptPlaybackSession() {
+        if (!adoptPlaybackOnce) return false;
+        adoptPlaybackOnce = false;
+        try {
+            PlaybackService s = service();
+            if (s == null) return false;
+            if (player() == null || !player().hasPlaySpec()) return false;
+            // 必须是同一部剧（player 的 key 与详情页历史 key 一致），否则接管会串剧
+            String pk = player().getKey();
+            return pk != null && pk.equals(getHistoryKey());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * 接管完成：把详情页的 PlayerView 挂到仍在播放的共享 player 上，并同步播放状态。
+     *
+     * <p>关键：这里只 setPlayer，绝不调 prepare/seekTo/play——
+     * 共享 ExoPlayer 正在正常播放，任何重新 prepare 都会造成缓冲卡顿甚至 0KB/s 卡死。</p>
+     */
+    @Override
+    public void onPlaybackSessionAdopted() {
+        // 交接完成，关闭保护窗口
+        try { com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(false); } catch (Throwable ignored) { }
+        try {
+            setStop(false);
+            syncPlayerView(player().getPlayer());
+            changeHeight();
+            setPlaybackMode();
+            updateShortProgress();
+            hideProgress();
+            checkControl();
+            loadDetailLyrics();
+        } catch (Throwable ignored) { }
+    }
+
     @Override
     public boolean isFullscreenForPlayback() {
         return isFullscreen();
@@ -1046,11 +1151,13 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     /** 挂载短剧专用 UI（只做一次）；非短剧模式直接返回。 */
     private void setupShortDramaOverlay() {
-        if (!mShortDramaMode || mShortUi != null || mBinding == null) return;
+        // 音乐直达绝不装短剧 UI（含 checkId/maybePromote/旋转等所有调用入口）
+        if (mMusicDirect || !mShortDramaMode || mShortUi != null || mBinding == null) return;
         mShortUi = getLayoutInflater().inflate(R.layout.view_short_drama_ui, mBinding.video, false);
         // 短剧 UI 必须在最上层：线路/清晰度面板(control)在其下方，否则被盖住点不到
         mBinding.video.addView(mShortUi, new android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        mSdRail = mShortUi.findViewById(R.id.sdRail);
         mSdBottom = mShortUi.findViewById(R.id.sdBottom);
         mSdPrev = mShortUi.findViewById(R.id.sdPreviewPrev);
         mSdNext = mShortUi.findViewById(R.id.sdPreviewNext);
@@ -1072,13 +1179,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mSdTimeCur = mShortUi.findViewById(R.id.sdTimeCur);
         mSdTimeTotal = mShortUi.findViewById(R.id.sdTimeTotal);
         mSdEpisodes.setOnClickListener(v -> onMore());
+        if (stayOnDetailOnce) mShortUi.setVisibility(View.GONE);
         mSdSpeedBtn = mShortUi.findViewById(R.id.sdSpeedBtn);
         if (mSdSpeedBtn != null) mSdSpeedBtn.setOnClickListener(v -> cycleShortSpeed());
         mSdKeep.setOnClickListener(v -> onKeep());
         mSdShare.setOnClickListener(v -> shareShortDrama());
         mSdLock.setOnClickListener(v -> onLock());
         View sdBack = mShortUi.findViewById(R.id.sdBack);
-        if (sdBack != null) sdBack.setOnClickListener(v -> onBackPressed());
+        if (sdBack != null) sdBack.setOnClickListener(v -> performBack());
         View sdCast = mShortUi.findViewById(R.id.sdCastBtn);
         if (sdCast != null) sdCast.setOnClickListener(v -> showShortCast());
         mSdQualityBtn = mShortUi.findViewById(R.id.sdQualityBtn);
@@ -1107,6 +1215,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         checkKeepImg();
         updateShortDramaLockUi();
         refreshShortDramaInfo();
+        // 短剧右侧栏：默认显示，5 秒后自动隐藏（停留详情页时不启动）
+        if (!stayOnDetailOnce) showShortRail();
     }
 
     /**
@@ -1261,6 +1371,24 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         }
     }
 
+    /** 显示短剧右侧栏并重新开始 5 秒自动隐藏计时。 */
+    private void showShortRail() {
+        if (mShortUi == null || mSdRail == null) return;
+        mSdRail.setVisibility(View.VISIBLE);
+        shortControlsVisible = true;
+        scheduleShortRailHide();
+    }
+    /** 5 秒无操作自动隐藏短剧右侧栏（锁定态不隐藏，保证能点解锁按钮）。 */
+    private void hideShortControls() {
+        if (mShortUi == null || mSdRail == null) return;
+        if (isLock()) { scheduleShortRailHide(); return; }
+        mSdRail.setVisibility(View.GONE);
+        shortControlsVisible = false;
+    }
+    private void scheduleShortRailHide() {
+        App.removeCallbacks(mShortUiHide);
+        App.post(mShortUiHide, Constant.INTERVAL_HIDE);
+    }
     /** 相邻集名称（offset=-1 上一集，+1 下一集），越界返回空串。 */
     private String shortAdjacentName(int offset) {
         if (mEpisodeAdapter == null) return "";
@@ -1395,6 +1523,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     @Override
     public void requestDetail(String key, String id) {
         mViewModel.detailContent(key, id);
+    }
+
+    @Override
+    public void onBeforePlaybackRequest() {
+        resetPlaybackGuards();
     }
 
     @Override
@@ -1579,6 +1712,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private void openMusicWithUrl(String musicUrl) {
         musicJumped = true;
         try { com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sLaunchedFromDetail = true;
+                com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sFromDetailOrigin = true;
                 com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(true); } catch (Throwable ignored) {}
         // 统一播放：音乐页复用共享 ExoPlayer，此处绝不能 stop，否则会把即将播放的音乐一起停掉
         try {
@@ -1863,14 +1997,33 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void checkId() {
+        mMusicDirect = getIntent().getBooleanExtra("music_direct", false);
+        if (getIntent().getBooleanExtra("drama_return_detail", false)) {
+            stayOnDetailOnce = true;
+            shortDramaShape = !getKey().startsWith("hk_") && com.fongmi.android.tv.utils.ShortDramaHelper.isPluginShortDramaBySite(getKey());
+        }
+        // 从独立短剧播放器返回：本次只停在详情页，不自动进短剧全屏播放
+        boolean dramaReturnDetail = getIntent().getBooleanExtra("drama_return_detail", false);
         mShortDramaMode = getIntent().getBooleanExtra("short_drama", false)
-                || (!getKey().startsWith("hk_") && com.fongmi.android.tv.utils.ShortDramaHelper.isPluginShortDramaBySite(getKey()));
+                || (!dramaReturnDetail && !getKey().startsWith("hk_") && com.fongmi.android.tv.utils.ShortDramaHelper.isPluginShortDramaBySite(getKey()));
+        // 音乐入口优先：same site 可能同时命中短剧插件判断，但列表已判定为音乐，
+        // 这里必须强制关掉短剧模式，否则会错误进入短剧播放器。
+        if (mMusicDirect) mShortDramaMode = false;
         if (mShortDramaMode) {
             getIntent().putExtra("short_drama", true);
+            // 保活型直达短剧：标记为本页短剧模式，返回时退出短剧模式回本页详情页（保活、不新开页）
+            if (getIntent().getBooleanExtra("short_drama_keep_alive", false)) dramaModeFromFunc = true;
             // 短剧统一竖屏：横屏视频也套进竖屏播放器
             setRequestedOrientation(PlaybackOrientation.getEnterFullscreenOrientation(true));
         }
         setupShortDramaOverlay();
+        // 音乐直达：同短剧进页即全屏，不停留详情页（服务已连接时立即全屏；
+        // 未连接时由 onServiceConnected 再补一次）
+        if (mMusicDirect) {
+            if (service() != null && !isFullscreen()) enterFullscreen();
+        }
+        // 初始就把视频区高度按短剧/普通定死（40%/30%），不依赖视频加载后动态跳变
+        applyInitialVideoHeight();
         if (getIntent().getBooleanExtra("hk_direct_play", false)) {
             playHkDirect();
             return;
@@ -2099,7 +2252,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     @Override
     public void onItemClick(Episode item) {
-        if (shouldEnterFullscreen(item)) return;
+        boolean entered = shouldEnterFullscreen(item);
         resetPlaybackGuards();
         mVod.selectEpisode(item);
     }
@@ -2260,7 +2413,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void onCast() {
-        // 无播放器或无播放链接时，提示"暂无播放数据"，不再弹投屏对话框报错
+        // 无播放器或无播放链接时，提示暂无播放数据，不再弹投屏对话框报错
         if (player() == null || android.text.TextUtils.isEmpty(player().getUrl())) { onNoData(); return; }
         CastDialog.create(player()).history(mHistory).show(this);
     }
@@ -2322,15 +2475,31 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             return;
         }
         setR1Callback();
-        // 功能栏旋转 = 进入短剧式竖屏播放器（复用短剧整套竖屏 UI/预下集/竖屏锁定）
+        // 功能栏「短剧」图标：在当前详情页内切短剧模式，不启动新Activity。
+        // 进出都是同一个Activity、同一个播放器，天然保活/无缝/不传数据/栈不堆积。
         if (mShortDramaMode) {
             setRequestedOrientation(PlaybackOrientation.getEnterFullscreenOrientation(true));
             return;
         }
         mShortDramaMode = true;
+        dramaModeFromFunc = true;
         getIntent().putExtra("short_drama", true);
         setupShortDramaOverlay();
         enterShortDramaFullscreen();
+    }
+
+    /** 退出功能图标进入的短剧模式，回到同一个详情页（播放器保活，不finish、不传数据）。 */
+    private void exitDramaModeToDetail() {
+        dramaModeFromFunc = false;
+        mShortDramaMode = false;
+        getIntent().putExtra("short_drama", false);
+        getIntent().putExtra("short_drama_keep_alive", false);
+        if (isLock()) { setLock(false); if (mKeyDown != null) mKeyDown.setLock(false); }
+        if (mShortUi != null) { mShortUi.setVisibility(View.GONE); }
+        App.removeCallbacks(mShortUiHide);
+        exitFullscreen();
+        checkLockImg();
+        // 播放器继续播，不 pause、不 stop、不重新起播；只把UI切回详情页视图
     }
 
     /** 短剧模式全屏播放（对齐原生短剧进入路径：全屏容器 + 竖屏方向锁定）。 */
@@ -2338,6 +2507,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (player() == null || player().isEmpty()) return;
         if (!isFullscreen()) enterFullscreen();
         if (mShortUi != null) mShortUi.setVisibility(View.VISIBLE);
+        showShortRail();
         setRequestedOrientation(PlaybackOrientation.getEnterFullscreenOrientation(true));
     }
 
@@ -2409,6 +2579,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         } catch (Throwable ignored) { }
         // 统一播放：音乐页复用同一个 ExoPlayer，此处不 pause/stop，交由音乐页接管同一实例
         try { com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sLaunchedFromDetail = true;
+                com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sFromDetailOrigin = true;
                 com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(true); } catch (Throwable ignored) {}
         com.fongmi.android.tv.ui.activity.MusicPlayerActivity.start(this, url, name, lrc, position, cover, queueJson, siteKey, queueFlag, currentId);
     }
@@ -2545,7 +2716,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private boolean shouldEnterFullscreen(Episode item) {
-        boolean enter = !isFullscreen() && item.isSelected();
+        boolean enter = !isFullscreen() && (mShortDramaMode || item.isSelected());
         if (enter) enterFullscreen();
         return enter;
     }
@@ -2705,6 +2876,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         long position = owner ? service.player().getPosition() : C.TIME_UNSET;
         long duration = owner ? service.player().getDuration() : C.TIME_UNSET;
         if (mVod != null) mVod.saveHistory(exit, System.currentTimeMillis(), position, duration);
+    }
+
+    /** 立即把当前集数+进度落库（短剧返回详情页前调用，避开 onStart/onDestroy 竞态）。 */
+    protected void saveProgressNow() {
+        try { saveHistory(false); } catch (Throwable ignored) { }
     }
 
     private void checkControl() {
@@ -2905,7 +3081,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
      * 判定短剧：只按标题/片名是否命中短剧关键词，不再用时长/集数判断。
      */
     private void maybePromoteShortDrama() {
-        if (mShortDramaMode) return;
+        if (mShortDramaMode || mMusicDirect || stayOnDetailOnce) return;
         String title = getVodName();
         if (!com.fongmi.android.tv.utils.ShortDramaHelper.isShortDramaName(title)) return;
         mShortDramaMode = true;
@@ -3041,21 +3217,24 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         }
     }
 
-    private void changeHeight() {
+    /**
+     * 初始就把详情页视频区高度定死（不依赖视频尺寸回调，避免加载后跳变）。
+     * 短剧=屏高40%，普通=屏高30%。同步更新 mFrameParams，退出全屏恢复时也用这个值。
+     */
+    private void applyInitialVideoHeight() {
+        if (mBinding == null || mBinding.video == null) return;
         if (isLand() || isFullscreen() || isInPictureInPictureMode()) return;
-        int videoWidth = player().getVideoWidth();
-        int videoHeight = player().getVideoHeight();
-        if (videoWidth == 0 || videoHeight == 0) return;
-        int viewWidth = ResUtil.getScreenWidth();
-        int minHeight = ResUtil.dp2px(150);
-        int maxHeight = ResUtil.getScreenHeight() / 2;
-        int calculated = (int) (viewWidth * ((float) videoHeight / videoWidth));
-        int finalHeight = Math.clamp(calculated, minHeight, Math.max(minHeight, maxHeight));
-        if (finalHeight == mBinding.video.getHeight()) return;
-        if (mAnimator.isRunning()) mAnimator.cancel();
-        mAnimator.setIntValues(mBinding.video.getHeight(), finalHeight);
-        mAnimator.setDuration(300);
-        mAnimator.start();
+        float ratio = shortDramaShape ? 0.40f : 0.30f;
+        int h = (int) (ResUtil.getScreenHeight() * ratio);
+        ViewGroup.LayoutParams lp = mBinding.video.getLayoutParams();
+        if (lp == null) return;
+        lp.height = h;
+        mBinding.video.setLayoutParams(lp);
+        mFrameParams = lp;
+    }
+    private void changeHeight() {
+        // 高度已在 checkId() 里按短剧40%/普通30%定死，加载后不再动态改，避免跳变。
+        return;
     }
 
     private void setTrackVisible() {
@@ -3185,7 +3364,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     public void onSingleTap() {
         if (mShortUi != null) {
             // 锁定态点画面不切播放/暂停，只能点解锁按钮
-            if (isLock()) return;
+            if (isLock()) { if (shortControlsVisible) scheduleShortRailHide(); return; }
+            if (shortControlsVisible) scheduleShortRailHide();
             toggleShortPlayback();
             return;
         }
@@ -3196,7 +3376,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     @Override
     public void onDoubleTap() {
         if (mShortUi != null) {
-            onSingleTap();
+            // 双击呼出右侧功能栏（单击仍保持播放/暂停不变）；锁定态下也允许呼出以点解锁
+            showShortRail();
             return;
         }
         if (isLock()) return;
@@ -3255,6 +3436,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         syncDanmakuEnabled();
         if (mShortUi != null) {
             mShortUi.setVisibility(View.VISIBLE);
+            showShortRail();
             updateShortDramaLockUi();
             refreshShortDramaInfo();
         }
@@ -3292,7 +3474,29 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         // 不再走 PlayerManager 重新 prepare/seek，消除停顿并避免误触发详情页自动下一集。
         boolean justReturned = false;
         try { justReturned = com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sJustReturnedToDetail; } catch (Throwable ignored) {}
-        returningFromMusic = justReturned;
+        // 从短剧播放器返回：同样保留共享播放器（不要 releaseHeldPlayerOnly），
+        // 否则详情页播放层拿不到刚才那一路 ExoPlayer，表现为“播放状态没同步”。
+        boolean justReturnedFromDrama = false;
+        if (sJustReturnedFromDrama && getIntent().getBooleanExtra("drama_return_detail", false)) {
+            sJustReturnedFromDrama = false;
+            justReturnedFromDrama = true;
+            justReturned = true;
+            // 本次改为「接管」：不重发播放请求，直接复用上一页还在播的共享 ExoPlayer，
+            // 只把选集 UI 对齐到正在播的那一集，实现无缝对接（不重新缓冲、不卡 0KB/s）。
+            try {
+                if (service() != null && player() != null && player().hasPlaySpec()) {
+                    adoptPlaybackOnce = true;
+                } else {
+                    // 服务还没就绪：先挂起，等 onServiceConnected 再决定
+                    pendingAdoptOnServiceReady = true;
+                }
+            } catch (Throwable ignored) { }
+            // 兜底：无论接管成功与否，2 秒后都关闭交接窗口，避免标志泄漏影响后续返回
+            mBinding.getRoot().postDelayed(() -> {
+                try { com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(false); } catch (Throwable ignored) { }
+            }, 2000);
+        }
+        returningFromMusic = justReturned && !justReturnedFromDrama;
         if (!justReturned) {
             try {
                 com.fongmi.android.tv.player.music.MusicBubbleManager mgr = com.fongmi.android.tv.player.music.MusicBubbleManager.get();
@@ -3355,8 +3559,19 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (!isAudioOnly()) setStop(true);
     }
 
+    /** 统一的返回入口：短剧返回按钮和遥控器返回键都走这里，子类（如 DramaPlayerActivity）可重写。 */
+    protected void performBack() {
+        onBackInvoked();
+    }
+
     @Override
     protected void onBackInvoked() {
+        // 功能栏短剧图标进入的同Activity短剧模式：返回时退出短剧模式回详情页，播放器保活
+        if (mShortUi != null && dramaModeFromFunc) {
+            mViewModel.stopSearch();
+            exitDramaModeToDetail();
+            return;
+        }
         // 短剧专用播放器：返回直接退出（竖屏全屏没有"退出全屏"这一层）
         if (mShortUi != null) {
             mViewModel.stopSearch();
@@ -3387,6 +3602,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         DanmakuApi.cancel();
         RefreshEvent.keep();
         App.removeCallbacks(mR1, mR2, mR3, mR4);
+        App.removeCallbacks(mShortUiHide);
         detailLyricsHandler.removeCallbacks(detailLyricsTask);
         if (detailLyrics != null) { try { detailLyrics.release(); } catch (Throwable ignored) {} detailLyrics = null; }
         super.onDestroy();

@@ -468,7 +468,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         getPlayerView().setPlayer(null);
     }
 
-    private void syncPlayerView(Player player) {
+    protected void syncPlayerView(Player player) {
         getPlayerView().setPlayer(player);
         syncDanmakuSource();
     }
@@ -518,6 +518,9 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     private void pausePlayback() {
         // 统一播放：音乐占用共享播放器时，详情页退后台/重定向不得暂停音乐
         if (com.fongmi.android.tv.service.PlaybackService.isMusicOccupied()) return;
+        // 短剧播放器返回详情页：播放器要交接给新详情页继续播，此处不能暂停，
+        // 否则新详情页接管到的是暂停态，表现为“返回后播放暂停了”。
+        if (com.fongmi.android.tv.service.PlaybackService.isHandingOffToDetail()) return;
         if (mController != null) mController.pause();
         else if (mService != null) player().pause();
     }

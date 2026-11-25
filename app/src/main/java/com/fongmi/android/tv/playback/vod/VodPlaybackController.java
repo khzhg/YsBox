@@ -183,6 +183,9 @@ public class VodPlaybackController {
 
     public void selectEpisode(Episode item) {
         if (!state.hasFlags()) return;
+        // 所有切集路径（选集面板/上下滑/自动下一集）统一通知宿主清去重保护，
+        // 否则切回已播过的集时其播放结果会被当作重复而丢弃，界面一直转圈。
+        host.onBeforePlaybackRequest();
         saveCurrentHistory();
         Flag selected = state.getFlag();
         for (Flag flag : state.getFlags()) flag.toggle(flag == selected, item);
@@ -485,9 +488,65 @@ public class VodPlaybackController {
     }
 
     private void restoreDetail(VodPlayRequest activeRequest, History history) {
+        // 接管模式：上一页（短剧播放器）的共享播放器还在正常播，绝不重发播放请求。
+        // 只把选集 UI 对齐到正在播的那一集，然后让宿主把 PlayerView 挂上去，实现无缝续播。
+        if (host.shouldAdoptPlaybackSession()) {
+            adoptPlaybackSelection(activeRequest, history);
+            return;
+        }
         restoreDetailSelection(activeRequest, history);
         restoreEpisodeOrder(history);
         resumePlaybackIfNeeded();
+    }
+
+    /**
+     * 接管选集：按历史（集名+线路）定位到正在播的那一集并高亮，
+     * 然后通知宿主把播放器画面挂上，全程不触发 prepare/seek。
+     */
+    private void adoptPlaybackSelection(VodPlayRequest activeRequest, History history) {
+        if (restorePlaybackSelection(activeRequest)) {
+            publishPlaybackMetadata(state.getEpisode());
+            host.onPlaybackSessionAdopted();
+            return;
+        }
+        Flag flag = null;
+        Episode episode = null;
+        if (history != null) {
+            flag = findFlagByHistory(history);
+            if (flag != null) episode = flag.find(history.getVodRemarks(), false);
+        }
+        if (flag == null || episode == null) {
+            // 定位不到就退回普通恢复流程（会重新起播，但至少不会是空画面）
+            restoreDetailSelection(activeRequest, history);
+            restoreEpisodeOrder(history);
+            resumePlaybackIfNeeded();
+            return;
+        }
+        mergeSelectedFlag(flag);
+        for (Flag item : state.getFlags()) item.toggle(item == flag, episode);
+        historyPolicy.updateEpisode(state.getHistory(), flag, episode);
+        host.renderFlagSelection(flag);
+        host.renderEpisodes(flag.getEpisodes());
+        host.renderEpisodeSelection(episode);
+        host.renderQualityVisible(state.getQuality().getUrl().isMulti());
+        publishPlaybackMetadata(episode);
+        host.onPlaybackSessionAdopted();
+    }
+
+    /** 按历史里的线路名找线路；找不到但有选中线路就用当前线路。 */
+    private Flag findFlagByHistory(History history) {
+        if (!state.hasFlags()) return null;
+        String name = history == null ? null : history.getVodFlag();
+        if (name != null && !name.isEmpty()) {
+            for (Flag flag : state.getFlags()) if (name.equals(flag.getFlag())) return flag;
+        }
+        for (Flag flag : state.getFlags()) if (flag.isSelected()) return flag;
+        return state.getFlags().get(0);
+    }
+
+    /** 线路合并：历史线路可能不在当前线路列表的选中态，先确保它是“当前线路”。 */
+    private void mergeSelectedFlag(Flag flag) {
+        for (Flag item : state.getFlags()) item.setSelected(flag);
     }
 
     private void restoreDetailSelection(VodPlayRequest activeRequest, History history) {

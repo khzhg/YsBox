@@ -9,22 +9,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 public class LyricsMatcher {
 
     private static final int MIN_SCORE = 55;
-
-    // normalize 每次调用要跑 8 次正则；String.replaceAll 每次都重新编译 Pattern。
-    // 歌词搜索候选很多，预编译复用可省去重复编译开销。
-    private static final Pattern P_EXT = Pattern.compile("\\.[a-z0-9]{2,5}$");
-    private static final Pattern P_BRACKET = Pattern.compile("\\([^)]*\\)|\\[[^]]*]|（[^）]*）|【[^】]*】");
-    private static final Pattern P_DJ = Pattern.compile("(?i)(?<=[\\u4e00-\\u9fff])\\s*dj(?:[a-z0-9\\u4e00-\\u9fff]*版)?\\s*$");
-    private static final Pattern P_NOISE = Pattern.compile("(?i)official|music video|video|audio|lyrics|lyric|mv|flac|mp3|lossless|tv size|short ver\\.?|full ver\\.?|opening|ending|op|ed|feat\\.?|featuring");
-    private static final Pattern P_VER_SUFFIX = Pattern.compile("(?i)(?:live|cover|remix|instrumental|karaoke|off vocal)(?: version| ver\\.?|版)?$");
-    private static final Pattern P_CN_VER = Pattern.compile("(?:现场版|翻唱版|伴奏版|纯音乐版|原唱版)$");
-    private static final Pattern P_ANIME = Pattern.compile("(?i)tvアニメ|テレビアニメ|アニメ|オープニング|エンディング|主題歌|挿入歌");
-    private static final Pattern P_PUNCT = Pattern.compile("[\\s_\\-.,:;!?/\\\\|+~`'\"#@$%^&*=<>，。！？、·：；“”‘’《》〈〉]+");
 
     public LyricsResult best(LyricsRequest request, List<LrcLibClient.Entry> entries) {
         List<LyricsResult> results = all(request, entries, 1);
@@ -71,17 +59,6 @@ public class LyricsMatcher {
         return score;
     }
 
-    /** 6 个歌词客户端共用的文本匹配评分（原先各自持有一份完全相同的实现）。 */
-    public static int textScore(String wanted, String actual, int exact, int contains, int mismatch) {
-        String a = normalize(wanted);
-        String b = normalize(actual);
-        if (TextUtils.isEmpty(a)) return 0;
-        if (TextUtils.isEmpty(b)) return mismatch / 2;
-        if (a.equals(b)) return exact;
-        if (a.contains(b) || b.contains(a)) return contains;
-        return mismatch;
-    }
-
     public static int matchScore(LyricsRequest request, String actualTitle, String actualArtist, double actualSec) {
         if (request == null) return 0;
         int titleScore = relatedTextScore(request.getTitle(), actualTitle, 72, 46, -72);
@@ -119,7 +96,7 @@ public class LyricsMatcher {
         return mismatch / 2;
     }
 
-    public static int durationScore(int wantedSec, double actualSec) {
+    private static int durationScore(int wantedSec, double actualSec) {
         if (wantedSec <= 0 || actualSec <= 0) return 0;
         double delta = Math.abs(wantedSec - actualSec);
         if (delta <= 2) return 24;
@@ -155,14 +132,14 @@ public class LyricsMatcher {
         String value = clean(text).toLowerCase(Locale.ROOT);
         if (TextUtils.isEmpty(value)) return "";
         value = ChineseText.toSimplified(Normalizer.normalize(value, Normalizer.Form.NFKC));
-        value = P_EXT.matcher(value).replaceAll("");
-        value = P_BRACKET.matcher(value).replaceAll("");
-        value = P_DJ.matcher(value).replaceAll("");
-        value = P_NOISE.matcher(value).replaceAll("");
-        value = P_VER_SUFFIX.matcher(value).replaceAll("");
-        value = P_CN_VER.matcher(value).replaceAll("");
-        value = P_ANIME.matcher(value).replaceAll("");
-        value = P_PUNCT.matcher(value).replaceAll("");
+        value = value.replaceAll("\\.[a-z0-9]{2,5}$", "");
+        value = value.replaceAll("\\([^)]*\\)|\\[[^]]*]|（[^）]*）|【[^】]*】", "");
+        value = value.replaceAll("(?i)(?<=[\\u4e00-\\u9fff])\\s*dj(?:[a-z0-9\\u4e00-\\u9fff]*版)?\\s*$", "");
+        value = value.replaceAll("(?i)official|music video|video|audio|lyrics|lyric|mv|flac|mp3|lossless|tv size|short ver\\.?|full ver\\.?|opening|ending|op|ed|feat\\.?|featuring", "");
+        value = value.replaceAll("(?i)(?:live|cover|remix|instrumental|karaoke|off vocal)(?: version| ver\\.?|版)?$", "");
+        value = value.replaceAll("(?:现场版|翻唱版|伴奏版|纯音乐版|原唱版)$", "");
+        value = value.replaceAll("(?i)tvアニメ|テレビアニメ|アニメ|オープニング|エンディング|主題歌|挿入歌", "");
+        value = value.replaceAll("[\\s_\\-.,:;!?/\\\\|+~`'\"#@$%^&*=<>，。！？、·：；“”‘’《》〈〉]+", "");
         return value.trim();
     }
 

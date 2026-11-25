@@ -13,6 +13,15 @@ public final class MusicPrefs {
     public static long getPosition(Context c, String url) { return url == null ? 0 : sp(c).getLong(posKey(url), 0); }
     public static void clearPosition(Context c, String url) { if (url != null) sp(c).edit().remove(posKey(url)).apply(); }
 
+    /**
+     * 按「稳定歌曲标识」存取断点（用于直链带临时签名、每次解析 URL 都会变化的场景）。
+     * 与上面的 url 版本分开存放，互不干扰。
+     */
+    private static String songPosKey(String sig) { return "spos_" + sig.hashCode(); }
+    public static void saveSongPosition(Context c, String sig, long ms) { if (sig != null) sp(c).edit().putLong(songPosKey(sig), ms).apply(); }
+    public static long getSongPosition(Context c, String sig) { return sig == null ? 0 : sp(c).getLong(songPosKey(sig), 0); }
+    public static void clearSongPosition(Context c, String sig) { if (sig != null) sp(c).edit().remove(songPosKey(sig)).apply(); }
+
     private static String offKey(String sig) { return "lrcoff_" + sig.hashCode(); }
     public static void saveLyricOffset(Context c, String sig, long ms) { sp(c).edit().putLong(offKey(sig), ms).apply(); }
     public static long getLyricOffset(Context c, String sig) { return sig == null ? 0 : sp(c).getLong(offKey(sig), 0); }

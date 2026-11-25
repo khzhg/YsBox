@@ -778,6 +778,15 @@
                 </LinearLayout>
             </ScrollView>
         </LinearLayout>
+
+    <!-- 直达取详情时的加载指示（数据回来后隐藏） -->
+    <ProgressBar
+        android:id="@+id/sourceLoading"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:indeterminateTint="#FFFFFFFF"
+        android:visibility="gone" />
     </FrameLayout>
 
 </FrameLayout>

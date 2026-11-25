@@ -57,6 +57,15 @@ public class PlayerManager implements ParseCallback {
     public interface OnMusicDetectedListener { void onMusicDetected(String url, java.util.Map<String, String> headers); }
     private static volatile OnMusicDetectedListener sMusicListener = null;
     public static void setOnMusicDetectedListener(OnMusicDetectedListener l) { sMusicListener = l; }
+    /** 音乐入口直达：强制本次播放按音乐检测（直链无扩展名/关键词时也能跳音乐页），检测后自动清除。 */
+    private static volatile boolean sForceMusicOnce = false;
+    public static void setForceMusicOnce(boolean force) { sForceMusicOnce = force; }
+    private static boolean checkMusic(String url) {
+        if (sMusicListener == null) return false;
+        boolean force = sForceMusicOnce;
+        if (force) sForceMusicOnce = false;
+        return force || com.fongmi.android.tv.utils.MusicFormat.isMusic(url);
+    }
 
     private final PlayerEffectManager effects;
     private final Runnable runnable;
@@ -600,8 +609,7 @@ public class PlayerManager implements ParseCallback {
     public void start(PlaySpec spec, long timeout, long startPositionMs) {
         this.spec = spec;
         OnMusicDetectedListener ml = sMusicListener;
-        if (ml != null && spec != null && spec.getUrl() != null
-                && com.fongmi.android.tv.utils.MusicFormat.isMusic(spec.getUrl())) {
+        if (ml != null && spec != null && spec.getUrl() != null && checkMusic(spec.getUrl())) {
             try { ml.onMusicDetected(spec.getUrl(), spec.getHeaders()); } catch (Throwable ignored) { }
             return;
         }
@@ -679,7 +687,7 @@ public class PlayerManager implements ParseCallback {
         if (!TextUtils.isEmpty(from)) Notify.show(ResUtil.getString(R.string.parse_from, from));
         if (headers != null) headers.remove(HttpHeaders.RANGE);
         OnMusicDetectedListener ml = sMusicListener;
-        if (ml != null && com.fongmi.android.tv.utils.MusicFormat.isMusic(url)) {
+        if (ml != null && checkMusic(url)) {
             try { ml.onMusicDetected(url, headers); } catch (Throwable ignored) { }
             pendingStartPositionMs = C.TIME_UNSET;
             return;

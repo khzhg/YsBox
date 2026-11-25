@@ -111,7 +111,7 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
         }
         int padH = sample.getPaddingLeft() + sample.getPaddingRight();
         int minChip = com.fongmi.android.tv.utils.ResUtil.dp2px(48);   // 胶囊最小宽度
-        int maxCols = 6;                                                // 一行最多 6 个
+        int maxCols = 6;                                                // 一行上限，实际个数由 fit 决定
         int margin = com.fongmi.android.tv.utils.ResUtil.dp2px(3) * 2;  // 每个 item 左右 margin 合计
         int avail = com.fongmi.android.tv.utils.ResUtil.getScreenWidth() - com.fongmi.android.tv.utils.ResUtil.dp2px(32);
         // 理想宽度 = 最长文字 + 内边距（保证文字完整显示，不截断）
@@ -130,18 +130,12 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
             return Math.max(ideal, Math.max(minChip, wideMin));
         }
 
-        // 铺得满一行：按实际能放的个数等分铺满，左右对齐。
+        // 铺得满一行：按理想宽度算出能放几个（cols）。
         int cols = Math.min(maxCols, fit);
+        // 拉伸少塞 1 个：每个胶囊宽度 = 总宽/cols，N 个刚好铺满一行左右对齐。
+        // 一行只放得下 1 个时就放 1 个，让它占满整行（不再硬塞第 2 个）。
+        if (cols > 1) cols = cols - 1;
         int chipW = avail / cols - margin;
-
-        // 只有当「再放一个只差一点点」且压缩幅度很小（>= ideal 的 88%）时，
-        // 才压缩宽度多放一个；否则保持宽度，文字完整显示。
-        if (cols < maxCols && cols < mItems.size()) {
-            int chipNext = avail / (cols + 1) - margin;
-            if (chipNext >= ideal * 0.88f && chipNext >= minChip) {
-                chipW = chipNext;
-            }
-        }
         return Math.max(minChip, chipW);
     }
     public int getPosition() {

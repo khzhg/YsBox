@@ -28,4 +28,15 @@ public final class MusicDetectSetting {
     public static String getDefaultKeywords() {
         return DEFAULT_KEYWORDS;
     }
+
+    /** 名称是否命中音乐关键词（逗号/空格/分号分隔，不区分大小写）。 */
+    public static boolean matches(String name) {
+        if (name == null || name.isEmpty()) return false;
+        String n = name.toLowerCase();
+        String[] keys = getKeywords().toLowerCase().split("[,，\\s;；]+");
+        for (String k : keys) {
+            if (!k.isEmpty() && n.contains(k)) return true;
+        }
+        return false;
+    }
 }

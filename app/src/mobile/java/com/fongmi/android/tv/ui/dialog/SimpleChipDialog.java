@@ -123,7 +123,9 @@ public class SimpleChipDialog extends BaseBottomSheetDialog {
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             TextView tv = new TextView(parent.getContext());
             ChipThemeHelper.applyDialog(tv, 8f);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            // FlexboxLayoutManager 要求 item 的 LayoutParams 实现 FlexItem，
+            // 必须用 FlexboxLayoutManager.LayoutParams（LinearLayout.LayoutParams 会 ClassCastException）
+            FlexboxLayoutManager.LayoutParams lp = new FlexboxLayoutManager.LayoutParams(
                     width, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMarginStart(ResUtil.dp2px(4));
             lp.setMarginEnd(ResUtil.dp2px(4));

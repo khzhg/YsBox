@@ -270,7 +270,7 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
         else {
             String pic = item.getPic().isEmpty() ? getPic() : item.getPic();
             if (com.fongmi.android.tv.utils.ShortDramaHelper.isPluginShortDramaBySite(item.getSiteKey()))
-                VideoActivity.startShortDrama(requireActivity(), item.getSiteKey(), item.getId(), item.getName(), pic);
+                com.fongmi.android.tv.ui.activity.VideoActivity.startShortDrama(requireActivity(), item.getSiteKey(), item.getId(), item.getName(), pic);
             else VideoActivity.collect(requireActivity(), item.getSiteKey(), item.getId(), item.getName(), pic, getWallPic());
         }
     }

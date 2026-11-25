@@ -46,7 +46,7 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
         binding.text.setMarqueeRepeatLimit(-1);
         binding.text.setSingleLine(true);
         binding.text.setFocusable(true);
-        binding.text.setFocusableInTouchMode(true);
+        // 不设 setFocusableInTouchMode(true)：触摸第一次点击只给焦点、不触发 onClick，需点两次才播放
     }
     /** 换源后宽度变化：更新持有的统一宽度，下次 initView 用新值。 */
     private int currentChipW = 0;

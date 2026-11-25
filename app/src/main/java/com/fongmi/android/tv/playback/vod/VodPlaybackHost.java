@@ -37,6 +37,18 @@ public interface VodPlaybackHost {
 
     boolean hasPlaybackSession();
 
+    /**
+     * 是否应该“接管”上一页仍在播的共享播放器，而不是重新起播。
+     *
+     * <p>从短剧播放器返回详情页时用到：两个 Activity 共用同一个 PlaybackService 的
+     * 同一个 ExoPlayer，如果详情页再发一次播放请求，会重新 prepare 造成卡顿/0KB/s。
+     * 接管时只把选集 UI 对齐到正在播的集，不重发请求。</p>
+     */
+    boolean shouldAdoptPlaybackSession();
+
+    /** 接管完成：播放器已就绪，把 PlayerView 挂上共享 player（不重新 prepare）。 */
+    void onPlaybackSessionAdopted();
+
     boolean isFullscreenForPlayback();
 
     boolean isLivePlayback();
@@ -52,6 +64,9 @@ public interface VodPlaybackHost {
     void usePushId(String id);
 
     void requestDetail(String key, String id);
+
+    /** 切集/换源起播前回调：宿主可清掉播放去重保护，避免切回已播集被误判为重复而卡加载。 */
+    void onBeforePlaybackRequest();
 
     void requestPlayer(VodPlayRequest request);
 

@@ -14,14 +14,9 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 import java.util.Objects;
 
 public class LyricsRequest {
-
-    // 高频重复正则预编译：replaceAll 每次调用都重新编译 Pattern。
-    private static final Pattern P_WS = Pattern.compile("\\s+");
-    private static final Pattern P_BRACKETS = Pattern.compile("\\([^)]*\\)|\\[[^]]*]|（[^）]*）|【[^】]*】");
 
     private final String key;
     private final String url;
@@ -58,6 +53,16 @@ public class LyricsRequest {
         String artist = metadata == null || metadata.artist == null ? "" : metadata.artist.toString();
         Candidate candidate = selectBestCandidate(player.getKey(), title, artist, url);
         return new LyricsRequest(player.getKey(), url, candidate.title, candidate.artist, "", player.getDuration(), candidate.info(), joinSourceText(title, artist));
+    }
+
+    /** 从标题/歌手字符串智能拆分出「歌名 + 歌手」，供在线流（无 ID3 标签）搜索歌词用。 */
+    public static LyricsRequest fromTitle(String key, String url, String title, String artist, long durationMs) {
+        String rawTitle = title == null ? "" : title;
+        String rawArtist = artist == null ? "" : artist;
+        Candidate candidate = selectBestCandidate(key == null ? "" : key, rawTitle, rawArtist, url == null ? "" : url);
+        return new LyricsRequest(key == null ? "" : key, url == null ? "" : url,
+                candidate.title, candidate.artist, "", durationMs,
+                candidate.info(), joinSourceText(rawTitle, rawArtist));
     }
 
     public LyricsRequest withKeyword(String keyword) {
@@ -178,7 +183,7 @@ public class LyricsRequest {
             if (TextUtils.isEmpty(value)) return;
             builder.append(value);
         }
-        String keyword = P_WS.matcher(builder.toString()).replaceAll(" ").trim();
+        String keyword = builder.toString().replaceAll("\\s+", " ").trim();
         if (!TextUtils.isEmpty(keyword) && !containsKeyword(keywords, keyword)) keywords.add(keyword);
     }
 
@@ -200,7 +205,7 @@ public class LyricsRequest {
             if (TextUtils.isEmpty(value)) return;
             builder.append(value);
         }
-        String value = P_WS.matcher(builder.toString()).replaceAll(" ").trim();
+        String value = builder.toString().replaceAll("\\s+", " ").trim();
         if (TextUtils.isEmpty(value) || isNoiseToken(value) || containsKeyword(suggestions, value)) return;
         if (isLowPrioritySuggestion(value)) return;
         suggestions.add(value);
@@ -240,7 +245,7 @@ public class LyricsRequest {
         addBracketContents(suggestions, raw, '（', '）');
         addBracketContents(suggestions, raw, '[', ']');
         addBracketContents(suggestions, raw, '【', '】');
-        String removed = P_BRACKETS.matcher(raw).replaceAll(" ");
+        String removed = raw.replaceAll("\\([^)]*\\)|\\[[^]]*]|（[^）]*）|【[^】]*】", " ");
         addSuggestion(suggestions, cleanSuggestion(removed));
     }
 
@@ -346,17 +351,17 @@ public class LyricsRequest {
 
     private static String stripSearchNoise(String text) {
         String value = clean(text);
-        value = P_BRACKETS.matcher(value).replaceAll(" ");
+        value = value.replaceAll("\\([^)]*\\)|\\[[^]]*]|（[^）]*）|【[^】]*】", " ");
         value = value.replaceAll("(?i)(?<=[\\u4e00-\\u9fff])\\s*dj(?:[a-z0-9\\u4e00-\\u9fff]*版)?\\s*$", " ");
         value = value.replaceAll("(?i)\\b(tv size|short ver\\.?|full ver\\.?|instrumental|karaoke|off vocal|cover|remix|live|opening|ending|op|ed)\\b", " ");
         value = value.replaceAll("(?i)tvアニメ|テレビアニメ|アニメ|オープニング|エンディング|主題歌|挿入歌", " ");
-        return P_WS.matcher(value).replaceAll(" ").trim();
+        return value.replaceAll("\\s+", " ").trim();
     }
 
     private static List<String> splitArtists(String artist) {
         List<String> values = new ArrayList<>();
         addBracketArtistParts(values, artist);
-        String withoutBrackets = P_BRACKETS.matcher(clean(artist)).replaceAll(" ");
+        String withoutBrackets = clean(artist).replaceAll("\\([^)]*\\)|\\[[^]]*]|（[^）]*）|【[^】]*】", " ");
         addDelimitedArtistParts(values, withoutBrackets);
         return values;
     }
@@ -663,18 +668,18 @@ public class LyricsRequest {
     private static String cleanNamePart(String text) {
         String value = stripExtension(clean(text));
         value = value.replaceAll("^[《<「『\"'“‘]+|[》>」』\"'”’]+$", "");
-        return P_WS.matcher(value).replaceAll(" ").trim();
+        return value.replaceAll("\\s+", " ").trim();
     }
 
     private static String cleanTitlePart(String text) {
         String value = ChineseText.toSimplified(stripSearchNoise(cleanNamePart(text)));
-        return P_WS.matcher(value).replaceAll(" ").trim();
+        return value.replaceAll("\\s+", " ").trim();
     }
 
     private static String cleanSuggestion(String text) {
         String value = ChineseText.toSimplified(cleanNamePart(stripKnownPrefixes(text).text));
         value = stripSearchNoise(value);
-        return P_WS.matcher(value).replaceAll(" ").trim();
+        return value.replaceAll("\\s+", " ").trim();
     }
 
     private static String firstUsefulToken(String text) {

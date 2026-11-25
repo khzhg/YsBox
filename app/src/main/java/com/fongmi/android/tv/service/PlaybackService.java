@@ -107,6 +107,12 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     public static void setMusicOccupied(boolean v) { musicOccupied = v; }
     public static boolean isMusicOccupied() { return musicOccupied; }
 
+    // 短剧播放器返回详情页的交接窗口：期间禁止 stopAndClear/pause，
+    // 保证共享 ExoPlayer 原样交给详情页继续播，实现无缝对接。
+    private static volatile boolean handingOffToDetail = false;
+    public static void setHandingOffToDetail(boolean v) { handingOffToDetail = v; }
+    public static boolean isHandingOffToDetail() { return handingOffToDetail; }
+
     /** 共享的底层 ExoPlayer（PlayerManager 内部实例），供音乐页/悬浮球复用。 */
     public ExoPlayer getSharedPlayer() {
         Player p = player == null ? null : player.getPlayer();
@@ -129,11 +135,17 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     public void onCreate() {
         super.onCreate();
         running = true;
+        // 防御：若旧 session 因异常残留（同 id 会冲突），先释放掉
+        releaseSession();
         player = new PlayerManager(this);
         desktopLyrics = new DesktopLyricsWindow(this);
         sessionPlayer = player.getPlayer();
         sessionPlayer.addListener(listener);
-        session = new MediaLibrarySession.Builder(this, wrap(sessionPlayer), this).setBitmapLoader(new com.fongmi.android.tv.player.media.ArtworkBitmapLoader(this)).build();
+        // Media3 要求 session id 唯一，空字符串在 Android 15 上会抛
+        // IllegalStateException: Session ID must be unique. ID=
+        session = new MediaLibrarySession.Builder(this, wrap(sessionPlayer), this)
+                .setId(getPackageName() + ".playback")
+                .setBitmapLoader(new com.fongmi.android.tv.player.media.ArtworkBitmapLoader(this)).build();
         session.setSessionActivity(buildDefaultIntent());
         EventBus.getDefault().register(this);
         Server.get().setService(this);
@@ -244,6 +256,8 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     private void stopAndClear() {
         // 统一播放：音乐占用共享播放器期间，禁止 stop/clear，否则悬浮球/音乐页正在播的歌会被停掉
         if (isMusicOccupied()) return;
+        // 短剧返回详情页交接窗口：不能 stop/clear，否则详情页接管到空播放器
+        if (isHandingOffToDetail()) return;
         player.stop();
         player.clearPreload();
         player.clearMediaItems();

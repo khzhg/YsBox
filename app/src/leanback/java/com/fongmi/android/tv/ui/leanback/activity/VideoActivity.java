@@ -460,6 +460,17 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
         return service() != null && isOwner() && player().hasPlaySpec();
     }
 
+    // TV(leanback) 形态没有短剧播放器返回详情页的场景，永不接管。
+    @Override
+    public boolean shouldAdoptPlaybackSession() {
+        return false;
+    }
+
+    @Override
+    public void onPlaybackSessionAdopted() {
+    }
+
+
     @Override
     public boolean isFullscreenForPlayback() {
         return isFullscreen();
@@ -498,6 +509,11 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     @Override
     public void requestDetail(String key, String id) {
         mViewModel.detailContent(key, id);
+    }
+
+    @Override
+    public void onBeforePlaybackRequest() {
+        // TV 端无此去重保护，无需处理
     }
 
     @Override

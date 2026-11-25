@@ -8,7 +8,9 @@ public class MusicMediaKeys {
     private MediaSession session;
 
     public MusicMediaKeys(android.content.Context c, ExoPlayer player) {
-        try { session = new MediaSession.Builder(c, player).build(); }
+        // 必须设唯一 id：默认的空 id 会与 PlaybackService 的 session 冲突
+        // （Android 15 上抛 IllegalStateException: Session ID must be unique. ID=）
+        try { session = new MediaSession.Builder(c, player).setId(c.getPackageName() + ".music_keys").build(); }
         catch (Throwable ignored) { session = null; }
     }
 
