@@ -71,6 +71,7 @@ public class PlayerManager implements ParseCallback {
     private final Runnable runnable;
     private final Callback callback;
     private PendingPreload pendingPreload;
+    private java.util.List<PlaySpec> pendingPreloadBatch;
     private PlayerEngine engine;
     private VideoSize videoSize;
     private ParseJob parseJob;
@@ -543,7 +544,23 @@ public class PlayerManager implements ParseCallback {
 
     public void clearPreload() {
         pendingPreload = null;
+        pendingPreloadBatch = null;
         if (engine != null) engine.clearPreload();
+    }
+
+    /**
+     * 批量预加载：一次提交多集（短剧短集一次预下 10 集）。
+     *
+     * <p>引擎未 READY 时暂存，READY 后统一提交，避免逐集调用被 pendingPreload 覆盖。</p>
+     */
+    public boolean preloadBatch(java.util.List<PlaySpec> specs) {
+        if (!canPreloadNext() || specs == null || specs.isEmpty()) return false;
+        java.util.List<PlaySpec> valid = new java.util.ArrayList<>();
+        for (PlaySpec spec : specs) if (spec != null && PlayerEngineFactory.matches(engine, spec)) valid.add(spec.checkUa());
+        if (valid.isEmpty()) return false;
+        pendingPreloadBatch = valid;
+        startPreloadIfReady();
+        return true;
     }
 
     /** 下一集预下时长（毫秒）：短剧传整集，其它页面回默认。 */
@@ -608,12 +625,15 @@ public class PlayerManager implements ParseCallback {
 
     public void start(PlaySpec spec, long timeout, long startPositionMs) {
         this.spec = spec;
+        // 无缝架构：音乐必须由本播放器真正起播（共享 ExoPlayer），再通知页面跳播放页。
+        // 原先在起播前拦截 return 会让详情页从未出声、交接时无声音可续。这里先 setMediaItem 起播，
+        // 再回调检测，播放页复用同一播放器，切换不换源、声音不断。
         OnMusicDetectedListener ml = sMusicListener;
-        if (ml != null && spec != null && spec.getUrl() != null && checkMusic(spec.getUrl())) {
-            try { ml.onMusicDetected(spec.getUrl(), spec.getHeaders()); } catch (Throwable ignored) { }
-            return;
-        }
+        boolean music = ml != null && spec != null && spec.getUrl() != null && checkMusic(spec.getUrl());
         setMediaItem(timeout, startPositionMs);
+        if (music) {
+            try { ml.onMusicDetected(spec.getUrl(), spec.getHeaders()); } catch (Throwable ignored) { }
+        }
     }
 
     public void parse(String key, Result result, boolean useParse, MediaMetadata metadata) {
@@ -654,8 +674,15 @@ public class PlayerManager implements ParseCallback {
     }
 
     private void startPreloadIfReady() {
+        if (player.getPlaybackState() != Player.STATE_READY) return;
+        java.util.List<PlaySpec> batch = pendingPreloadBatch;
+        if (batch != null) {
+            pendingPreloadBatch = null;
+            engine.preloadBatch(batch);
+            return;
+        }
         PendingPreload preload = pendingPreload;
-        if (preload == null || player.getPlaybackState() != Player.STATE_READY) return;
+        if (preload == null) return;
         pendingPreload = null;
         engine.preload(preload.spec(), preload.startPositionMs());
     }
@@ -687,15 +714,15 @@ public class PlayerManager implements ParseCallback {
         if (!TextUtils.isEmpty(from)) Notify.show(ResUtil.getString(R.string.parse_from, from));
         if (headers != null) headers.remove(HttpHeaders.RANGE);
         OnMusicDetectedListener ml = sMusicListener;
-        if (ml != null && checkMusic(url)) {
-            try { ml.onMusicDetected(url, headers); } catch (Throwable ignored) { }
-            pendingStartPositionMs = C.TIME_UNSET;
-            return;
-        }
+        boolean music = ml != null && checkMusic(url);
         if (spec != null) spec.setHeaders(headers);
         if (spec != null) spec.setUrl(url);
+        // 无缝架构：先让共享播放器真正起播音乐，再通知跳播放页（切换时复用同一播放器，声音不断）。
         startCurrent(pendingStartPositionMs);
         pendingStartPositionMs = C.TIME_UNSET;
+        if (music) {
+            try { ml.onMusicDetected(url, headers); } catch (Throwable ignored) { }
+        }
     }
 
     @Override

@@ -45,6 +45,7 @@ import androidx.transition.ChangeBounds;
 import androidx.transition.TransitionManager;
 import androidx.viewbinding.ViewBinding;
 
+import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.transition.Transition;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Constant;
@@ -250,6 +251,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private LyricsController detailLyrics;
     private final android.os.Handler detailLyricsHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable detailLyricsTask = this::tickDetailLyrics;
+    /** 当前封面图加载目标：换图/销毁时先 clear 再释放，避免 Glide 回调写旧封面。 */
+    private CustomTarget<Drawable> mArtworkTarget;
     private TextView mSdSpeed;
     private TextView mSdEpisodes;
     private View mSdShare;
@@ -269,6 +272,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private View mSdRail;
     private View mSdSpeedBtn;
     private android.view.ViewGroup mSdLyricSlot;
+    /** 相邻集预览层已加载的封面 URL，同一 URL 不重复请求 Glide（避免切集白闪）。 */
+    private String mSdPreviewPicUrl;
     /** 短剧倍速档位：1.0 → 1.5 → 2.0 → 1.0。 */
     private static final float[] SD_SPEEDS = {1.0f, 1.5f, 2.0f};
     /** 短剧单集时长上限：短剧单集普遍 1~3 分钟，放宽到 8 分钟以覆盖横屏短剧。 */
@@ -555,7 +560,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     protected void onServiceConnected() {
         mVod.onPlaybackServiceReady();
         checkLand();
-        if ((mShortDramaMode || mMusicDirect) && !isFullscreen() && !stayOnDetailOnce) enterFullscreen();
+        // 音乐入口以普通竖屏详情页中转（检测出音乐后自动跳播放页），不进全屏。
+        if (mShortDramaMode && !isFullscreen() && !stayOnDetailOnce) enterFullscreen();
         // onCreate 阶段 player 可能还没建，预下配置要到服务就绪后再落一次
         applyShortDramaPreload();
         if (mPendingHkDirect) {
@@ -1147,6 +1153,20 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         hideSdPreviewLabel(mSdNextLabel);
     }
 
+    /**
+     * 翻页手势收尾（带方向）：上划唤出右侧功能栏。
+     *
+     * <p>呼出侧边栏与切集互不冲突：切集与否（committed）都照常呼出，
+     * 切集动画由 CustomKeyDown.settlePage 自行完成，这里只负责弹栏。</p>
+     */
+    @Override
+    public void onPageDragEnd(boolean committed, boolean up) {
+        onPageDragEnd(committed);
+        if (!up || mShortUi == null) return;
+        // 上划：呼出右侧栏（锁定态也可呼出，便于点解锁）
+        showShortRail();
+    }
+
     // ===== 短剧专用 UI：抖音式竖屏播放器 =====
 
     /** 挂载短剧专用 UI（只做一次）；非短剧模式直接返回。 */
@@ -1369,6 +1389,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             mSdLock.setVisibility(View.VISIBLE);
             if (mSdLockIcon != null) mSdLockIcon.setImageResource(locked ? R.drawable.ic_control_lock_on : R.drawable.ic_control_lock_off);
         }
+        // 锁定：右侧栏保持常显，撤销待执行的自动隐藏，避免无意义的后台唤醒
+        if (locked && mSdRail != null) {
+            App.removeCallbacks(mShortUiHide);
+            mSdRail.setVisibility(View.VISIBLE);
+            shortControlsVisible = true;
+        }
     }
 
     /** 显示短剧右侧栏并重新开始 5 秒自动隐藏计时。 */
@@ -1378,10 +1404,20 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         shortControlsVisible = true;
         scheduleShortRailHide();
     }
-    /** 5 秒无操作自动隐藏短剧右侧栏（锁定态不隐藏，保证能点解锁按钮）。 */
+    /**
+     * 5 秒无操作自动隐藏短剧右侧栏（锁定态不隐藏，保证能点解锁按钮）。
+     *
+     * <p>锁定态下直接保持可见并停止重复调度：旧写法在锁定态里再 schedule 一次，
+     * 会形成每 5 秒自唤醒一次的死循环（直到 onDestroy），白白耗电。</p>
+     */
     private void hideShortControls() {
         if (mShortUi == null || mSdRail == null) return;
-        if (isLock()) { scheduleShortRailHide(); return; }
+        if (isLock()) {
+            mSdRail.setVisibility(View.VISIBLE);
+            shortControlsVisible = true;
+            App.removeCallbacks(mShortUiHide);
+            return;
+        }
         mSdRail.setVisibility(View.GONE);
         shortControlsVisible = false;
     }
@@ -1445,15 +1481,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         }
         mSdEpisode.setText(line);
         mSdSpeed.setText(String.format(java.util.Locale.ROOT, "%.1fx", SD_SPEEDS[mSdSpeedIndex]));
-        // 短剧歌词：有歌词才显示标题上方的歌词槽
+        // 短剧歌词槽：不读歌词缓存，只看线条实例是否真的在播歌词
         if (mSdLyricSlot != null) {
-            boolean hasLrc = false;
-            try {
-                String lrc = com.fongmi.android.tv.utils.LyricsCache.get(getHistoryKey());
-                if (TextUtils.isEmpty(lrc) && player() != null) lrc = com.fongmi.android.tv.utils.LyricsCache.get(player().getKey());
-                hasLrc = !TextUtils.isEmpty(lrc);
-            } catch (Throwable ignored) { }
-            mSdLyricSlot.setVisibility(hasLrc ? View.VISIBLE : View.GONE);
+            boolean hasLrc = detailLyrics != null && detailLyrics.getLines() != null && !detailLyrics.getLines().isEmpty();
+            if (mSdLyricSlot.getVisibility() != (hasLrc ? View.VISIBLE : View.GONE)) {
+                mSdLyricSlot.setVisibility(hasLrc ? View.VISIBLE : View.GONE);
+            }
         }
         // 简介
         if (mSdDesc != null) {
@@ -1470,7 +1503,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         }
         updateShortProgress();
         String pic = getPic();
-        if (!TextUtils.isEmpty(pic)) {
+        if (!TextUtils.isEmpty(pic) && !pic.equals(mSdPreviewPicUrl)) {
+            mSdPreviewPicUrl = pic;
             try {
                 com.bumptech.glide.Glide.with(this).load(pic).into(mSdPrev);
                 com.bumptech.glide.Glide.with(this).load(pic).into(mSdNext);
@@ -1593,20 +1627,48 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     /** 详情页播放时显示悬浮球（遥控器），带上队列/封面/源信息 */
     /** Resume the detail playback layer at the progress handed over by the music page. */
     private void resumeFromMusicHandoff() {
+        com.fongmi.android.tv.utils.HandoffLog.log("Detail.resumeFromMusicHandoff enter");
         suppressingAutoNext = true;
         mBinding.getRoot().postDelayed(() -> suppressingAutoNext = false, 5000);
         try {
             final String handoffUrl = com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sHandoffUrl;
             final long handoffPos = com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sHandoffPos;
-            final String handoffLrc = com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sHandoffLrc;
-            // 把音乐页交接来的歌词缓存起来，loadDetailLyrics 才能从缓存读到并显示内嵌歌词
-            if (!TextUtils.isEmpty(handoffLrc)) {
-                com.fongmi.android.tv.utils.LyricsCache.put(handoffUrl, handoffLrc);
-                if (player() != null) com.fongmi.android.tv.utils.LyricsCache.put(player().getKey(), handoffLrc);
+            final String handoffCurrentId = com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sHandoffCurrentId;
+            // 歌词只由 PlaybackActivity 解析播放地址时写入 LyricsCache；此处不再把交接歌词写入缓存。
+            // 播放页里切过集：把详情页选集 UI 激活到播放页正在播的那一集（只更新 UI，不重新播放）。
+            // 返回时选集列表可能还没渲染完，做带重试的延迟同步；用局部 id，不依赖静态字段。
+            if (!TextUtils.isEmpty(handoffCurrentId)) {
+                final String syncId = handoffCurrentId;
+                final int[] syncTry = {0};
+                final Runnable[] syncTask = new Runnable[1];
+                syncTask[0] = () -> {
+                    if (isFinishing() || isDestroyed() || syncTry[0] > 20) return;
+                    syncTry[0]++;
+                    boolean changed = false;
+                    try {
+                        if (mEpisodeAdapter != null) {
+                            for (com.fongmi.android.tv.bean.Episode ep : mEpisodeAdapter.getItems()) {
+                                if (ep == null) continue;
+                                if (syncId.equals(ep.getUrl()) || syncId.equals(ep.getName())) {
+                                    for (com.fongmi.android.tv.bean.Episode other : mEpisodeAdapter.getItems())
+                                        if (other != null) other.deselect();
+                                    ep.setSelected(true);
+                                    renderEpisodeSelection(ep);
+                                    changed = true;
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) { }
+                    if (!changed) mBinding.getRoot().postDelayed(syncTask[0], 200);
+                    else com.fongmi.android.tv.utils.HandoffLog.log("Detail.resume syncEpisode handoffId=%s try=%s", syncId, syncTry[0]);
+                };
+                mBinding.getRoot().postDelayed(syncTask[0], 300);
             }
             com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sHandoffUrl = null;
             com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sHandoffTitle = null;
             com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sHandoffLrc = null;
+            com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sHandoffCurrentId = null;
             com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sHandoffPos = -1L;
             if (handoffPos < 0) return;
             // The music page called stop() before leaving, which leaves the player in STATE_IDLE.
@@ -1628,6 +1690,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                         alreadyPlaying = base != null && base.isPlaying()
                                 && base.getPlaybackState() == androidx.media3.common.Player.STATE_READY;
                     } catch (Throwable ignored) { }
+                    com.fongmi.android.tv.utils.HandoffLog.log("Detail.resume task alreadyPlaying=%s url=%s tries=%s",
+                            alreadyPlaying, p.getUrl(), tries[0]);
                     if (alreadyPlaying) {
                         setStop(false);
                         loadDetailLyrics();
@@ -1713,6 +1777,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         musicJumped = true;
         try { com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sLaunchedFromDetail = true;
                 com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sFromDetailOrigin = true;
+                com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sMusicSessionActive = true;
                 com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(true); } catch (Throwable ignored) {}
         // 统一播放：音乐页复用共享 ExoPlayer，此处绝不能 stop，否则会把即将播放的音乐一起停掉
         try {
@@ -1743,6 +1808,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                         arr.put(o);
                     }
                     queueJson = arr.toString();
+                    com.fongmi.android.tv.utils.HandoffLog.log("Detail.openMusicWithUrl queueSize=%s", arr.length());
                     com.fongmi.android.tv.bean.Episode act = mEpisodeAdapter.getActivated();
                     if (act != null) currentId = act.getUrl();
                 }
@@ -1777,15 +1843,37 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     @Override
     public void startPlayback(Result result, boolean useParse, long startPositionMs, MediaMetadata metadata) {
+        // 只有「从音乐播放器返回原详情页」且共享播放器已经在正常播放时，才跳过重复 startPlayer，
+        // 否则会重新 setMediaItem 造成卡断。
+        // 注意：不能仅凭 sMusicSessionActive 跳过——有悬浮球时新打开的音乐详情页正处于返回态
+        // 之前（returningFromMusic=false），若被跳过，音乐源不会起播、检测不到，会落进短剧/视频层。
+        if (returningFromMusic) {
+            try {
+                androidx.media3.common.Player base = player() == null ? null : player().getPlayer();
+                if (base != null && base.isPlaying() && base.getPlaybackState() == androidx.media3.common.Player.STATE_READY) {
+                    com.fongmi.android.tv.utils.HandoffLog.log("Detail.startPlayback SKIP startPlayer (returningFromMusic & already playing)");
+                    return;
+                }
+            } catch (Throwable ignored) { }
+        }
         // 普通视频按视频播放器播放，不显示音乐悬浮球；只有音乐跳转/从音乐页返回的场景才需要悬浮球遥控。
         startPlayer(getHistoryKey(), result, useParse, getSite().getTimeout(), startPositionMs, metadata);
         // 只有从音乐页返回(onStart 延迟任务)才显示悬浮球；这里处理新播放：
         // musicJumped 会跳到音乐播放器；其它情况都是视频，强制关闭音乐悬浮球。
+        com.fongmi.android.tv.utils.HandoffLog.log("Detail.startPlayback musicJumped=%s returningFromMusic=%s",
+                musicJumped, returningFromMusic);
         if (!musicJumped) {
             try {
                 com.fongmi.android.tv.player.music.MusicBubbleManager mgr = com.fongmi.android.tv.player.music.MusicBubbleManager.get();
-                mgr.setExternalControl(null);
-                mgr.closeBubble();
+                if (returningFromMusic) {
+                    // 从音乐页返回：悬浮球是详情页刚显示出来遥控播放的，绝不能关掉或清 control。
+                    // delayed300 已调过 attachBubbleControl，这里完全放手。
+                    com.fongmi.android.tv.utils.HandoffLog.log("Detail.startPlayback SKIP closeBubble (returningFromMusic)");
+                } else {
+                    com.fongmi.android.tv.utils.HandoffLog.log("Detail.startPlayback CALL closeBubble (returningFromMusic=%s)", returningFromMusic);
+                    mgr.setExternalControl(null);
+                    mgr.closeBubble();
+                }
             } catch (Throwable ignored) { }
         }
     }
@@ -1794,6 +1882,26 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     public boolean preloadPlayback(Result result, long startPositionMs, MediaMetadata metadata) {
         PlayerManager player = player();
         return player != null && player.preload(PlaySpec.from(result, getHistoryKey(), metadata), startPositionMs);
+    }
+
+    /**
+     * 短剧多集预加载：把已解析好的多集地址一次性提交到引擎队列。
+     *
+     * <p>与单集 {@link #preloadPlayback} 并行使用：单集保证“下一集立刻可用”，
+     * 批量补齐后续 10 集，切集时直接从磁盘缓存命中。</p>
+     */
+    public boolean preloadPlaybackBatch(java.util.List<Result> results, java.util.List<Episode> episodes) {
+        PlayerManager player = player();
+        if (player == null || results == null || results.isEmpty()) return false;
+        java.util.List<PlaySpec> specs = new java.util.ArrayList<>();
+        for (int i = 0; i < results.size(); i++) {
+            Result result = results.get(i);
+            Episode episode = episodes != null && i < episodes.size() ? episodes.get(i) : null;
+            if (result == null || (episode != null && episode.isSelected())) continue;
+            MediaMetadata metadata = VodPlaybackMedia.metadata(mHistory, episode);
+            specs.add(PlaySpec.from(result, getHistoryKey(), metadata));
+        }
+        return !specs.isEmpty() && player.preloadBatch(specs);
     }
 
     @Override
@@ -2017,11 +2125,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             setRequestedOrientation(PlaybackOrientation.getEnterFullscreenOrientation(true));
         }
         setupShortDramaOverlay();
-        // 音乐直达：同短剧进页即全屏，不停留详情页（服务已连接时立即全屏；
-        // 未连接时由 onServiceConnected 再补一次）
-        if (mMusicDirect) {
-            if (service() != null && !isFullscreen()) enterFullscreen();
-        }
+        // 音乐入口：不再进页即全屏。保留 music_direct 仅用于强制音乐检测 + 屏蔽短剧误判，
+        // 页面以普通竖屏详情页形态加载，检测出音乐后由 onMusicDetectedListener 跳播放页。
+        // （原 here-enterFullscreen 会导致横屏中转 + 视频层加载音频源显示 0KB/s 加载圈）
         // 初始就把视频区高度按短剧/普通定死（40%/30%），不依赖视频加载后动态跳变
         applyInitialVideoHeight();
         if (getIntent().getBooleanExtra("hk_direct_play", false)) {
@@ -2496,6 +2602,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         getIntent().putExtra("short_drama_keep_alive", false);
         if (isLock()) { setLock(false); if (mKeyDown != null) mKeyDown.setLock(false); }
         if (mShortUi != null) { mShortUi.setVisibility(View.GONE); }
+        releaseShortDramaPreload();
+        releaseSdPreviewCover();
         App.removeCallbacks(mShortUiHide);
         exitFullscreen();
         checkLockImg();
@@ -2857,17 +2965,59 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
 
     private void setArtwork() {
-        ImgUtil.load(this, mHistory.getVodPic(), new CustomTarget<>() {
+        // 实时获取：每次都重新加载；先释放上一个加载目标，避免旧回调晚到覆盖新封面。
+        releaseArtworkTarget();
+        final CustomTarget<Drawable> target = new CustomTarget<>() {
             @Override
             public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
-                mBinding.player.setDefaultArtwork(resource);
+                try { mBinding.player.setDefaultArtwork(resource); } catch (Throwable ignored) { }
+            }
+
+            @Override
+            public void onLoadCleared(@Nullable Drawable placeholder) {
+                try { mBinding.player.setDefaultArtwork(placeholder); } catch (Throwable ignored) { }
             }
 
             @Override
             public void onLoadFailed(@Nullable Drawable errorDrawable) {
-                mBinding.player.setDefaultArtwork(errorDrawable);
+                try { mBinding.player.setDefaultArtwork(errorDrawable); } catch (Throwable ignored) { }
             }
-        });
+        };
+        mArtworkTarget = target;
+        try {
+            ImgUtil.load(this, mHistory.getVodPic(), target);
+        } catch (Throwable ignored) {
+            mArtworkTarget = null;
+        }
+    }
+
+    /**
+     * 释放短剧预加载数据：清空播放器预加载队列、把预下时长回落默认。
+     *
+     * <p>短剧整集预下会占用 PreloadManager 队列 + 磁盘 SimpleCache；
+     * 退出短剧/页面销毁时若不清理，队列里残留的多集 URL 和解析结果会一直占内存。</p>
+     */
+    private void releaseShortDramaPreload() {
+        try {
+            PlayerManager pm = player();
+            if (pm == null) return;
+            pm.setNextEpisodePreloadDuration(10_000L);
+            pm.clearPreload();
+        } catch (Throwable ignored) { }
+    }
+
+    /** 释放短剧相邻集预览封面：清空 ImageView 并复位 URL 标记，避免旧图残留。 */
+    private void releaseSdPreviewCover() {
+        mSdPreviewPicUrl = null;
+        try { if (mSdPrev != null) Glide.with(this).clear(mSdPrev); } catch (Throwable ignored) { }
+        try { if (mSdNext != null) Glide.with(this).clear(mSdNext); } catch (Throwable ignored) { }
+    }
+
+    /** 释放封面加载目标：Glide.clear 会回调 onLoadCleared 并释放持有的 Drawable。 */
+    private void releaseArtworkTarget() {
+        if (mArtworkTarget == null) return;
+        try { Glide.with(this).clear(mArtworkTarget); } catch (Throwable ignored) { }
+        mArtworkTarget = null;
     }
 
     private void saveHistory(boolean exit) {
@@ -3496,8 +3646,17 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 try { com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(false); } catch (Throwable ignored) { }
             }, 2000);
         }
+        boolean sessionActive = com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sMusicSessionActive;
+        // 只有真正「从音乐播放器返回原详情页」才算 returningFromMusic。
+        // 不能把「有悬浮球(sMusicSessionActive)」也算进来：那样在悬浮球播放期间新打开的音乐
+        // 详情页会被误判为返回态，禁用音乐检测 listener，导致音乐内容不跳音乐播放页、
+        // 反而落进短剧播放器、封面显示成视频截帧。
         returningFromMusic = justReturned && !justReturnedFromDrama;
-        if (!justReturned) {
+        com.fongmi.android.tv.utils.HandoffLog.log("Detail.onStart justReturned=%s justReturnedFromDrama=%s returningFromMusic=%s sessionActive=%s",
+                justReturned, justReturnedFromDrama, returningFromMusic, sessionActive);
+        // 全局音乐会话期间绝不释放悬浮球/共享播放器——否则新详情页实例会把正在播的播放器释放，
+        // 造成返回后卡断 + 重跳播放页循环。只有非音乐会话的普通详情页才清理。
+        if (!justReturned && !sessionActive) {
             try {
                 com.fongmi.android.tv.player.music.MusicBubbleManager mgr = com.fongmi.android.tv.player.music.MusicBubbleManager.get();
                 mgr.releaseHeldPlayerOnly();
@@ -3508,8 +3667,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         }
         musicJumped = false;
         try { com.fongmi.android.tv.player.music.MusicBubbleManager.setDetailActive(true); } catch (Throwable ignored) {}
-        // 注册音乐直链检测：仅首次进入详情页时启用（点音乐选集自动跳播放器）。
-        // 从音乐播放器返回时禁用，让详情页播放层正常播放音乐（否则会被重复拦截，卡在 0 KB/s）。
+        // 注册音乐直链检测：只有「从音乐播放器返回原详情页」才禁用（音乐已在共享播放器上播，
+        // 重复检测会导致重跳循环）；有悬浮球但新打开的详情页必须正常注册，否则音乐内容检测不到、
+        // 不跳音乐播放页，会落进短剧播放器/视频层。
         try {
             if (justReturned) {
                 com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sJustReturnedToDetail = false;
@@ -3521,18 +3681,17 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 // 悬浮球不再遥控详情页：音乐由详情页 playback 层接管
                 com.fongmi.android.tv.player.music.MusicBubbleManager.setExternalControl(null);
             } else {
-                musicListener = (url, headers) -> {
-                    musicJumped = true;
-                    runOnUiThread(() -> openMusicWithUrl(url));
-                };
-                com.fongmi.android.tv.player.PlayerManager.setOnMusicDetectedListener(musicListener);
+                registerMusicDetectedListener();
             }
         } catch (Throwable ignored) {}
         // 延迟让悬浮球显示当前详情页歌曲（等播放服务就绪）
         mBinding.getRoot().postDelayed(() -> {
             if (isFinishing()) return;
             // 只有从音乐播放器返回时才显示悬浮球；普通视频播放不显示，按视频播放器走。
+            com.fongmi.android.tv.utils.HandoffLog.log("Detail.delayed300 returningFromMusic=%s finishing=%s",
+                    returningFromMusic, isFinishing());
             if (returningFromMusic) {
+                com.fongmi.android.tv.utils.HandoffLog.log("Detail.delayed300 CALL showBubbleForCurrent");
                 attachBubbleControl();
                 showBubbleForCurrent();
                 loadDetailLyrics();
@@ -3543,6 +3702,37 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             bubbleSibling = step -> runOnUiThread(() -> { if (step > 0) checkNext(); else checkPrev(); });
             com.fongmi.android.tv.player.music.MusicBubbleManager.registerSiblingCallback(bubbleSibling);
         } catch (Throwable ignored) { }
+    }
+
+    /** 注册音乐直链检测 listener（点音乐选集自动跳播放器）。 */
+    private void registerMusicDetectedListener() {
+        musicListener = (url, headers) -> {
+            musicJumped = true;
+            runOnUiThread(() -> openMusicWithUrl(url));
+        };
+        com.fongmi.android.tv.player.PlayerManager.setOnMusicDetectedListener(musicListener);
+    }
+
+    /**
+     * 悬浮球彻底退出（stopAll）时由 MusicPlayerActivity 主动回调：
+     * 详情页可能一直在前台、不会重新 onStart，必须在这里恢复音乐检测 listener 和相关状态，
+     * 否则点音乐选集不跳播放页、点短剧因音乐会话标志残留被 SKIP。
+     */
+    public static void onMusicSessionEnded() {
+        VideoActivity a = sPlayerOwner;
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            try {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                a.returningFromMusic = false;
+                a.musicJumped = false;
+                // 音乐已停：隐藏详情页内嵌歌词，去掉悬浮球遥控。
+                a.hideDetailLyrics();
+                com.fongmi.android.tv.player.music.MusicBubbleManager.setExternalControl(null);
+                // 恢复音乐检测 listener，使本次点音乐选集能直达播放页。
+                a.registerMusicDetectedListener();
+            } catch (Throwable ignored) { }
+        });
     }
 
     @Override
@@ -3556,7 +3746,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         }
         saveHistory(false);
         if (PlayerSetting.isBackgroundOff()) mClock.stop();
-        if (!isAudioOnly()) setStop(true);
+        // 跳播放页后清掉音乐检测 listener，避免播放页/悬浮球的起播再次触发 openMusicWithUrl 循环。
+        if (musicJumped) {
+            try { com.fongmi.android.tv.player.PlayerManager.setOnMusicDetectedListener(null); } catch (Throwable ignored) {}
+        }
+        // 音乐会话期间（含跳播放页），详情页离场不 setStop，保住共享播放器让播放页/悬浮球继续播。
+        if (!isAudioOnly() && !com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sMusicSessionActive) setStop(true);
     }
 
     /** 统一的返回入口：短剧返回按钮和遥控器返回键都走这里，子类（如 DramaPlayerActivity）可重写。 */
@@ -3594,7 +3789,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         try { com.fongmi.android.tv.player.music.MusicBubbleManager.unregisterSiblingCallback(bubbleSibling); } catch (Throwable ignored) {}
         try { com.fongmi.android.tv.player.PlayerManager.setOnMusicDetectedListener(null); } catch (Throwable ignored) {}
         try { com.fongmi.android.tv.player.music.MusicBubbleManager.setExternalControl(null); } catch (Throwable ignored) {}
-        try { com.fongmi.android.tv.player.music.MusicBubbleManager.get().hide(); } catch (Throwable ignored) {}
+        // 注意：不在此隐藏悬浮球。详情页销毁时若音乐仍在播，悬浮球应继续常驻（可在其它页面继续控制）；
+        // 原 hide() 走 hideBubble(force=false)，在 sticky=true 时常驻保护会直接忽略，属无效调用，已移除。
         if (mShortDramaMode && player() != null) player().setNextEpisodePreloadDuration(10_000L);
         mClock.release();
         saveHistory(true);
@@ -3605,6 +3801,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         App.removeCallbacks(mShortUiHide);
         detailLyricsHandler.removeCallbacks(detailLyricsTask);
         if (detailLyrics != null) { try { detailLyrics.release(); } catch (Throwable ignored) {} detailLyrics = null; }
+        releaseShortDramaPreload();
+        releaseSdPreviewCover();
+        releaseArtworkTarget();
         super.onDestroy();
     }
 }

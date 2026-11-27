@@ -43,8 +43,10 @@ final class ExoPlayerSession {
     private final ExoPlayer player;
     private final ExoSubtitleController subtitles;
 
-    @Nullable
-    private PreloadRequest preloadRequest;
+    /** 预加载队列（按顺序预下多集）：队首是最近一次请求的那一集。 */
+    private final java.util.List<PreloadRequest> preloadRequests = new java.util.ArrayList<>();
+    /** 预加载集数上限：按设备内存自适应（低内存设备收紧，默认 10）。 */
+    private final int maxPreloadItems = DeviceMemoryUtil.adaptivePreloadItemLimit();
 
     ExoPlayerSession(int decode, Player.Listener listener, AudioProcessor audioProcessor) {
         this.trackSelectorFactory = new DecodeTrackSelectorFactory(decode);
@@ -73,41 +75,79 @@ final class ExoPlayerSession {
 
     void preload(MediaItem mediaItem, long startPositionMs) {
         PreloadRequest request = new PreloadRequest(mediaItem, Math.max(0, startPositionMs));
-        if (request.equals(preloadRequest)) return;
+        // 已在队列中：只是把它的优先级提到最前，不重复下载
+        if (preloadRequests.remove(request)) {
+            preloadRequests.add(0, request);
+            return;
+        }
         clearPreload();
-        preloadRequest = request;
+        preloadRequests.add(request);
         preloadManager.add(request.mediaItem(), 0);
         preloadManager.invalidate();
     }
 
+    /**
+     * 批量预加载：一次提交多集（如短剧单集 < 3 分钟时预下 10 集）。
+     *
+     * <p>媒体源按顺序入队，播放器按队首优先级依次缓冲；最多保留 MAX_PRELOAD_ITEMS 集，
+     * 超出部分丢弃，避免短剧连刷时无限占内存。</p>
+     */
+    void preloadBatch(java.util.List<MediaItem> mediaItems) {
+        if (mediaItems == null || mediaItems.isEmpty()) return;
+        clearPreload();
+        java.util.List<MediaItem> toAdd = new java.util.ArrayList<>();
+        for (MediaItem item : mediaItems) {
+            if (preloadRequests.size() + toAdd.size() >= maxPreloadItems) break;
+            PreloadRequest request = new PreloadRequest(item, 0);
+            if (preloadRequests.contains(request)) continue;
+            preloadRequests.add(request);
+            toAdd.add(request.mediaItem());
+        }
+        if (toAdd.isEmpty()) return;
+        // 批量一次提交：内部仅一次 invalidate，减少逐集通知开销；
+        // rankingData 固定 0（无优先级差异，靠入队顺序即队首优先）。
+        java.util.List<Integer> ranking = new java.util.ArrayList<>(java.util.Collections.nCopies(toAdd.size(), 0));
+        preloadManager.addMediaItems(toAdd, ranking);
+    }
+
+    /** 当前预加载集数。 */
+    int getPreloadCount() {
+        return preloadRequests.size();
+    }
+
     @Nullable
     MediaSource usePreloadedMediaSource(MediaItem mediaItem) {
-        PreloadRequest request = preloadRequest;
-        if (request != null && mediaItem.equals(request.mediaItem())) return preloadManager.getMediaSource(request.mediaItem());
+        for (PreloadRequest request : preloadRequests) {
+            if (mediaItem.equals(request.mediaItem())) {
+                // 命中：该集从队列移除，其余集继续保留待用
+                preloadRequests.remove(request);
+                return preloadManager.getMediaSource(request.mediaItem());
+            }
+        }
         clearPreload();
         return null;
     }
 
     void clearPreload() {
-        PreloadRequest request = preloadRequest;
-        if (request == null) return;
-        preloadRequest = null;
-        preloadManager.remove(request.mediaItem());
+        if (preloadRequests.isEmpty()) return;
+        for (PreloadRequest request : preloadRequests) preloadManager.remove(request.mediaItem());
+        preloadRequests.clear();
     }
 
     void release() {
         subtitles.release();
-        preloadRequest = null;
+        preloadRequests.clear();
         preloadManager.release();
         player.release();
     }
 
     private boolean isPreloaded(MediaItem mediaItem) {
-        return preloadRequest != null && mediaItem.equals(preloadRequest.mediaItem());
+        for (PreloadRequest request : preloadRequests) if (mediaItem.equals(request.mediaItem())) return true;
+        return false;
     }
 
     private long getPreloadStartPositionMs() {
-        return preloadRequest == null ? 0 : preloadRequest.startPositionMs();
+        return preloadRequests.isEmpty() ? 0 : preloadRequests.get(0).startPositionMs();
     }
 
     private final class PreloadListener implements PreloadManagerListener {

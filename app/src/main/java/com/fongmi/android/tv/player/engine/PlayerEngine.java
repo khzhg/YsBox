@@ -40,6 +40,16 @@ public interface PlayerEngine {
     default void preload(PlaySpec spec, long startPositionMs) {
     }
 
+    /**
+     * 批量预加载多集（短剧短集一次预下 10 集）。
+     *
+     * <p>默认实现逐条调用单集 preload，不支持队列的引擎会退化为只保留最后一集，语义安全。</p>
+     */
+    default void preloadBatch(java.util.List<PlaySpec> specs) {
+        if (specs == null) return;
+        for (PlaySpec spec : specs) preload(spec, 0);
+    }
+
     default void clearPreload() {
     }
 

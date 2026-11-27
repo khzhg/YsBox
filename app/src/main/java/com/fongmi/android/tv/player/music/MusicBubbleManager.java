@@ -154,6 +154,7 @@ public class MusicBubbleManager {
     /** 显示悬浮球但不托管播放器：用于详情页场景，播放由 externalControl(PlayerManager) 负责 */
     public void showDetached(String url, String title, String artist, String lrc,
                              String cover, String queueJson, String siteKey, String flag, String currentId) {
+        com.fongmi.android.tv.utils.HandoffLog.log("Bubble.showDetached url=%s canDraw=%s", url, canDrawOverlays());
         this.heldUrl = url;
         this.heldTitle = title;
         this.heldArtist = artist;
@@ -271,10 +272,17 @@ public class MusicBubbleManager {
         heldPosition = 0;
         // 清除音乐占用，让播放服务回到普通视频状态
         try { com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(false); } catch (Throwable ignored) { }
-        // 通知音乐播放器页面一并退出（若还在后台栈里）
-        try { com.fongmi.android.tv.ui.activity.MusicPlayerActivity.requestFinish(); } catch (Throwable ignored) { }
+        // 通知音乐页：置停止标记并立即 finish（不等 onStart，避免后台时标记悬挂）。
+        try { com.fongmi.android.tv.ui.activity.MusicPlayerActivity.onMusicStoppedFromBubble(); } catch (Throwable ignored) { }
         hideBubble();
+        // stop() 在部分机型上是异步生效的，立即撤销保活可能看到 isPlaying() 仍为 true。
+        // 延后一拍再撤，避免通知栏闪一下。
         syncKeepAlive(false);
+        try {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try { syncKeepAlive(false); } catch (Throwable ignored) { }
+            }, 300);
+        } catch (Throwable ignored) { }
     }
 
     /** Release the held player only, keep the bubble UI as-is (used when detail page takes over audio). */
@@ -339,11 +347,14 @@ public class MusicBubbleManager {
     }
 
     private void showBubble() {
+        com.fongmi.android.tv.utils.HandoffLog.log("Bubble.showBubble enter showing=%s canDraw=%s caller=%s",
+                showing, canDrawOverlays(), who());
         if (showing || !canDrawOverlays()) return;
         if (bubbleView == null) bubbleView = createBubbleView();
         try {
             windowManager.addView(bubbleView, params);
             showing = true;
+            com.fongmi.android.tv.utils.HandoffLog.log("Bubble.showBubble addView OK showing=true");
             sticky = true;   // 常驻：显示一次后保持存在
 
             collapse();
@@ -359,6 +370,8 @@ public class MusicBubbleManager {
 
     /** Force = true 时才真正隐藏（手动关闭 / 退出软件）。否则常驻模式下一律忽略。 */
     private void hideBubble(boolean force) {
+        com.fongmi.android.tv.utils.HandoffLog.log("Bubble.hideBubble enter force=%s sticky=%s showing=%s caller=%s",
+                force, sticky, showing, who());
         if (!force && sticky) return;   // 常驻：非强制隐藏一律忽略
         handler.removeCallbacks(collapseTask);
         handler.removeCallbacks(progressTask);
@@ -368,7 +381,22 @@ public class MusicBubbleManager {
     }
 
     /** 手动关闭悬浮球 / 退出软件：解除常驻并隐藏。 */
+    /** 返回直接调用者（类:行），供交接日志定位。 */
+    private static String who() {
+        try {
+            StackTraceElement[] st = new Throwable().getStackTrace();
+            for (StackTraceElement e : st) {
+                String c = e.getClassName();
+                if (c.endsWith("MusicBubbleManager")) continue;
+                return c.substring(c.lastIndexOf(46) + 1) + "." + e.getMethodName() + ":" + e.getLineNumber();
+            }
+        } catch (Throwable ignored) {
+        }
+        return "?";
+    }
+
     public void closeBubble() {
+        com.fongmi.android.tv.utils.HandoffLog.log("Bubble.closeBubble CALLED caller=%s", who());
         sticky = false;
         hideBubble(true);
     }

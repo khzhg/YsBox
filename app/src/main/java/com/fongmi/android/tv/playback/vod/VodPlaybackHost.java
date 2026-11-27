@@ -86,6 +86,15 @@ public interface VodPlaybackHost {
 
     boolean preloadPlayback(Result result, long startPositionMs, MediaMetadata metadata);
 
+    /**
+     * 多集批量预加载（短剧短集一次预下多集）。
+     *
+     * <p>默认返回 false（宿主不支持批量时分集预加载退化，不影响单集链路）。</p>
+     */
+    default boolean preloadPlaybackBatch(List<Result> results, List<Episode> episodes) {
+        return false;
+    }
+
     void clearPreload();
 
     void loadDanmaku(Result result, History history, Episode episode);

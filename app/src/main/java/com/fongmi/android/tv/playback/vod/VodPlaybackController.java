@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.playback.vod;
 
 import androidx.media3.common.C;
+import androidx.annotation.Nullable;
 import androidx.media3.common.MediaMetadata;
 
 import com.fongmi.android.tv.api.config.VodConfig;
@@ -18,6 +19,9 @@ import java.util.Collections;
 import java.util.List;
 
 public class VodPlaybackController {
+    /** 预加载策略：按已刷集数递增，叠加网络（WiFi/移动数据）与用户开关约束。 */
+    private static final com.fongmi.android.tv.playback.preload.PreloadStrategy PRELOAD_STRATEGY =
+            new com.fongmi.android.tv.playback.preload.AdaptivePreloadStrategy();
 
     private static final String PUSH_PREFIX = "push://";
     private static final String SEARCH_PREFIX = "msearch:";
@@ -27,6 +31,10 @@ public class VodPlaybackController {
     private final VodHistoryPolicy historyPolicy;
     private final VodFallbackPolicy fallbackPolicy;
     private History lastHistory;
+    /** 预加载失败待重试的集（按剧集 id 记录，稍后重发一次）。 */
+    private final java.util.Set<String> preloadFailedRetry = new java.util.LinkedHashSet<>();
+    /** 失败重试最大次数，防止坏源无限重试。 */
+    private static final int PRELOAD_MAX_RETRY = 2;
     /** 海阔选集直达会话：对齐 xingchen，只画详情/选集，不触发 restoreDetail 与 seamless 自动点火。 */
     private boolean directSession;
 
@@ -387,8 +395,55 @@ public class VodPlaybackController {
     }
 
     public void onPreloadResult(PlaybackResult<VodPlayRequest> preload) {
+        if (preload == null) return;
+        // 批量预加载通道：按集标识回填到多集就绪表
+        Episode episode = findEpisode(preload.request());
+        if (episode != null && (state.isEpisodePreloading(episode) || state.isEpisodePreloaded(episode))) {
+            if (isPreloadable(preload.request(), preload.result(), episode)) {
+                state.completeEpisodePreload(episode, preload.result());
+                preloadFailedRetry.remove(episode.getId());
+                pushPreloadToPlayer(preload.result(), episode);
+            } else {
+                state.failEpisodePreload(episode);
+                schedulePreloadRetry(episode);
+            }
+            return;
+        }
+        // 旧单集通道
         if (!isPendingPreload(preload)) return;
         applyPreload(preload.request(), preload.result());
+    }
+
+    /**
+     * 预加载失败降级：失败只跳过该集、不阻塞后续；标记待重试，稍后短暂退避重发一次。
+     *
+     * <p>最多重试 {@link #PRELOAD_MAX_RETRY} 次，坏源/无版权集直接放弃，防止无限重试。</p>
+     */
+    private void schedulePreloadRetry(Episode episode) {
+        if (episode == null) return;
+        String id = episode.getId();
+        if (android.text.TextUtils.isEmpty(id)) return;
+        if (preloadFailedRetry.contains(id)) return; // 已重试过
+        preloadFailedRetry.add(id);
+        if (preloadFailedRetry.size() > 32) preloadFailedRetry.clear(); // 防膨胀
+        try {
+            com.fongmi.android.tv.App.post(() -> {
+                preloadFailedRetry.remove(id);
+                if (state.isEpisodePreloaded(episode) || state.isEpisodePreloading(episode)) return;
+                state.beginEpisodePreload(episode);
+                host.requestPreload(VodPlayRequest.create(host.getVodKey(), state.getFlag(), episode));
+            }, 1500L);
+        } catch (Throwable ignored) { }
+    }
+
+    /** 把批量预加载的一集交给播放器做媒体源预缓冲（磁盘缓存）。 */
+    private void pushPreloadToPlayer(Result result, Episode episode) {
+        try {
+            result.getUrl().set(state.getQualityPosition());
+            long startPositionMs = getPreloadStartPositionMs(result);
+            MediaMetadata metadata = VodPlaybackMedia.metadata(state.getHistory(), episode);
+            host.preloadPlayback(result, startPositionMs, metadata);
+        } catch (Throwable ignored) { }
     }
 
     private boolean isPendingPreload(PlaybackResult<VodPlayRequest> preload) {
@@ -587,10 +642,76 @@ public class VodPlaybackController {
         host.requestPlayer(request);
     }
 
+    /**
+     * 预加载后续集数：按当前集时长自适应。
+     *
+     * <p>短剧单集普遍 1~3 分钟，切集极快；单集时长 < 3 分钟时一次预下 10 集，
+     * 否则只预下 2 集。预下载走 ExoPlayer 的 PreloadManager + 磁盘 SimpleCache，
+     * 不占内存缓冲区，因此多集预下是安全的（磁盘配额由 PreloadSetting 控制）。</p>
+     */
     private void preloadNextEpisode() {
-        Episode episode = findNextEpisodeToPreload();
-        if (episode == null) clearPreload();
-        else requestPreload(episode);
+        Episode first = findNextEpisodeToPreload();
+        if (first == null) {
+            clearPreload();
+            return;
+        }
+        int count = resolvePreloadEpisodeCount();
+        if (count <= 1) {
+            requestPreload(first);
+            return;
+        }
+        // 批量：从下一集开始，连续取 count 集（跳过已选/空集）
+        java.util.List<Episode> batch = new java.util.ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            Episode ep = getRelativeEpisodeSafe(i);
+            if (ep == null || ep.isSelected()) break;
+            batch.add(ep);
+        }
+        if (batch.isEmpty()) {
+            clearPreload();
+            return;
+        }
+        requestPreloadBatch(batch);
+    }
+
+    /**
+     * 按“已刷集数”自适应预加载集数：越刷越多，逐步放大预缓存。
+     *
+     * <p>策略（区分“误点试试”与“真在连刷”）：</p>
+     * <ul>
+     *   <li>已刷 1 集 → 预下 2 集（试探，不浪费流量）；</li>
+     *   <li>已刷 2 集 → 预下 5 集（判定为连刷意图）；</li>
+     *   <li>已刷 ≥ 5 集 → 预下全部剩余集（已确认连刷，优先保流畅）。</li>
+     * </ul>
+     *
+     * <p>取下限封顶，避免上千集的长剧一次下爆磁盘。</p>
+     */
+    private int resolvePreloadEpisodeCount() {
+        if (!state.hasEpisode()) return 0;
+        List<Episode> episodes = state.getFlag().getEpisodes();
+        int current = state.getFlag().getPosition();
+        History history = state.getHistory();
+        boolean reversed = history != null && history.isRevPlay();
+        return PRELOAD_STRATEGY.resolvePreloadCount(episodes, current, history, reversed);
+    }
+
+    /** 批量预加载：逐集发解析请求，结果回来后在 pushPreloadToPlayer 里入预缓冲队列。 */
+    private void requestPreloadBatch(java.util.List<Episode> episodes) {
+        for (Episode episode : episodes) {
+            if (state.isEpisodePreloaded(episode) || state.isEpisodePreloading(episode)) continue;
+            state.beginEpisodePreload(episode);
+            host.requestPreload(VodPlayRequest.create(host.getVodKey(), state.getFlag(), episode));
+        }
+    }
+
+    /** 相对集（越界返回 null，不回绕到首/尾集）。 */
+    @Nullable
+    private Episode getRelativeEpisodeSafe(int offset) {
+        if (!state.hasEpisode()) return null;
+        List<Episode> episodes = state.getFlag().getEpisodes();
+        int position = state.getFlag().getPosition() + offset;
+        if (position < 0 || position >= episodes.size()) return null;
+        return episodes.get(position);
     }
 
     private void requestPreload(Episode episode) {

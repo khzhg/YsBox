@@ -97,6 +97,15 @@ public class Episode implements Parcelable, Diffable<Episode> {
         return TextUtils.isEmpty(url) ? "" : url;
     }
 
+    /**
+     * 剧集唯一标识：多集预加载队列用 url 作 key（url 为空时退回 name）。
+     * 与 {@link #equals(Object)} 的语义保持一致。
+     */
+    public String getId() {
+        String id = getUrl();
+        return TextUtils.isEmpty(id) ? getName() : id;
+    }
+
     public int getIndex() {
         return index;
     }

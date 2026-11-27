@@ -226,7 +226,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
             public void onAnimationEnd(Animator animation) {
                 pageSettling = false;
                 if (commit) listener.onPageCommit(up);
-                listener.onPageDragEnd(commit);
+                listener.onPageDragEnd(commit, up);
             }
         });
         animator.start();
@@ -338,6 +338,14 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
 
         /** 翻页手势收尾：未切集时宿主撤除预览层。 */
         default void onPageDragEnd(boolean committed) {
+        }
+
+        /**
+         * 翻页手势收尾（带方向）：up=true 表示上划、false 下划。
+         * 宿主可据此在“上划但未切成集”时做额外响应（如呼出右侧功能栏）。
+         */
+        default void onPageDragEnd(boolean committed, boolean up) {
+            onPageDragEnd(committed);
         }
 
         void onSingleTap();

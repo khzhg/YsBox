@@ -219,6 +219,20 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
     }
 
     @Override
+    public void preloadBatch(java.util.List<PlaySpec> specs) {
+        if (specs == null || specs.isEmpty()) return;
+        java.util.List<MediaItem> items = new java.util.ArrayList<>();
+        for (PlaySpec spec : specs) {
+            MediaItem item = MediaItemFactory.from(spec);
+            Bundle extras = new Bundle();
+            if (item.mediaMetadata.extras != null) extras.putAll(item.mediaMetadata.extras);
+            extras.putBoolean(ExoMediaSourceFactory.PRELOAD_CACHE_KEY, true);
+            items.add(item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build()).build());
+        }
+        session.preloadBatch(items);
+    }
+
+    @Override
     public void clearPreload() {
         session.clearPreload();
     }

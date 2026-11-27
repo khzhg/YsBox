@@ -220,10 +220,7 @@ public class LyricsController {
     public boolean setInlineLyrics(String signature, String title, String artist, String lyrics, long durationMs, long positionMs) {
         if (!hasTimedLyrics(lyrics)) return false;
         String key = Util.md5(TextUtils.join("|", new String[]{safe(signature), safe(title), safe(artist), String.valueOf(lyrics.hashCode())}));
-        if (key.equals(activeSignature) && !lines.isEmpty()) {
-            update(positionMs);
-            return true;
-        }
+        // 实时获取：即使签名与上次相同也强制重解析（短剧切集标题不变、歌词内容可能已更新）。
         int current = ++sequence;
         LyricsResult result = new LyricsResult("Detail", title, artist, "", lyrics, durationMs, true, 100);
         ArrayList<LyricsLine> parsed = new ArrayList<>(result.getLines(durationMs));

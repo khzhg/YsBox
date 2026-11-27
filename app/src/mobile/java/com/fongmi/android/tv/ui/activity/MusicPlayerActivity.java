@@ -23,11 +23,6 @@ import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.utils.LyricUtil;
 import com.fongmi.android.tv.utils.Notify;
 
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
-
 import com.fongmi.android.tv.ui.custom.GlowSpan;
 
 import java.io.File;
@@ -53,7 +48,41 @@ public class MusicPlayerActivity extends BaseActivity {
     }
 
     @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        // singleTop 复用实例：必须 setIntent，否则 url/title 等仍是旧的。
+        setIntent(intent);
+        // 重新打开音乐 = 新一轮播放会话：清掉“已彻底停止”标记。
+        sMusicStopped = false;
+        sJustReturnedToDetail = false;
+        com.fongmi.android.tv.utils.HandoffLog.log("MusicPlayer.onNewIntent sMusicStopped reset");
+    }
+
+    @Override
     public void finish() {
+        com.fongmi.android.tv.utils.HandoffLog.log("MusicPlayer.finish enter sLaunchedFromDetail=%s sFromDetailOrigin=%s sMusicStopped=%s url=%s pos=%s",
+                sLaunchedFromDetail, sFromDetailOrigin, sMusicStopped, url, (player == null ? -1 : player.getCurrentPosition()));
+        // 悬浮球“关闭”已彻底停止音乐：不向详情页交接续播，避免 url=null 重新缓冲/空进度。
+        if (sMusicStopped) {
+            // 注意：这里不重置 sMusicStopped。finish() 之后紧接着就是 onStop()，
+            // 若此处置回 false，onStop 的“SKIP hold”就会失效，把已 clearMediaItems 的空播放器交给悬浮球。
+            // 标记由下一次 initView/onNewIntent（重新打开音乐页）清除。
+            sJustReturnedToDetail = false;
+            sLaunchedFromDetail = false;
+            sHandoffUrl = null;
+            sHandoffTitle = null;
+            sHandoffLrc = null;
+            sHandoffCurrentId = null;
+            sHandoffPos = -1L;
+            sMusicSessionActive = false;  // 音乐彻底停止：结束全局会话
+            com.fongmi.android.tv.utils.HandoffLog.log("MusicPlayer.finish SKIP handoff (sMusicStopped)");
+            super.finish();
+            overridePendingTransition(0, R.anim.music_slide_out);
+            stopBgKenBurns();
+            stopGlow();
+            if (mBinding != null && mBinding.visualizerRing != null) mBinding.visualizerRing.stop();
+            return;
+        }
         // 若本页是由视频详情页跳转而来，返回时告诉详情页：不要拦截音乐播放（让它自己播）
         // 注意：sFromDetailOrigin 是更持久的标记（不随 finish 清掉），两者任一为真都要交接。
         // 用持久标记兜底，避免 sLaunchedFromDetail 提前被清导致返回详情页时不续播/卡死。
@@ -67,7 +96,8 @@ public class MusicPlayerActivity extends BaseActivity {
                 sHandoffUrl = url;
                 sHandoffTitle = title;
                 sHandoffLrc = srcLrc;
-                sHandoffPos = player == null ? -1L : player.getCurrentPosition();
+                sHandoffCurrentId = currentId;
+sHandoffPos = player == null ? -1L : player.getCurrentPosition();
             } catch (Throwable ignored) { sHandoffPos = -1L; }
         }
         // 分类页直达进入的：退出时打开对应详情页（drama_return_detail 只停留详情，不自动全屏）
@@ -98,7 +128,14 @@ public class MusicPlayerActivity extends BaseActivity {
     /** 全局唯一活跃播放器：任何页面/悬浮球接管时先释放它，杜绝两路声音并存 */
     private static volatile ExoPlayer sActivePlayer;
     public static volatile boolean sJustReturnedToDetail = false;
+    /** 当前音乐页实例（弱引用）：悬浮球关闭时用它直接 finish，避免依赖可能永不到达的 onStart。 */
+    private static java.lang.ref.WeakReference<MusicPlayerActivity> sInstance;
+    /** 悬浮球“关闭”按钮已彻底停止音乐（stopAll）：此时不得再向详情页交接续播。 */
+    private static volatile boolean sMusicStopped = false;
     public static volatile boolean sLaunchedFromDetail = false;
+    /** 全局音乐会话：详情页↔播放页交接期间为 true。任何详情页实例据此避免释放正在播的共享播放器、
+     *  避免重新注册音乐检测导致重跳播放页循环。彻底退出音乐（停止/回主页）时清除。 */
+    public static volatile boolean sMusicSessionActive = false;
     private static volatile boolean sReleaseOnStop = false;
     /** 切歌代际标记：异步解析播放源回来时，只处理最新一次切歌，避免旧的慢请求覆盖新歌。 */
     private volatile int sourceGeneration = 0;
@@ -121,12 +158,52 @@ public class MusicPlayerActivity extends BaseActivity {
     public static volatile String sHandoffTitle = null;
     /** 返回详情页时交接的歌词，供详情页播放层显示内嵌歌词。 */
     public static volatile String sHandoffLrc = null;
+    /** 返回详情页时交接的当前集原始 id（选集 e.getUrl()），用于详情页激活到播放页正在播的那一集。 */
+    public static volatile String sHandoffCurrentId = null;
+    /** 进程内传递大体积队列/歌词：避免塞进 Intent 超过 Binder 1MB 限制导致 startActivity 失败。 */
+    private static volatile String sPendingQueueJson = null;
+    private static volatile String sPendingLrc = null;
     public static volatile long sHandoffPos = -1L;
     /** 悬浮球点退出：请求音乐播放器页面一起结束 */
     private static volatile boolean sFinishRequested = false;
     public static void requestFinish() {
         sFinishRequested = true;
     }
+
+    /**
+     * 悬浮球“关闭”按钮触发彻底停止音乐（stopAll）时调用：
+     * 置位停止标记（让 onStop/finish 都不再交接续播），并立即结束音乐页，
+     * 不依赖 onStart 消费 sFinishRequested——音乐页在后台时 onStart 可能永远不会到来，
+     * 导致 Activity 滞留后台、标记悬挂，下次进入复用同一实例时状态脏掉。
+     */
+    public static void onMusicStoppedFromBubble() {
+        sMusicStopped = true;
+        sJustReturnedToDetail = false;
+        sLaunchedFromDetail = false;
+        // 彻底结束音乐会话：必须同步清掉，不能只依赖 finish()——
+        // 若音乐页实例已销毁，finish 不会执行，sessionActive 残留会让详情页误判 returningFromMusic，
+        // 导致音乐检测 listener 被禁用（点音乐选集不跳播放页）、startPlayback 被 SKIP（点短剧不进播放器）。
+        sMusicSessionActive = false;
+        sFromDetailOrigin = false;
+        sHandoffUrl = null;
+        sHandoffTitle = null;
+        sHandoffLrc = null;
+        sHandoffCurrentId = null;
+        sHandoffPos = -1L;
+        sFinishRequested = false;   // 走直接 finish，不再需要标记
+        // 主动通知前台详情页恢复音乐检测 listener / 复位状态（详情页可能不会重新 onStart）。
+        try { com.fongmi.android.tv.ui.activity.VideoActivity.onMusicSessionEnded(); } catch (Throwable ignored) { }
+        MusicPlayerActivity a = sInstance == null ? null : sInstance.get();
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        a.runOnUiThread(() -> {
+            try {
+                if (!a.isFinishing() && !a.isDestroyed()) a.finish();
+            } catch (Throwable ignored) { }
+        });
+    }
+
+    /** 兼容旧调用名。 */
+    public static void markMusicStopped() { onMusicStoppedFromBubble(); }
     private static void releaseActivePlayer(ExoPlayer except) {
         ExoPlayer old = sActivePlayer;
         if (old != null && old != except && !com.fongmi.android.tv.service.PlaybackService.isShared(old)) {
@@ -195,10 +272,6 @@ public class MusicPlayerActivity extends BaseActivity {
     /** 起始进度：从视频详情页「音频」按钮切过来时续播，0 表示从头。 */
     private long startPosition;
     private final LyricsRepository lyricsRepo = new LyricsRepository();
-    private final OkHttpClient http = new OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
-            .build();
     private final ActivityResultLauncher<Intent> picker = registerForActivityResult(
             new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -214,7 +287,9 @@ public class MusicPlayerActivity extends BaseActivity {
     private String url;
     private String title;
     private String artist;
-    /** 源 play() 返回的歌词（lrc/lyric）与封面（cover/pic），最高优先级 */
+    /** 当前解析出的真实播放直链（与详情页 player().getUrl() 对齐，用于精确取歌词） */
+    private String resolvedRealUrl;
+    /** 歌词（只从 LyricsCache 精确取，与详情页同源） */
     private String srcLrc;
     private String srcCover;
     private boolean seeking;
@@ -321,13 +396,16 @@ public class MusicPlayerActivity extends BaseActivity {
     /** 带源信息：siteKey+flag+currentId 让选集原始 id 能被 SiteApi.playerContent 解析成直链。 */
     public static void start(android.app.Activity activity, String url, String title, String lrc, long positionMs, String cover, String queueJson, String siteKey, String flag, String currentId) {
         if (TextUtils.isEmpty(url)) return;
+        // 大体积数据（整季选集队列、歌词）绝不塞进 Intent：
+        // Binder 单事务上限约 1MB，5000 首队列 ≈1.3MB 会抛 TransactionTooLargeException，
+        // 被上层 catch 吞掉后表现为“点音频直接退出”。改走进程内静态字段传递。
+        sPendingQueueJson = TextUtils.isEmpty(queueJson) ? null : queueJson;
+        sPendingLrc = TextUtils.isEmpty(lrc) ? null : lrc;
         Intent intent = new Intent(activity, MusicPlayerActivity.class);
         intent.putExtra("url", url);
         if (!TextUtils.isEmpty(title)) intent.putExtra("title", title);
-        if (!TextUtils.isEmpty(lrc)) intent.putExtra("lrc", lrc);
         if (positionMs > 0) intent.putExtra("position", positionMs);
         if (!TextUtils.isEmpty(cover)) intent.putExtra("cover", cover);
-        if (!TextUtils.isEmpty(queueJson)) intent.putExtra("queue_json", queueJson);
         if (!TextUtils.isEmpty(siteKey)) intent.putExtra("site_key", siteKey);
         if (!TextUtils.isEmpty(flag)) intent.putExtra("flag", flag);
         if (!TextUtils.isEmpty(currentId)) intent.putExtra("current_id", currentId);
@@ -386,6 +464,9 @@ public class MusicPlayerActivity extends BaseActivity {
     @Override
     protected void initView(@Nullable Bundle savedInstanceState) {
         isFromBubble = getIntent().getBooleanExtra("from_bubble", false);
+        // 新一次进入播放页：记录实例（供悬浮球关闭时直接 finish），并清除“音乐已彻底停止”标记。
+        sInstance = new java.lang.ref.WeakReference<>(this);
+        sMusicStopped = false;
         url = getIntent().getStringExtra("url");
         sourceKey = Objects.toString(getIntent().getStringExtra("source_key"), "");
         sourceId = Objects.toString(getIntent().getStringExtra("source_id"), "");
@@ -397,7 +478,7 @@ public class MusicPlayerActivity extends BaseActivity {
             setHeaderTitle(title);
             setupLyricList();
             if (mBinding.lyricList != null) mBinding.lyricList.setVisibility(android.view.View.GONE);
-            srcLrc = getIntent().getStringExtra("lrc");
+            srcLrc = null; // 歌词只从 LyricsCache 取，不读 intent
             srcCover = getIntent().getStringExtra("cover");
             siteKey = sourceKey;
             applySourceCoverAndLoad();
@@ -415,7 +496,9 @@ public class MusicPlayerActivity extends BaseActivity {
         setHeaderTitle(title);
         setupLyricList();
         if (mBinding.lyricList != null) mBinding.lyricList.setVisibility(android.view.View.GONE);
-        srcLrc = getIntent().getStringExtra("lrc");
+        // 歌词只从 LyricsCache 精确取（与详情页同源），不读 intent / 静态字段。
+        srcLrc = null;
+        sPendingLrc = null;
         srcCover = getIntent().getStringExtra("cover");
         startPosition = getIntent().getLongExtra("position", 0);
         siteKey = Objects.toString(getIntent().getStringExtra("site_key"), "");
@@ -423,7 +506,8 @@ public class MusicPlayerActivity extends BaseActivity {
         currentId = Objects.toString(getIntent().getStringExtra("current_id"), "");
         // 解析在线选集队列
         try {
-            String qj = getIntent().getStringExtra("queue_json");
+            String qj = sPendingQueueJson != null ? sPendingQueueJson : getIntent().getStringExtra("queue_json");
+            sPendingQueueJson = null;
             if (!TextUtils.isEmpty(qj)) {
                 org.json.JSONArray arr = new org.json.JSONArray(qj);
                 for (int i = 0; i < arr.length(); i++) {
@@ -739,7 +823,14 @@ public class MusicPlayerActivity extends BaseActivity {
         // 命中预解析缓存：直接返回，切歌零网络等待
         synchronized (playableCache) {
             Playable cached = playableCache.get(idOrUrl);
-            if (cached != null) return cached;
+            if (cached != null) {
+                // LyricsCache 有 200 条上限可能被淘汰，命中解析缓存时补写歌词，保证切歌能取到。
+                if (!TextUtils.isEmpty(cached.lrc)) {
+                    com.fongmi.android.tv.utils.LyricsCache.put(idOrUrl, cached.lrc);
+                    if (!TextUtils.isEmpty(cached.url)) com.fongmi.android.tv.utils.LyricsCache.put(cached.url, cached.lrc);
+                }
+                return cached;
+            }
         }
         // 网络解析失败时重试一次，降低偶发失败概率
         for (int attempt = 0; attempt < 2; attempt++) {
@@ -747,7 +838,14 @@ public class MusicPlayerActivity extends BaseActivity {
                 com.fongmi.android.tv.bean.Result r = com.fongmi.android.tv.api.SiteApi.playerContent(siteKey, playFlag, idOrUrl);
                 String real = r == null ? "" : r.getRealUrl();
                 if (!TextUtils.isEmpty(real)) {
-                    Playable p = new Playable(real, r == null ? null : r.getHeader(), r == null ? null : r.getLrc());
+                    String lrc = r == null ? null : r.getLrc();
+                    // 与 PlaybackActivity 解析播放地址时一致：把 spider 返回的 lrc 写进 LyricsCache。
+                    // 详情页正是从这里精确取歌词；播放页切歌自己解析时也必须写入，否则切歌取不到。
+                    if (!TextUtils.isEmpty(lrc)) {
+                        com.fongmi.android.tv.utils.LyricsCache.put(idOrUrl, lrc);
+                        com.fongmi.android.tv.utils.LyricsCache.put(real, lrc);
+                    }
+                    Playable p = new Playable(real, r == null ? null : r.getHeader(), lrc);
                     synchronized (playableCache) { playableCache.put(idOrUrl, p); }   // 缓存解析结果，供本次/下次切歌复用
                     return p;
                 }
@@ -795,13 +893,11 @@ public class MusicPlayerActivity extends BaseActivity {
         if (player == null) return;
         if (p == null || TextUtils.isEmpty(p.url)) p = new Playable(url, null, null);
         currentHeaders = p.headers;
-        // 歌词优先级：队列带入 > playerContent 解析 > intent 传入
-        // 注意：必须每首歌重新判定，不能保留上一首的 srcLrc，否则无歌词的新歌会显示旧歌词
-        // 优先用【当前集解析出来的歌词】(p.lrc)：queueLrc 是整条队列共用的，
-        // 若优先用它，切到第2集也仍显示第1集的歌词（串歌词）。队列歌词只作兜底。
-        if (!TextUtils.isEmpty(p.lrc)) srcLrc = p.lrc;
-        else if (!TextUtils.isEmpty(queueLrc)) srcLrc = queueLrc;
-        else srcLrc = null;
+        // 记录真实直链，供 LyricsCache 精确取歌词（与详情页 player().getUrl() 对齐）。
+        resolvedRealUrl = p.url;
+        // 歌词来源与详情页完全一致：只从 LyricsCache 精确取（由 PlaybackActivity 写缓存）。
+        // 不再用 p.lrc / queueLrc / intent，避免音乐页自己解析或队列共用歌词造成串歌。
+        srcLrc = resolveLyricsFromCache();
         // 封面：队列带入
         if (!TextUtils.isEmpty(queueCover)) applyQueueCover(queueCover);
         player.setMediaItem(buildMediaItem(p.url, p.headers));
@@ -843,20 +939,20 @@ public class MusicPlayerActivity extends BaseActivity {
     }
 
     private void setupPlayer() {
-        // ===== 统一播放：优先复用 PlaybackService 共享的 ExoPlayer =====
-        // 详情页/音乐页/悬浮球共用同一实例，进度/暂停/切歌天然同步，不再有交接停顿。
+        // ===== 方案A：彻底统一——音乐页永远使用 PlaybackService 的共享 ExoPlayer =====
+        // 详情页/音乐页/悬浮球共用同一实例，从架构上根治双声源，返回时天然无缝。
+        // 确保服务已启动（onCreate 同步 setService），再取共享 player；绝不 new 独立实例。
         com.fongmi.android.tv.service.PlaybackService svc = com.fongmi.android.tv.server.Server.get().getService();
+        if (svc == null) {
+            try { startService(new Intent(this, com.fongmi.android.tv.service.PlaybackService.class)); } catch (Throwable ignored) {}
+            svc = com.fongmi.android.tv.server.Server.get().getService();
+        }
         ExoPlayer shared = svc == null ? null : svc.getSharedPlayer();
         if (shared != null) player = shared;
         try { com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(true); } catch (Throwable ignored) {}
-        if (player == null) {
-            com.fongmi.android.tv.player.music.MusicBubbleManager bubble =
-                    com.fongmi.android.tv.player.music.MusicBubbleManager.get();
-            // 仅“从悬浮球点开”才接管悬浮球那一路；正常点歌必须新建/用共享实例，
-            // 否则会把悬浮球里正在播的旧歌当成新歌播放。
-            if (isFromBubble && bubble.hasAnyPlayer()) player = bubble.retrieveAny();
-        }
-        if (player == null) player = new ExoPlayer.Builder(this).build();
+        // 彻底统一：不再 new ExoPlayer，也不再 retrieve 悬浮球的私有实例。
+        // startService 后服务 onCreate 同步 setService，此处通常已能拿到；极端拿不到才兜底 new。
+        if (player == null) player = new ExoPlayer.Builder(this).build(); // 最后兜底，正常不会走到
         releaseActivePlayer(player);   // 全局单路：先停掉任何其他实例（含旧页面残留）
         // player 实例变了：监听需要重新挂
         if (listenerAttached && listenerOnPlayer != player) listenerAttached = false;
@@ -864,6 +960,13 @@ public class MusicPlayerActivity extends BaseActivity {
         player.setRepeatMode(REPEAT_OFF == repeatMode ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
         // 避免对同一个共享播放器重复 addListener（从悬浮球进入会复用同一实例）
         if (!listenerAttached) { player.addListener(playerListener); listenerAttached = true; }
+        // 复用已在播的播放器时，STATE_READY 回调早已发生，新挂的 listener 收不到，
+        // 导致总时长/进度/播放图标保持默认（无最终时间）。这里立即用当前状态同步一次。
+        try {
+            mBinding.duration.setText(time(player.getDuration()));
+            mBinding.position.setText(time(player.getCurrentPosition()));
+            mBinding.play.setImageResource(player.isPlaying() ? R.drawable.ic_music_pause : R.drawable.ic_music_play);
+        } catch (Throwable ignored) { }
         // 媒体按键（蓝牙耳机/系统）：先释放旧的，避免同 id session 重复创建崩溃
         if (mediaKeys != null) { try { mediaKeys.release(); } catch (Throwable ignored) {} mediaKeys = null; }
         try { mediaKeys = new com.fongmi.android.tv.utils.MusicMediaKeys(this, player); } catch (Throwable ignored) {}
@@ -871,9 +974,20 @@ public class MusicPlayerActivity extends BaseActivity {
         // 交给 onStart 里统一的取回/续播逻辑（与详情页进入走同一条路），避免暂停卡顿。
         boolean reuse = false;
         if (isFromBubble && player != null) {
-            // 只有拿到的播放器已经有播放源（共享实例 / 悬浮球托管实例）才复用，
-            // 避免新建空 player 时 reuse 导致无源可播。
+            // 从悬浮球进入：共享实例已有播放源就复用
             try { reuse = player.getMediaItemCount() > 0; } catch (Throwable ignored) { }
+        }
+        // 无缝对接：从详情页跳进来时，共享播放器已经由详情页起播了这首音乐。
+        // 此时可能还在 buffering（未 READY），但只要已有播放源就复用，绝不重新 setMediaItem——
+        // 否则刚起播的歌会被重新加载而卡断。播放器会自己缓冲到 READY 继续播。
+        if (!reuse && sLaunchedFromDetail && player != null) {
+            try {
+                boolean hasItem = player.getMediaItemCount() > 0;
+                int state = player.getPlaybackState();
+                reuse = hasItem && state != androidx.media3.common.Player.STATE_IDLE;
+                com.fongmi.android.tv.utils.HandoffLog.log("MusicPlayer.setupPlayer fromDetail reuse=%s hasItem=%s state=%s",
+                        reuse, hasItem, state);
+            } catch (Throwable ignored) { }
         }
         if (reuse) {
             // 从悬浮球进入：无论播放器是共享实例还是悬浮球托管实例，都绝不重新 setMediaItem，
@@ -967,45 +1081,51 @@ public class MusicPlayerActivity extends BaseActivity {
         updateLyric();
     }
 
-    /** Load lyric: local .lrc -> ID3 USLT -> network fallback. */
+    /**
+     * 歌词来源必须与详情页完全一致：只从 LyricsCache 精确匹配当前播放器的 key / url。
+     * 缓存由解析播放地址时写入（PlaybackActivity 首播、音乐页 resolvePlayable 切歌），
+     * 内容都是 spider playerContent 返回的 lrc。
+     * 没有歌词就明确显示“暂无歌词”，不再按歌名联网搜索，避免拿到不匹配的歌词。
+     */
+    private String resolveLyricsFromCache() {
+        String lrc = null;
+        try {
+            // 与详情页 loadDetailLyrics() 同源：只从 LyricsCache 精确取。
+            // 详情页用 player().getKey()/getUrl()；音乐页的 player 是 ExoPlayer（无 key），
+            // 这里用解析出的真实直链 resolvedRealUrl（= realUrl，PlaybackActivity 按它缓存）
+            // 以及当前选集 id / 传入 url 精确匹配，绝不做模糊匹配。
+            if (!android.text.TextUtils.isEmpty(resolvedRealUrl))
+                lrc = com.fongmi.android.tv.utils.LyricsCache.getExact(resolvedRealUrl);
+            if (android.text.TextUtils.isEmpty(lrc) && !android.text.TextUtils.isEmpty(url))
+                lrc = com.fongmi.android.tv.utils.LyricsCache.getExact(url);
+        } catch (Throwable ignored) { }
+        return android.text.TextUtils.isEmpty(lrc) ? null : lrc;
+    }
+
+    /** Load lyric：与详情页同源，只认 PlaybackActivity 写入 LyricsCache 的歌词。 */
     private void loadLyric() {
-        // Source-provided lyric (e.g. netease source). Show it immediately, but if it has no
-        // word-level timing, also try the lyric engine to upgrade to a karaoke(per-word) version.
-        if (!TextUtils.isEmpty(srcLrc)) {
-            setLyricText(srcLrc);
+        String lrc = resolveLyricsFromCache();
+        srcLrc = lrc;
+        if (!TextUtils.isEmpty(lrc)) {
+            setLyricText(lrc);
             if (!lyricOn) toggleLyric();
-            boolean hasWord = false;
-            try {
-                java.util.List<com.fongmi.android.tv.player.lyrics.LyricsLine> wl =
-                        com.fongmi.android.tv.player.lyrics.LyricsParser.parseTimed(srcLrc);
-                if (wl != null) for (com.fongmi.android.tv.player.lyrics.LyricsLine ln : wl) if (ln.hasWords()) { hasWord = true; break; }
-            } catch (Throwable ignored) { }
-            if (!hasWord) loadLyricViaEngineUpgrade(srcLrc);
-            return;
+        } else {
+            // 没有歌词就明确清空，不联网、不沿用上一首/队列/intent 的歌词。
+            lyrics = null;
+            wordLines = null;
+            currentLyric = -1;
+            currentWordLine = -1;
+            lastHighlightLine = -1;
+            lastSungCount = -1;
+            if (mBinding != null) {
+                if (mBinding.lyricText != null) mBinding.lyricText.setText(R.string.music_lyric_none);
+                if (mBinding.lyricCurrent != null) mBinding.lyricCurrent.setText("");
+                if (mBinding.lyricPrev != null) mBinding.lyricPrev.setText("");
+                if (mBinding.lyricNext != null) mBinding.lyricNext.setText("");
+                if (mBinding.lyricList != null) mBinding.lyricList.setVisibility(android.view.View.GONE);
+                if (lyricAdapter != null) lyricAdapter.notifyDataSetChanged();
+            }
         }
-        // 已移除「缓存歌词直接命中」：lyricSig=title|artist，短剧/同名集数 artist 为空时
-        // 会把上一集的歌词当成这一集的显示（串歌词）。现在每次都走引擎按当前歌名重新匹配。
-        String local = findLocalLrc();
-        if (local != null) {
-            final int gen = sourceGeneration;
-            final String songUrl = url;
-            final String localPath = local;
-            com.fongmi.android.tv.utils.Task.execute(() -> {
-                try {
-                    String text = new String(java.nio.file.Files.readAllBytes(
-                            java.nio.file.Paths.get(localPath)), java.nio.charset.StandardCharsets.UTF_8);
-                    runOnUiThread(() -> {
-                        if (gen != sourceGeneration || !java.util.Objects.equals(songUrl, url)) return;
-                        setLyricText(text);
-                    });
-                } catch (Throwable ignored) {
-                    runOnUiThread(() -> { if (gen == sourceGeneration && java.util.Objects.equals(songUrl, url)) loadLyricViaEngine(); });
-                }
-            });
-            return;
-        }
-        // 优先使用 webhtv 移植的多平台歌词引擎；失败时由回调自动回退旧 API
-        loadLyricViaEngine();
     }
 
     /** 使用新移植的 LyricsRepository 搜索歌词（6 大平台），失败回退旧 API。 */
@@ -1024,8 +1144,6 @@ public class MusicPlayerActivity extends BaseActivity {
                     if (gen != sourceGeneration || !java.util.Objects.equals(songUrl, url)) return;
                     setLyricText(text);
                 });
-            } else {
-                loadLyricLegacy();
             }
         });
     }
@@ -1057,41 +1175,6 @@ public class MusicPlayerActivity extends BaseActivity {
                 } catch (Throwable ignored) { }
             });
         } catch (Throwable ignored) { }
-    }
-
-    /** 旧版在线歌词 API 兜底。 */
-    private void loadLyricLegacy() {
-        final int gen = sourceGeneration;
-        final String songUrl = url;
-        final String query0 = (title == null ? "" : title) + " " + (artist == null ? "" : artist);
-        com.fongmi.android.tv.utils.Task.execute(() -> {
-            String query = query0;
-            String[] bases = {
-                    "https://api.jianzhiku.com/api/lyric?title=",
-                    "https://music.xutopia.com/api/lyric?title="
-            };
-            for (String base : bases) {
-                try {
-                    Request req = new Request.Builder().url(base + java.net.URLEncoder.encode(query, java.nio.charset.StandardCharsets.UTF_8))
-                            .get().build();
-                    Response resp = http.newCall(req).execute();
-                    if (resp.isSuccessful()) {
-                        ResponseBody body = resp.body();
-                        String text = body == null ? null : body.string();
-                        if (!TextUtils.isEmpty(text) && text.contains("[")) {
-                            final String result = text;
-                            runOnUiThread(() -> {
-                                if (gen != sourceGeneration || !java.util.Objects.equals(songUrl, url)) return;   // 已切歌，丢弃旧歌词
-                                setLyricText(result);
-                            });
-                            return;
-                        }
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            // 歌词下载失败不再弹提示（静默失败，避免打扰）
-        });
     }
 
     // ===== 新增：歌曲信息弹窗 =====
@@ -1328,44 +1411,58 @@ public class MusicPlayerActivity extends BaseActivity {
         refreshWordHighlight(pos);
     }
 
-    /** 逐字高亮：当前行内已唱到的字白色加粗，未唱的字灰色。 */
+    /** 逐字高亮：对齐详情页 LyricsOverlayView 的 karaoke 实现。
+     *  按当前显示行 currentLyric 取同一句歌词，用相对该行起点的时间绘制逐字 span，
+     *  不再用独立的 findLine 定位，也不做脆弱的文本相等 return。 */
     private void refreshWordHighlight(long pos) {
         if (wordLines == null || wordLines.isEmpty() || lyrics == null || lyrics.isEmpty()) return;
-        int idx = com.fongmi.android.tv.player.lyrics.LyricsParser.findLine(wordLines, pos);
-        if (idx < 0 || idx >= wordLines.size()) return;
-        com.fongmi.android.tv.player.lyrics.LyricsLine line = wordLines.get(idx);
-        if (!line.hasWords()) return;
-        String wordText = line.getText() == null ? "" : line.getText().trim();
-        // Use the parsed plain lyric line as reference, NOT the current TextView text
-        // (TextView may already carry word spans, which would never equal plain text
-        //  and would block every subsequent word-highlight refresh).
-        String curText = (lyrics != null && currentLyric >= 0 && currentLyric < lyrics.size())
-                ? (lyrics.get(currentLyric).text == null ? "" : lyrics.get(currentLyric).text.trim()) : "";
-        if (!wordText.isEmpty() && !curText.isEmpty() && !wordText.equals(curText)) return;
-        // 计算已唱字数量：与上次相同且行索引相同则跳过重建（逐字高亮无需每帧重算）
-        long lineStart = line.getTimeMs();
-        int sungCount = 0;
-        for (com.fongmi.android.tv.player.lyrics.LyricsWord w : line.getWords()) {
-            if (pos >= lineStart + w.getStartOffsetMs()) sungCount++; else break;
+        if (currentLyric < 0 || currentLyric >= lyrics.size()) return;
+        // 优先按显示行索引直接对齐（lyrics/wordLines 同源同序）；
+        // 若行数不一致，退回按显示行文本匹配，保证高亮落在当前显示的那一句上。
+        com.fongmi.android.tv.player.lyrics.LyricsLine line = null;
+        if (currentLyric < wordLines.size()) {
+            com.fongmi.android.tv.player.lyrics.LyricsLine candidate = wordLines.get(currentLyric);
+            String cur = lyrics.get(currentLyric).text == null ? "" : lyrics.get(currentLyric).text.trim();
+            String wt = candidate.getText() == null ? "" : candidate.getText().trim();
+            if (cur.equals(wt)) line = candidate;
         }
-        if (idx == lastHighlightLine && sungCount == lastSungCount) return;
-        lastHighlightLine = idx;
-        lastSungCount = sungCount;
-        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(line.getText());
+        if (line == null || !line.hasWords()) {
+            // 索引对不齐时：在当前行起点附近按文本找对应的 word 行
+            String cur = lyrics.get(currentLyric).text == null ? "" : lyrics.get(currentLyric).text.trim();
+            for (com.fongmi.android.tv.player.lyrics.LyricsLine candidate : wordLines) {
+                if (!candidate.hasWords()) continue;
+                if (candidate.getText() != null && candidate.getText().trim().equals(cur)) { line = candidate; break; }
+            }
+        }
+        if (line == null || !line.hasWords()) return;
+        long relative = Math.max(0, pos - line.getTimeMs());   // 与详情页一致：相对行起点
+        int key = (int) Math.min(relative, Integer.MAX_VALUE);
+        if (currentLyric == lastHighlightLine && key == lastSungCount) return;
+        lastHighlightLine = currentLyric;
+        lastSungCount = key;
+        String text = line.getText() == null ? "" : line.getText();
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(text);
+        if (text.isEmpty()) return;
+        // 整行先白，再按字覆盖：已唱=主题色加粗+glow，未唱=白（详情页用 PRIMARY_COLOR/白色体系）
+        sb.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), 0, text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         int cursor = 0;
         for (com.fongmi.android.tv.player.lyrics.LyricsWord w : line.getWords()) {
-            int ws = line.getText().indexOf(w.getText(), cursor);
-            if (ws < 0) ws = line.getText().indexOf(w.getText());
-            if (ws < 0) continue;
-            cursor = ws + w.getText().length();
-            int we = Math.min(cursor, sb.length());
-            long wordAbs = lineStart + w.getStartOffsetMs();
-            boolean sung = pos >= wordAbs;
-            int sungColor = lighten(themeAccent, 0.35f);
-            sb.setSpan(new android.text.style.ForegroundColorSpan(sung ? sungColor : 0xFFFFFFFF), ws, we, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            if (sung) {
-                sb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), ws, we, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                try { sb.setSpan(new GlowSpan(themeAccent), ws, we, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); } catch (Throwable ignored) {}
+            String value = w.getText();
+            if (android.text.TextUtils.isEmpty(value)) continue;
+            int start = text.indexOf(value, cursor);
+            if (start < 0) start = text.indexOf(value);
+            if (start < 0) continue;
+            cursor = start + value.length();
+            int stop = Math.min(text.length(), cursor);
+            if (stop <= start) continue;
+            if (relative >= w.getEndOffsetMs()) {
+                sb.setSpan(new android.text.style.ForegroundColorSpan(themeAccent), start, stop, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, stop, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                try { sb.setSpan(new GlowSpan(themeAccent), start, stop, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); } catch (Throwable ignored) {}
+            } else if (relative >= w.getStartOffsetMs()) {
+                sb.setSpan(new android.text.style.ForegroundColorSpan(lighten(themeAccent, 0.35f)), start, stop, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            } else {
+                break;   // 与详情页一致：未唱到的字保持白，后续字不再处理
             }
         }
         mBinding.lyricCurrent.setText(sb);
@@ -2069,20 +2166,6 @@ public class MusicPlayerActivity extends BaseActivity {
         }
     }
 
-    /** 同目录同名 .lrc（song.mp3 → song.lrc）；找不到返回 null */
-    private String findLocalLrc() {
-        try {
-            java.io.File f = new java.io.File(url.replaceFirst("file://", "").replaceFirst("content://", "").split("[?#]")[0]);
-            String parent = f.getParent(), name = f.getName();
-            if (parent == null) return null;
-            java.io.File lrc = new java.io.File(parent, name.substring(name.lastIndexOf(".")) + ".lrc");
-            if (lrc.exists()) return lrc.getAbsolutePath();
-            java.io.File lrc2 = new java.io.File(parent, name + ".lrc");
-            return lrc2.exists() ? lrc2.getAbsolutePath() : null;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
 
     /** 无封面时用系统壁纸填充背景（深色蒙版保证文字可读） */
     private void applyWallpaperBackground() {
@@ -2460,31 +2543,41 @@ public class MusicPlayerActivity extends BaseActivity {
     @Override
     protected void onStop() {
         super.onStop();
+        com.fongmi.android.tv.utils.HandoffLog.log("MusicPlayer.onStop enter sReleaseOnStop=%s sJustReturnedToDetail=%s sFromDetailOrigin=%s sMusicStopped=%s player=%s",
+                sReleaseOnStop, sJustReturnedToDetail, sFromDetailOrigin, sMusicStopped, player);
+        // 悬浮球“关闭”已彻底停止音乐：不把播放器交给悬浮球，也不弹权限引导。
+        if (sMusicStopped) {
+            com.fongmi.android.tv.utils.HandoffLog.log("MusicPlayer.onStop SKIP hold (sMusicStopped)");
+            if (player != null) {
+                try { player.removeListener(playerListener); } catch (Throwable ignored) { }
+                if (mediaKeys != null) { mediaKeys.release(); mediaKeys = null; }
+                if (sActivePlayer == player) sActivePlayer = null;
+                player = null;
+            }
+            handler.removeCallbacks(progressTask);
+            return;
+        }
         handler.removeCallbacks(progressTask);
         // 退出播放页（含返回详情页）：有悬浮窗权限就把这一路 player 交给悬浮球继续播，
         // 声音不中断；详情页/分类页都通过悬浮球遥控这一路，保证单声源。没有权限则释放。
         if (player != null) {
-            // Returning to video detail: stop & release this player so the detail playback layer owns the single audio source.
+            // Returning to video detail: stop this player so the detail playback layer can reuse it, but do NOT release it. The held player in the bubble must stay alive for seamless handoff.
             if (sReleaseOnStop) {
+                com.fongmi.android.tv.utils.HandoffLog.log("MusicPlayer.onStop sReleaseOnStop branch - stopping player for handoff (NOT releasing)");
                 sReleaseOnStop = false;
                 try { player.removeListener(playerListener); } catch (Throwable ignored) { }
                 if (mediaKeys != null) { mediaKeys.release(); mediaKeys = null; }
                 if (!com.fongmi.android.tv.service.PlaybackService.isShared(player)) {
                     try { player.stop(); } catch (Throwable ignored) { }
-                    try { player.release(); } catch (Throwable ignored) { }
                 }
-                if (sActivePlayer == player) sActivePlayer = null;
-                player = null;
-                // 把当前歌词/元数据交给悬浮球和缓存：详情页返回后要从这里读取内嵌歌词。
                 try {
-                    com.fongmi.android.tv.utils.LyricsCache.put(url, srcLrc);
+                    // 歌词只由 PlaybackActivity 解析播放地址时写入 LyricsCache，此处不再重复 put。
                     com.fongmi.android.tv.player.music.MusicBubbleManager.get().updateMeta(url, title, artist, srcLrc);
                 } catch (Throwable ignored) { }
                 // Release any stale held player but keep the bubble UI: the detail page
                 // re-attaches it (showBubbleForCurrent) and re-shows it as a remote control.
                 // Do NOT call stopAll() here - it hides the bubble and races with the
                 // detail page's delayed showBubbleForCurrent(), leaving it invisible.
-                try { com.fongmi.android.tv.player.music.MusicBubbleManager.get().releaseHeldPlayerOnly(); } catch (Throwable ignored) { }
                 return;
             }
             com.fongmi.android.tv.player.music.MusicBubbleManager mgr = com.fongmi.android.tv.player.music.MusicBubbleManager.get();
@@ -2492,11 +2585,16 @@ public class MusicPlayerActivity extends BaseActivity {
                 try { player.removeListener(playerListener); } catch (Throwable ignored) { }
                 if (mediaKeys != null) { mediaKeys.release(); mediaKeys = null; }
                 saveProgress(player.getCurrentPosition());
+                // 独立播放器方案：绝不 stop —— 这一路独立 ExoPlayer 就是唯一声源，
+                // 下面 hold() 把它原样交给悬浮球继续播，声音不中断、audioSessionId 不变（音效保留）。
+                // 详情页已不再 prepare/seek 空的共享播放器，因此不存在双声源，无需 stop。
                 // 停掉本页动画，避免和悬浮球里的播放器重复渲染（多歌声/多动画根因）
                 stopVinylSpin();
                 stopGlow();
                 stopBgKenBurns();
                 if (mBinding != null && mBinding.visualizerRing != null) mBinding.visualizerRing.stop();
+                com.fongmi.android.tv.utils.HandoffLog.log("MusicPlayer.onStop canDrawOverlays=true hold bubble player=%s shared=%s",
+                        player, com.fongmi.android.tv.service.PlaybackService.isShared(player));
                 // 把队列/封面/源信息一并交给悬浮球，否则从悬浮球点开后下一首/列表会丢
                 mgr.hold(player, url, title, srcLrc, artist,
                         TextUtils.isEmpty(srcCover) ? queueCover : srcCover,
@@ -2541,6 +2639,8 @@ public class MusicPlayerActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        // 先清实例引用：避免悬浮球关闭逻辑拿到已销毁的 Activity。
+        if (sInstance != null && sInstance.get() == this) sInstance = null;
         super.onDestroy();
         com.fongmi.android.tv.player.music.MusicBubbleManager.unregisterSiblingCallback(siblingCallback);
         handler.removeCallbacks(progressTask);
@@ -2574,14 +2674,16 @@ public class MusicPlayerActivity extends BaseActivity {
             if (!TextUtils.isEmpty(hu)) url = hu;
             if (!TextUtils.isEmpty(b.getHeldTitle())) title = b.getHeldTitle();
             if (!TextUtils.isEmpty(b.getHeldArtist())) artist = b.getHeldArtist();
-            if (!TextUtils.isEmpty(b.getHeldLrc())) srcLrc = b.getHeldLrc();
+            // 歌词不与悬浮球同步：只从 LyricsCache 精确取（与详情页同源），避免串歌。
             if (!TextUtils.isEmpty(b.getHeldSiteKey())) siteKey = b.getHeldSiteKey();
             if (!TextUtils.isEmpty(b.getHeldFlag())) playFlag = b.getHeldFlag();
             if (!TextUtils.isEmpty(b.getHeldCurrentId())) currentId = b.getHeldCurrentId();
-            // 重建在线队列
-            onlineQueue.clear();
+            // 重建在线队列：仅当悬浮球确实持有队列时才覆盖。
+            // 首次从详情页跳进来时悬浮球还没 hold 过队列（heldQueueJson 为空），
+            // 此时必须保留 initView 从 intent queue_json 解析出的队列，否则队列被清空变成空列表。
             String qj = b.getHeldQueueJson();
             if (!TextUtils.isEmpty(qj)) {
+                java.util.List<String[]> rebuilt = new java.util.ArrayList<>();
                 org.json.JSONArray arr = new org.json.JSONArray(qj);
                 for (int i = 0; i < arr.length(); i++) {
                     org.json.JSONObject o = arr.getJSONObject(i);
@@ -2589,7 +2691,11 @@ public class MusicPlayerActivity extends BaseActivity {
                     String n = o.optString("name", "");
                     String pic = o.optString("pic", "");
                     String lrc = o.optString("lrc", "");
-                    if (!TextUtils.isEmpty(u)) onlineQueue.add(new String[]{u, n, pic, lrc});
+                    if (!TextUtils.isEmpty(u)) rebuilt.add(new String[]{u, n, pic, lrc});
+                }
+                if (!rebuilt.isEmpty()) {
+                    onlineQueue.clear();
+                    onlineQueue.addAll(rebuilt);
                 }
             }
             // 封面

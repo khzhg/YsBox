@@ -22,6 +22,10 @@ public class VodPlaybackState {
     private VodPlayRequest pendingRequest;
     private VodPlayRequest playingRequest;
     private MediaMetadata playbackMetadata;
+    /** 多集预加载：key=集标识，value=已就绪的播放结果（按加入顺序）。 */
+    private final java.util.Map<String, Result> preloadResults = new java.util.LinkedHashMap<>();
+    /** 待请求预加载的集标识集合（已发出请求、结果未回）。 */
+    private final java.util.Set<String> preloadPending = new java.util.LinkedHashSet<>();
     private VodPlayRequest preloadRequest;
     private Result preloadResult;
     private Result quality;
@@ -201,15 +205,60 @@ public class VodPlaybackState {
 
     @Nullable
     Result consumePreload(String key, Flag flag, Episode episode) {
+        // 多集预加载优先：直接按集标识命中
+        String id = episode == null ? null : episode.getId();
+        if (id != null && !id.isEmpty()) {
+            Result hit = preloadResults.remove(id);
+            preloadPending.remove(id);
+            if (hit != null) return hit;
+        }
+        // 兼容旧单集通道
         if (preloadRequest == null || preloadResult == null || !preloadRequest.matches(key, flag, episode)) return null;
         Result result = preloadResult;
-        clearPreload();
+        preloadRequest = null;
+        preloadResult = null;
         return result;
+    }
+
+    // ===== 多集预加载 =====
+
+    /** 该集是否已预加载就绪。 */
+    boolean isEpisodePreloaded(Episode episode) {
+        return episode != null && preloadResults.containsKey(episode.getId());
+    }
+
+    /** 该集是否正在预加载中。 */
+    boolean isEpisodePreloading(Episode episode) {
+        return episode != null && preloadPending.contains(episode.getId());
+    }
+
+    /** 登记一集开始预加载。 */
+    void beginEpisodePreload(Episode episode) {
+        if (episode != null && !episode.getId().isEmpty()) preloadPending.add(episode.getId());
+    }
+
+    /** 一集预加载完成：移出 pending，进就绪表。 */
+    void completeEpisodePreload(Episode episode, Result result) {
+        if (episode == null || episode.getId() == null || episode.getId().isEmpty()) return;
+        preloadPending.remove(episode.getId());
+        if (result != null) preloadResults.put(episode.getId(), result);
+    }
+
+    /** 一集预加载失败：只移出 pending，不进就绪表。 */
+    void failEpisodePreload(Episode episode) {
+        if (episode != null) preloadPending.remove(episode.getId());
+    }
+
+    /** 已就绪的预加载集数。 */
+    int getPreloadReadyCount() {
+        return preloadResults.size();
     }
 
     void clearPreload() {
         preloadRequest = null;
         preloadResult = null;
+        preloadResults.clear();
+        preloadPending.clear();
     }
 
     @Nullable

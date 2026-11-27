@@ -609,16 +609,16 @@ public class LyricsRepository {
     }
 
     private LyricsResult readChoice(LyricsRequest request) {
+        // 只认精确匹配：标题归一化后必须完全一致，杜绝把别的歌的歌词串过来。
         LyricsResult result = readResultFile(choiceFile(request));
-        if (LyricsMatcher.isAcceptableMatch(request, result)) return result;
+        if (isExactMatch(request, result)) return result;
         result = readResultFile(legacyChoiceFile(request));
-        if (LyricsMatcher.isAcceptableMatch(request, result)) {
+        if (isExactMatch(request, result)) {
             writeChoice(request, result);
             return result;
         }
-        result = readMatchingChoice(request);
-        if (result != null) writeChoice(request, result);
-        return result;
+        // 无精确选择记录：返回空，不模糊兜底（宁可没歌词也不串歌）。
+        return null;
     }
 
     private void writeChoice(LyricsRequest request, LyricsResult result) {
@@ -637,37 +637,18 @@ public class LyricsRepository {
         }
     }
 
-    private LyricsResult readMatchingChoice(LyricsRequest request) {
-        File[] files = choiceDir().listFiles((dir, name) -> name.endsWith(".json"));
-        if (files == null || files.length == 0) return null;
-        LyricsResult best = null;
-        int bestScore = Integer.MIN_VALUE;
-        for (File file : files) {
-            LyricsResult result = readResultFile(file);
-            if (result == null || !result.isValid() || !result.isCacheCurrent() || !choiceMatches(request, result)) continue;
-            int score = weightedScore(request, result);
-            if (best == null || score > bestScore) {
-                best = result;
-                bestScore = score;
-            }
-        }
-        return best;
-    }
-
-    private boolean choiceMatches(LyricsRequest request, LyricsResult result) {
-        String requestTitle = LyricsMatcher.normalize(request.getTitle());
+    /** 精确匹配：标题归一化后必须完全相等；artist 双方都有值时必须相等，杜绝串歌。 */
+    private boolean isExactMatch(LyricsRequest request, LyricsResult result) {
+        if (request == null || result == null || !result.isValid()) return false;
+        String wanted = LyricsMatcher.normalize(request.getTitle());
+        String actual = LyricsMatcher.normalize(result.getTrackName());
+        if (TextUtils.isEmpty(wanted) || !wanted.equals(actual)) return false;
         String requestArtist = LyricsMatcher.normalize(request.getArtist());
-        String resultTitle = LyricsMatcher.normalize(result.getTrackName());
         String resultArtist = LyricsMatcher.normalize(result.getArtistName());
-        boolean directTitle = relatedText(requestTitle, resultTitle);
-        boolean directArtist = TextUtils.isEmpty(requestArtist) || TextUtils.isEmpty(resultArtist) || relatedText(requestArtist, resultArtist);
-        if (directTitle && directArtist) return true;
-        return !TextUtils.isEmpty(requestArtist) && !TextUtils.isEmpty(resultArtist) && relatedText(requestTitle, resultArtist) && relatedText(requestArtist, resultTitle);
-    }
-
-    private boolean relatedText(String first, String second) {
-        if (TextUtils.isEmpty(first) || TextUtils.isEmpty(second)) return false;
-        return first.equals(second) || first.contains(second) || second.contains(first);
+        if (!TextUtils.isEmpty(requestArtist) && !TextUtils.isEmpty(resultArtist)) {
+            return requestArtist.equals(resultArtist);
+        }
+        return true;
     }
 
     private LyricsResult readLocal(LyricsRequest request) {

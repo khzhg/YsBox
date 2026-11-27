@@ -31,42 +31,36 @@ public final class LyricUtil {
 
     /**
      * 解析 LRC 文本，按时间升序排列。
-     * 一行可能有多个时间戳（副歌/重复段），拆分成多条。
+     * 统一走详情页同款解析器（LyricsParser.parseTimed）：
+     * 支持 3 位分钟、逐字时间戳、时间规整/去重与 credits 过滤，
+     * 避免音乐页旧的 LyricUtil 解析与详情页不一致导致歌词"不准"。
      */
     public static List<Line> parse(String raw) {
         List<Line> lines = new ArrayList<>();
         if (TextUtils.isEmpty(raw)) return lines;
-        // 兼容 [mm:ss.xx] 与 [mm:ss]
-        String text = raw.replace("\r", "\n");
-        for (String block : text.split("\n")) {
-            if (block == null) continue;
-            Matcher m = TIME.matcher(block);
-            List<Long> times = new ArrayList<>();
-            StringBuilder body = new StringBuilder();
-            int last = 0;
-            while (m.find()) {
-                long t = toMs(m.group(1), m.group(2), m.group(3));
-                if (t >= 0) {
-                    times.add(t);
-                    body.append(block, last, m.start());
-                    last = m.end();
+        try {
+            // 详情页 LyricsResult.getLines() 用的就是 parseTimed，这里保持完全一致。
+            java.util.List<com.fongmi.android.tv.player.lyrics.LyricsLine> parsed =
+                    com.fongmi.android.tv.player.lyrics.LyricsParser.parseTimed(raw);
+            for (com.fongmi.android.tv.player.lyrics.LyricsLine ln : parsed) {
+                lines.add(new Line(ln.getTimeMs(), ln.getText()));
+            }
+        } catch (Throwable t) {
+            // 兜底：解析器异常时退回原简单解析，保证不崩。
+            String text = raw.replace("\r", "\n");
+            for (String block : text.split("\n")) {
+                if (block == null) continue;
+                Matcher m = TIME.matcher(block);
+                while (m.find()) {
+                    long tt = toMs(m.group(1), m.group(2), m.group(3));
+                    if (tt >= 0) lines.add(new Line(tt, block));
                 }
             }
-            body.append(block, last, block.length());
-            String lyric = WORD_MARK.matcher(body.toString()).replaceAll("").trim();
-            if (times.isEmpty()) {
-                // no timestamp = metadata line, skip it
-            } else {
-                for (long t : times) lines.add(new Line(t, lyric));
-            }
+            lines.sort((a, b) -> Long.compare(a.timeMs, b.timeMs));
         }
-
-        lines.sort((a, b) -> Long.compare(a.timeMs, b.timeMs));
         return lines;
     }
-
-
-    /** 找到当前时间应高亮的行索引；无匹配返回 -1。 */
+    /** 找到当前时间应高亮的行索引；统一用详情页 LyricsParser.findLine 的时间定位。 */
     public static int findIndex(List<Line> lines, long timeMs) {
         if (lines == null || lines.isEmpty()) return -1;
         int idx = -1;
