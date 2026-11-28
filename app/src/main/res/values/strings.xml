@@ -553,6 +553,8 @@
     <string name="setting_mini_app">Haikuo Mini Program</string>
     <string name="setting_debug_float">Debug overlay</string>
     <string name="setting_debug_float_desc">Show real-time script log window</string>
+    <string name="setting_drama_detail_page">Short drama detail page</string>
+    <string name="setting_music_detail_page">Music detail page</string>
     <string name="setting_music_detect">Music detect keywords</string>
     <string name="setting_music_detect_hint">Title/file name containing a keyword opens the music player</string>
     <string name="setting_drama_detect">Short drama detect keywords</string>

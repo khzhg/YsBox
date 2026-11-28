@@ -210,7 +210,9 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
         } else {
             if (getSite().isIndex()) SearchActivity.start(requireActivity(), item.getName());
             else if (com.fongmi.android.tv.utils.MusicHelper.shouldDirectPlay(getKey(), getTypeName(), item.getName()))
-                com.fongmi.android.tv.ui.activity.VideoActivity.startMusic(requireActivity(), getKey(), item.getId(), item.getName(), item.getPic());
+                // 前台直达音乐页(不闪详情页)：详情页在后台解析并起播共享播放器，音乐页复用它；
+                // 返回时回到后台那个详情页，走 sJustReturnedToDetail 无缝接管(不新开详情页)。
+                com.fongmi.android.tv.ui.activity.VideoActivity.startMusicBackground(requireActivity(), getKey(), item.getId(), item.getName(), item.getPic());
             else if (com.fongmi.android.tv.utils.ShortDramaHelper.shouldDirectPlay(getKey(), getTypeId(), getTypeName()))
                 com.fongmi.android.tv.ui.activity.VideoActivity.startShortDrama(requireActivity(), getKey(), item.getId(), item.getName(), item.getPic());
             else VideoActivity.start(requireActivity(), getKey(), item.getId(), item.getName(), item.getPic(), isFolder() ? item.getName() : null);

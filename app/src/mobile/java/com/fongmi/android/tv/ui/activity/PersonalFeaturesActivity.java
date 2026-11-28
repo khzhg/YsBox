@@ -52,6 +52,8 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.aggregatedSearch.setOnClickListener(this::setAggregatedSearch);
         mBinding.miniApp.setOnClickListener(view -> toggleMiniApp());
         mBinding.debugFloat.setOnClickListener(this::setDebugFloat);
+        mBinding.dramaDetailPage.setOnClickListener(this::setDramaDetailPage);
+        mBinding.musicDetailPage.setOnClickListener(this::setMusicDetailPage);
         mBinding.musicDetect.setOnClickListener(view -> editMusicDetectKeywords());
         mBinding.dramaDetect.setOnClickListener(view -> editDramaDetectKeywords());
     }
@@ -69,6 +71,8 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.aggregatedSearchText.setText(Setting.getSwitch(Setting.isAggregatedSearch()));
         mBinding.miniAppText.setText(MiniAppActivity.isEnabled(this) ? R.string.state_on : R.string.state_off);
         mBinding.debugFloatText.setText(com.fongmi.android.tv.debug.DebugCenter.isEnabled() ? R.string.state_on : R.string.state_off);
+        mBinding.dramaDetailPageText.setText(Setting.getSwitch(Setting.isDramaReturnDetail()));
+        mBinding.musicDetailPageText.setText(Setting.getSwitch(Setting.isMusicReturnDetail()));
         mBinding.musicDetectText.setText(com.fongmi.android.tv.utils.MusicDetectSetting.getKeywords());
         mBinding.dramaDetectText.setText(com.fongmi.android.tv.utils.ShortDramaDetectSetting.getKeywords());
     }
@@ -147,7 +151,15 @@ public class PersonalFeaturesActivity extends BaseActivity {
 
     private void toggleMiniApp() {
         boolean enabled = !MiniAppActivity.isEnabled(this);
-        MiniAppActivity.setEnabled(this, enabled);
+MiniAppActivity.setEnabled(this, enabled);
+        refresh();
+    }
+    private void setDramaDetailPage(View view) {
+        Setting.putDramaReturnDetail(!Setting.isDramaReturnDetail());
+        refresh();
+    }
+    private void setMusicDetailPage(View view) {
+        Setting.putMusicReturnDetail(!Setting.isMusicReturnDetail());
         refresh();
     }
 }

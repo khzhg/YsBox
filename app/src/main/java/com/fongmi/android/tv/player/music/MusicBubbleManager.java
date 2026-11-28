@@ -51,12 +51,40 @@ public class MusicBubbleManager {
         void stop();
     }
     private static volatile PlaybackControl externalControl = null;
-    /** True while video detail page is foreground; music page skips handoff to bubble on stop. */
+    /**
+     * 详情页前台状态：带 owner 实例，避免多个 VideoActivity(详情/短剧)实例的 onStop 互相清零。
+     * 只有 owner 自己(或明确指定者)才能清除；读取时校验 owner 未销毁，杜绝静态 boolean 串扰。
+     */
+    private static volatile Object detailActiveOwner = null;
     private static volatile boolean detailActive = false;
     /** 常驻模式：一旦显示过就锁定，只有手动关闭/退出软件才能隐藏。 */
     private boolean sticky = false;
-    public static void setDetailActive(boolean active) { detailActive = active; }
-    public static boolean isDetailActive() { return detailActive; }
+    public static void setDetailActive(Object owner, boolean active) {
+        if (active) {
+            detailActiveOwner = owner;
+            detailActive = true;
+        } else {
+            // 只有当前 owner 本人（或 owner 为空时）才能清除，防止旧详情页 onStop 误清新详情页
+            if (detailActiveOwner == null || detailActiveOwner == owner) {
+                detailActive = false;
+                detailActiveOwner = null;
+            }
+        }
+    }
+    /** 兼容旧调用（无 owner）：true 时 owner 置空；false 时强制清除（音乐页前台必然已离开详情页） */
+    public static void setDetailActive(boolean active) {
+        if (active) setDetailActive(null, true);
+        else { detailActive = false; detailActiveOwner = null; }
+    }
+    public static boolean isDetailActive() {
+        if (!detailActive) return false;
+        // owner 若已销毁则视为无效
+        Object o = detailActiveOwner;
+        if (o instanceof android.app.Activity) {
+            try { if (((android.app.Activity) o).isFinishing() || ((android.app.Activity) o).isDestroyed()) return false; } catch (Throwable ignored) { }
+        }
+        return true;
+    }
     /** 详情页注册：让悬浮球遥控详情页播放层（传 null 恢复为悬浮球自带 ExoPlayer） */
     public static void setExternalControl(PlaybackControl c) {
         externalControl = c;
@@ -75,9 +103,16 @@ public class MusicBubbleManager {
     private boolean bubbleDragging;
 
     private ExoPlayer heldPlayer;
+    /** 悬浮球给持有的播放器挂的“播放结束自动下一首”监听；换播放器/取回时移除，避免重复触发 */
+    private androidx.media3.common.Player.Listener heldPlayerListener;
+    private ExoPlayer heldListenerPlayer;
+    /** 防止 STATE_ENDED 连续回调导致连跳两首 */
+    private volatile boolean autoNextGuard = false;
     private String heldUrl;
     private String heldTitle;
     private String heldArtist;
+    /** 选集信息（详情页遥控音乐时显示，如“第3集 / 共1342集”） */
+    private String heldEpisode;
     private String heldLrc;
     private long heldPosition;
     // 队列与源信息：从悬浮球点开时必须带回去，否则下一首/封面/列表全丢
@@ -91,6 +126,7 @@ public class MusicBubbleManager {
     private ImageView coverBig;     // 展开态封面
     private TextView titleText;
     private TextView artistText;
+    private TextView episodeText;
     private ImageView playBtn;
     private android.widget.SeekBar seekBar;
     private boolean seeking = false;
@@ -140,15 +176,59 @@ public class MusicBubbleManager {
 
     public void hold(ExoPlayer player, String url, String title, String lrc, String artist) {
         // 换播放器时必须释放旧的，否则新旧两个 ExoPlayer 同时出声（双声源根因）
-        if (this.heldPlayer != null && this.heldPlayer != player) safeRelease(this.heldPlayer);
+        if (this.heldPlayer != null && this.heldPlayer != player) {
+            detachAutoNextListener(this.heldPlayer);
+            safeRelease(this.heldPlayer);
+        }
         this.heldPlayer = player;
         this.heldUrl = url;
         this.heldTitle = title;
         this.heldLrc = lrc;
         this.heldArtist = artist;
+        // ★ 不清 heldEpisode：音乐页 onStop hold 时宿主仍是详情页，选集信息需保留。
+        //   纯音乐直达场景本来就没设置过选集（为 null），无需在这里清。
+        attachAutoNextListener(player);
         if (heldPlayer != null && !heldPlayer.isPlaying()) heldPlayer.play();
         showBubble();
         syncKeepAlive(true);
+    }
+
+    /**
+     * 悬浮球后台播放时，音乐页 onStop 已移除它的 Player.Listener，播放结束无人触发下一首。
+     * 这里给悬浮球持有的播放器补一个 STATE_ENDED 监听，结束自动切下一首。
+     */
+    private void attachAutoNextListener(ExoPlayer player) {
+        if (player == null || player == heldListenerPlayer) return;
+        detachAutoNextListener(heldListenerPlayer);
+        heldPlayerListener = new androidx.media3.common.Player.Listener() {
+            @Override
+            public void onPlaybackStateChanged(int playbackState) {
+                if (playbackState != androidx.media3.common.Player.STATE_ENDED) return;
+                if (autoNextGuard) return;
+                autoNextGuard = true;
+                com.fongmi.android.tv.utils.HandoffLog.log("Bubble.autoNext STATE_ENDED -> switchByQueue(1)");
+                // 悬浮球自行切下一首（不经页面 siblingCallback，页面此时 player 已交出）
+                playNextFromBubble();
+                // 给新曲起播留时间再解锁，防止结束态连续回调连跳
+                handler.postDelayed(() -> autoNextGuard = false, 1200);
+            }
+        };
+        try { player.addListener(heldPlayerListener); heldListenerPlayer = player; }
+        catch (Throwable ignored) { heldPlayerListener = null; heldListenerPlayer = null; }
+    }
+
+    private void detachAutoNextListener(ExoPlayer player) {
+        if (player != null && heldPlayerListener != null) {
+            try { player.removeListener(heldPlayerListener); } catch (Throwable ignored) { }
+        }
+        heldPlayerListener = null;
+        heldListenerPlayer = null;
+    }
+
+    /** 悬浮球自动/手动下一首：直接在悬浮球内切歌（避免走页面已失效的 player） */
+    private void playNextFromBubble() {
+        if (heldPlayer == null) return;
+        switchByQueue(1);
     }
 
     /** 显示悬浮球但不托管播放器：用于详情页场景，播放由 externalControl(PlayerManager) 负责 */
@@ -175,6 +255,7 @@ public class MusicBubbleManager {
         hideBubble();
         syncKeepAlive(false);   // 交给页面：PlaybackService 前台接管，撤销悬浮球保活
         ExoPlayer p = heldPlayer;
+        detachAutoNextListener(p);   // 页面接管后会挂自己的 listener，避免双重触发下一首
         heldPlayer = null;
         if (p != null && url != null && !url.equals(heldUrl)) {
             safeRelease(p);
@@ -192,6 +273,7 @@ public class MusicBubbleManager {
         hideBubble();
         syncKeepAlive(false);   // 交给页面：PlaybackService 前台接管
         ExoPlayer p = heldPlayer;
+        detachAutoNextListener(p);
         heldPlayer = null;
         heldUrl = null;
         return p;
@@ -203,6 +285,7 @@ public class MusicBubbleManager {
         this.heldTitle = title;
         this.heldArtist = artist;
         this.heldLrc = lrc;
+        this.heldEpisode = null;
     }
 
     /** 页面切歌后重挂：把同一个 player + 新歌信息交给悬浮球，保证悬浮球/页面共用一路播放且信息同步 */
@@ -213,7 +296,9 @@ public class MusicBubbleManager {
         this.heldTitle = title;
         this.heldArtist = artist;
         this.heldLrc = lrc;
-        if (old != null && old != player) safeRelease(old);
+        this.heldEpisode = null;   // 音乐播放：不显示剧集选集信息
+        if (old != null && old != player) { detachAutoNextListener(old); safeRelease(old); }
+        attachAutoNextListener(player);
         if (player != null && !player.isPlaying()) { try { player.play(); } catch (Throwable ignored) {} }
         // 若悬浮球正在显示，刷新标题/歌手/封面信息；未显示则不动（由 onStop 的 hold 负责显示）
         if (showing) {
@@ -228,12 +313,50 @@ public class MusicBubbleManager {
     /** 页面即将自己起播：释放遗留在悬浮球的旧播放器，避免两路声音同时响 */
     public void releaseHeld() {
         if (heldPlayer != null) { safeRelease(heldPlayer); heldPlayer = null; }
+        // ★ 彻底销毁旧悬浮球数据：url/标题/封面/歌词/队列/源信息全部清空。
+        // 否则换源进音乐页时 syncFromBubble()/showBubbleForCurrent() 会用上一首(如短剧)的
+        // 旧封面/旧队列覆盖当前新音乐的数据，表现为“标题是新歌、封面还是短剧”。
+        heldUrl = null;
+        heldTitle = null;
+        heldArtist = null;
+        heldEpisode = null;
+heldLrc = null;
+        heldCover = null;
+        heldQueueJson = null;
+        heldSiteKey = null;
+        heldFlag = null;
+        heldCurrentId = null;
+        heldPosition = 0;
         hideBubble();
     }
 
-    public static void registerSiblingCallback(SiblingCallback cb) { sSiblingCallback = cb; }
+    /** 当前注册的切歌回调及其 owner：只有 owner 本人能注销，读取时校验 owner 未销毁，避免实例间互相覆盖 */
+    private static volatile Object sSiblingOwner = null;
+    public static void registerSiblingCallback(SiblingCallback cb) { registerSiblingCallback(null, cb); }
+    public static void registerSiblingCallback(Object owner, SiblingCallback cb) {
+        sSiblingOwner = owner;
+        sSiblingCallback = cb;
+    }
     public static void unregisterSiblingCallback(SiblingCallback cb) {
-        if (sSiblingCallback == cb) sSiblingCallback = null;
+        // 无 owner 的兼容注销：只要 callback 匹配就清（音乐页 onDestroy 用）
+        unregisterSiblingCallback(null, cb);
+    }
+    public static void unregisterSiblingCallback(Object owner, SiblingCallback cb) {
+        if (sSiblingCallback != cb) return;
+        // 带 owner 时严格校验；owner 为空(兼容旧调用)则直接清
+        if (owner != null && sSiblingOwner != null && sSiblingOwner != owner) return;
+        sSiblingCallback = null;
+        sSiblingOwner = null;
+    }
+    /** 取当前有效 callback：owner 已销毁则视为无 callback */
+    private static SiblingCallback currentSiblingCallback() {
+        SiblingCallback cb = sSiblingCallback;
+        if (cb == null) return null;
+        Object o = sSiblingOwner;
+        if (o instanceof android.app.Activity) {
+            try { if (((android.app.Activity) o).isFinishing() || ((android.app.Activity) o).isDestroyed()) return null; } catch (Throwable ignored) { }
+        }
+        return cb;
     }
 
     public ExoPlayer getHeldPlayer() { return heldPlayer; }
@@ -245,7 +368,21 @@ public class MusicBubbleManager {
     public String getHeldUrl() { return heldUrl; }
 
     public String getHeldArtist() { return heldArtist; }
-
+    /** 设置悬浮球选集信息（详情页遥控音乐时调用；音乐页可传 null 清空） */
+    public void setEpisode(String episode) {
+        this.heldEpisode = episode;
+        if (showing) applyExpandedText();
+    }
+    /** 设置悬浮球标题（详情页遥控时统一显示剧名） */
+    public void setTitle(String t) {
+        this.heldTitle = t;
+        if (showing) applyExpandedText();
+    }
+    /** 设置悬浮球灰色副标题（详情页遥控时显示当前集名，切集实时更新） */
+    public void setArtist(String a) {
+        this.heldArtist = a;
+        if (showing) applyExpandedText();
+    }
     public String getHeldQueueJson() { return heldQueueJson; }
 
     public String getHeldSiteKey() { return heldSiteKey; }
@@ -257,7 +394,9 @@ public class MusicBubbleManager {
     public String getHeldCover() { return heldCover; }
 
     public void stopAll() {
-        // 彻底退出音乐：共享播放器也要真正停止（safeRelease 会跳过共享实例，这里单独处理）
+        // 彻底退出音乐：先移除自动下一首监听，避免 stop() 触发 STATE_ENDED 误切歌
+        detachAutoNextListener(heldPlayer);
+        // 共享播放器也要真正停止（safeRelease 会跳过共享实例，这里单独处理）
         ExoPlayer p = heldPlayer;
         if (p != null) {
             if (com.fongmi.android.tv.service.PlaybackService.isShared(p)) {
@@ -283,6 +422,27 @@ public class MusicBubbleManager {
                 try { syncKeepAlive(false); } catch (Throwable ignored) { }
             }, 300);
         } catch (Throwable ignored) { }
+    }
+
+    /**
+     * 只清空悬浮球持有的数据(url/title/cover/queue/player 引用)，不释放共享播放器。
+     * 用于换源进音乐页：共享 ExoPlayer 还要继续用，但上一首(如短剧)的旧元数据必须销毁，
+     * 否则 syncFromBubble 会把旧封面/队列覆盖到新音乐上。
+     */
+    public void clearHeldData() {
+        heldPlayer = null;
+        heldUrl = null;
+        heldTitle = null;
+        heldArtist = null;
+        heldEpisode = null;
+        heldLrc = null;
+        heldCover = null;
+        heldQueueJson = null;
+        heldSiteKey = null;
+        heldFlag = null;
+        heldCurrentId = null;
+        heldPosition = 0;
+        hideBubble();
     }
 
     /** Release the held player only, keep the bubble UI as-is (used when detail page takes over audio). */
@@ -349,7 +509,12 @@ public class MusicBubbleManager {
     private void showBubble() {
         com.fongmi.android.tv.utils.HandoffLog.log("Bubble.showBubble enter showing=%s canDraw=%s caller=%s",
                 showing, canDrawOverlays(), who());
-        if (showing || !canDrawOverlays()) return;
+        if (showing) {
+            // 悬浮球已显示：hold/showDetached 可能刚更新了 title/选集，刷新一次文本
+            applyExpandedText();
+            return;
+        }
+        if (!canDrawOverlays()) return;
         if (bubbleView == null) bubbleView = createBubbleView();
         try {
             windowManager.addView(bubbleView, params);
@@ -399,6 +564,27 @@ public class MusicBubbleManager {
         com.fongmi.android.tv.utils.HandoffLog.log("Bubble.closeBubble CALLED caller=%s", who());
         sticky = false;
         hideBubble(true);
+    }
+
+    /**
+     * 用户主动关闭悬浮球。
+     * ★ 详情页在前台时(detailActive=true)：只隐藏悬浮球 UI，绝不能 stopAll——
+     *   此时悬浮球持有的就是详情页正在播的共享 ExoPlayer，stopAll 会把它 stop/clear，
+     *   导致详情页也跟着不播了。用户意图只是"关掉悬浮球这个控件"。
+     * 只有软件在后台(详情页不可见)时，关闭悬浮球才代表"退出播放"，才真正 stopAll。
+     */
+    private void dismissBubbleByUser() {
+        boolean detailForeground = false;
+        try { detailForeground = isDetailActive(); } catch (Throwable ignored) { }
+        com.fongmi.android.tv.utils.HandoffLog.log("Bubble.dismissBubbleByUser detailForeground=%s", detailForeground);
+        if (detailForeground) {
+            // 详情页在前台：只关闭悬浮球 UI，共享播放器继续供详情页播放
+            closeBubble();
+        } else {
+            // 软件在后台：真正退出播放
+            stopAll();
+            closeBubble();
+        }
     }
 
     /** 设置专辑封面（供播放页加载后调用） */
@@ -527,6 +713,19 @@ public class MusicBubbleManager {
         LinearLayout.LayoutParams lpArtist = new LinearLayout.LayoutParams(-1, -2);
         lpArtist.topMargin = dp(2);
         textBox.addView(artistText, lpArtist);
+        // 选集信息（详情页遥控音乐时显示，如“第3集 / 共1342集”）
+        episodeText = new TextView(appContext);
+        episodeText.setText(TextUtils.isEmpty(heldEpisode) ? "" : heldEpisode);
+        episodeText.setTextColor(0xFF4E9FFF);
+        episodeText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        episodeText.setSingleLine(true);
+        episodeText.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        episodeText.setMarqueeRepeatLimit(-1);
+        episodeText.setHorizontallyScrolling(true);
+        episodeText.setSelected(true);
+        LinearLayout.LayoutParams lpEpisode = new LinearLayout.LayoutParams(-1, -2);
+        lpEpisode.topMargin = dp(1);
+        textBox.addView(episodeText, lpEpisode);
 
         expandedBar.addView(textBox, lpBox);
 
@@ -597,7 +796,7 @@ public class MusicBubbleManager {
         playBtn.setOnClickListener(v -> togglePlay());
         prevBtn.setOnClickListener(v -> playSibling(-1));
         nextBtn.setOnClickListener(v -> playSibling(1));
-        closeBtn.setOnClickListener(v -> { stopAll(); closeBubble(); });
+        closeBtn.setOnClickListener(v -> dismissBubbleByUser());
         expandedBar.setOnTouchListener(makeDragListener(null));
 
         // 长按菜单（拖动中不弹窗）
@@ -673,7 +872,7 @@ public class MusicBubbleManager {
                         case 0: openPlayer(); break;
                         case 1: togglePlay(); break;
                         case 2: playSibling(1); break;
-                        case 3: stopAll(); closeBubble(); break;
+                        case 3: dismissBubbleByUser(); break;
                     }
                 })
                 .create();
@@ -689,12 +888,22 @@ public class MusicBubbleManager {
         try { dialog.show(); } catch (Throwable ignored) { }
     }
 
-    /** 上一首/下一首：悬浮球自己维护队列切歌，不依赖播放页是否存活。
-     *  有页面回调时优先交给页面（同步进度/歌词），没有就用随球携带的队列自行切换。 */
+    /** 上一首/下一首：按悬浮球当前模式选正确路径。
+     *  ★ 详情页在前台(detailActive=true)：走详情页 callback(checkNext/checkPrev 选集)。
+     *  ★ 悬浮球自带播放器(heldPlayer!=null，音乐页已退后台)：必须用悬浮球队列自行切歌，
+     *    绝不能走 sSiblingCallback——那个 callback 可能是详情页/音乐页残留(音乐页 onStop 不注销)，
+     *    会调到已失效页面的 playSibling(player=null) 导致切集无反应。
+     */
     private void playSibling(int step) {
-        SiblingCallback cb = sSiblingCallback;
-        if (cb != null) { try { cb.onSibling(step); return; } catch (Throwable ignored) {} }
-        // 页面不在：用队列自行切歌
+        boolean detailForeground = false;
+        try { detailForeground = isDetailActive(); } catch (Throwable ignored) { }
+        if (detailForeground && externalControl != null) {
+            // 详情页遥控模式：交给详情页选集（只取当前有效且 owner 未销毁的 callback）
+            SiblingCallback cb = currentSiblingCallback();
+            if (cb != null) { try { cb.onSibling(step); return; } catch (Throwable ignored) {} }
+        }
+        // 悬浮球自带播放器模式 / 详情页不可见：用悬浮球队列自行切歌
+        com.fongmi.android.tv.utils.HandoffLog.log("Bubble.playSibling step=%s detailForeground=%s heldPlayer=%s -> switchByQueue", step, detailForeground, heldPlayer != null);
         switchByQueue(step);
     }
 
@@ -730,8 +939,8 @@ public class MusicBubbleManager {
             newLrc = item.optString("lrc");
         } catch (Throwable t) { return; }
         if (TextUtils.isEmpty(newId)) return;
-        // 解析直链可能耗时，放子线程
-        new Thread(() -> {
+        // 解析直链可能耗时，放线程池（避免频繁切歌创建大量短命线程）
+        com.fongmi.android.tv.utils.Task.execute(() -> {
             String realUrl = newId;
             java.util.Map<String, String> header = null;
             try {
@@ -755,9 +964,22 @@ public class MusicBubbleManager {
                 // 更新悬浮球记录的信息
                 heldUrl = playUrl;
                 heldCurrentId = newId;
-                heldTitle = TextUtils.isEmpty(newName) ? heldTitle : newName;
+                // ★ 标题保持剧名不变（不随切集改成选集名）；只更新蓝色选集行。
                 heldLrc = TextUtils.isEmpty(newLrc) ? heldLrc : newLrc;
-                if (titleText != null && !TextUtils.isEmpty(newName)) titleText.setText(newName);
+                // 选集行：用队列里 newId 的位置算“第 N 集 · 共 M 集”
+                try {
+                    if (heldQueueJson != null && !TextUtils.isEmpty(newId)) {
+                        org.json.JSONArray epArr = new org.json.JSONArray(heldQueueJson);
+                        for (int i = 0; i < epArr.length(); i++) {
+                            org.json.JSONObject o = epArr.getJSONObject(i);
+                            if (newId.equals(o.optString("url"))) {
+                                heldEpisode = "第 " + (i + 1) + " 集 · 共 " + epArr.length() + " 集";
+                                break;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) { }
+                if (showing) applyExpandedText();
                 if (artistText != null) artistText.setText("");
                 // 封面：异步加载
                 if (!TextUtils.isEmpty(newPic)) {
@@ -773,9 +995,8 @@ public class MusicBubbleManager {
                     } catch (Throwable ignored) {}
                 }
             });
-        }, "bubble-sibling").start();
+        });
     }
-
     /** 本地文件队列：按当前文件同目录的音乐文件排序切换 */
     private void switchLocalFile(int step) {
         if (heldPlayer == null || TextUtils.isEmpty(heldUrl)) return;
@@ -902,6 +1123,11 @@ public class MusicBubbleManager {
             String a = TextUtils.isEmpty(heldArtist) ? "" : heldArtist;
             artistText.setText(a);
             artistText.setVisibility(TextUtils.isEmpty(a) ? View.GONE : View.VISIBLE);
+        }
+        if (episodeText != null) {
+            String e = TextUtils.isEmpty(heldEpisode) ? "" : heldEpisode;
+            episodeText.setText(e);
+            episodeText.setVisibility(TextUtils.isEmpty(e) ? View.GONE : View.VISIBLE);
         }
     }
 

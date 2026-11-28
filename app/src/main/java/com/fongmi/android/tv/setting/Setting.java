@@ -347,14 +347,26 @@ public class Setting {
         Prefers.put("update", update);
     }
 
-    public static boolean isAdblock() {
+public static boolean isAdblock() {
         return Prefers.getBoolean("adblock", true);
     }
-
     public static void putAdblock(boolean adblock) {
         Prefers.put("adblock", adblock);
     }
-
+    /** 短剧播放页返回时是否回到详情页（默认开；关闭时返回直接回列表） */
+    public static boolean isDramaReturnDetail() {
+        return Prefers.getBoolean("drama_return_detail_enabled", true);
+    }
+    public static void putDramaReturnDetail(boolean enabled) {
+        Prefers.put("drama_return_detail_enabled", enabled);
+    }
+    /** 音乐播放页返回时是否回到详情页（默认开；关闭时返回直接回列表） */
+    public static boolean isMusicReturnDetail() {
+        return Prefers.getBoolean("music_return_detail_enabled", true);
+    }
+    public static void putMusicReturnDetail(boolean enabled) {
+        Prefers.put("music_return_detail_enabled", enabled);
+    }
     public static java.util.List<String> getAdblockKeywords() {
         String json = Prefers.getString("adblock_keywords", "[]");
         try {

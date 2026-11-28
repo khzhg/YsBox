@@ -545,6 +545,8 @@
     <string name="setting_mini_app">海阔小程序</string>
     <string name="setting_debug_float">调试悬浮窗</string>
     <string name="setting_debug_float_desc">实时查看脚本运行日志</string>
+    <string name="setting_drama_detail_page">短剧详情页</string>
+    <string name="setting_music_detail_page">音乐详情页</string>
     <string name="setting_music_detect">音乐识别关键词</string>
     <string name="setting_music_detect_hint">标题或文件名含关键词即进入音乐播放器</string>
     <string name="setting_drama_detect">短剧识别关键词</string>

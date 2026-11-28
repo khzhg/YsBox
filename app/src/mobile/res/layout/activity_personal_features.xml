@@ -192,6 +192,64 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
+            <!-- 短剧详情页开关：关闭时短剧播放页返回直接回列表，不停留详情页 -->
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/dramaDetailPage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_drama_detail_page"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/dramaDetailPageText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    tools:text="开" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <!-- 音乐详情页开关：关闭时音乐播放页返回直接回列表，不停留详情页 -->
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/musicDetailPage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_music_detail_page"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/musicDetailPageText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    tools:text="开" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
             <!-- 音乐识别关键词：标题/文件名含关键词即进音乐播放器 -->
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/musicDetect"

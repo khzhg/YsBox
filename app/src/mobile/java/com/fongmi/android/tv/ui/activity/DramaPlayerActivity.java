@@ -23,6 +23,11 @@ public class DramaPlayerActivity extends VideoActivity {
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic) {
+        start(activity, key, id, name, pic, false);
+    }
+
+    /** 从详情页「短剧」图标进入：adoptPlayback=true 表示接管详情页正在播的共享播放器，不重新起播(无缝)。 */
+    public static void start(Activity activity, String key, String id, String name, String pic, boolean adoptPlayback) {
         if (activity == null || TextUtils.isEmpty(key) || TextUtils.isEmpty(id)) return;
         Intent intent = new Intent(activity, DramaPlayerActivity.class);
         intent.putExtra("name", name);
@@ -31,6 +36,8 @@ public class DramaPlayerActivity extends VideoActivity {
         intent.putExtra("id", id);
         // 走 VideoActivity 的短剧模式：全屏 UI + 全套功能
         intent.putExtra("short_drama", true);
+        // 接管详情页正在播的共享 ExoPlayer：新页 onStart 据此设 adoptPlaybackOnce，只 setPlayer 不 prepare/seek。
+        intent.putExtra("adopt_playback", adoptPlayback);
         activity.startActivity(intent);
     }
 
@@ -51,24 +58,29 @@ public class DramaPlayerActivity extends VideoActivity {
     }
 
     private void backToDetail() {
+        // “短剧详情页”开关关闭：返回时让背后的详情页也结束，直接回列表
+        if (!com.fongmi.android.tv.setting.Setting.isDramaReturnDetail()) {
+            VideoActivity.sFinishDetailOnReturn = true;
+            // 不做播放器交接：详情页即将结束，无需无缝接管
+            finish();
+            return;
+        }
         try {
-            String key = getIntent().getStringExtra("key");
-            String id = getIntent().getStringExtra("id");
-            String name = getIntent().getStringExtra("name");
-            String pic = getIntent().getStringExtra("pic");
-            // 先把当前集数+播放进度落库：新详情页 onStart 早于本页 onDestroy，
-            // 若等 onDestroy 才保存，新页读到的是过期进度。
             saveProgressNow();
             // 开启交接窗口：本页 finish 时 onStop/onDestroy 不得 pause/clear 共享播放器，
-            // 由新详情页原样接管，保证声音和进度不中断。
+            // 由详情页原样接管，保证声音和进度不中断。
             com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(true);
-            if (!TextUtils.isEmpty(key) && !TextUtils.isEmpty(id)) {
-                // 告知新详情页：本次是从短剧播放器返回，详情加载完成后按历史续播
-                VideoActivity.sJustReturnedFromDrama = true;
-                // startDramaDetail：打开详情页，但不再自动进入短剧全屏
-                VideoActivity.startDramaDetail(DramaPlayerActivity.this, key, id, name, pic);
-            }
+            // ★ DramaPlayerActivity 全项目唯一入口是详情页「短剧」图标(onRotate)，背后必有原详情页活着。
+            //   返回只需 finish 让原详情页上前台接管，绝不能 startDramaDetail 新开详情页——
+            //   否则音乐返回后 musicOccupied 残留导致 adopt_playback=false 时，每返回一次就多压一层
+            //   详情页，出现“返回还是详情页、再返回还是详情页”的死循环。
+            //   (adopt_playback 只代表是否接管播放器，不能代表背后有无详情页，绝不用它判断新开页。)
+            VideoActivity.sJustReturnedFromDrama = true;
         } catch (Throwable ignored) { }
-        super.onBackInvoked();
+        // ★ 直接 finish 本播放页，回到后台原详情页/列表。
+        // 不能再调 super.onBackInvoked()：父类 VideoActivity.onBackInvoked() 在短剧模式
+        // (mShortUi != null && dramaModeFromFunc) 时只 exitDramaModeToDetail() 不 finish，
+        // 导致本播放页不关闭，出现“返回后还是详情页/再返回还是详情页”的死循环。
+        finish();
     }
 }

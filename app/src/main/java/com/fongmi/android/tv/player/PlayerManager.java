@@ -60,11 +60,21 @@ public class PlayerManager implements ParseCallback {
     /** 音乐入口直达：强制本次播放按音乐检测（直链无扩展名/关键词时也能跳音乐页），检测后自动清除。 */
     private static volatile boolean sForceMusicOnce = false;
     public static void setForceMusicOnce(boolean force) { sForceMusicOnce = force; }
-    private static boolean checkMusic(String url) {
-        if (sMusicListener == null) return false;
+    /**
+     * 取出并清除“本次强制按音乐检测”标记。
+     * ★ 必须在每次播放起播时无条件调用（哪怕当前没有音乐 listener）：
+     *   否则音乐入口设的 force=true 在 listener 为空时不会被消费，残留到下一次点短剧，
+     *   把短剧误判成音乐 → “点短剧先进播放页又跳音乐页”的 bug。
+     */
+    private static boolean consumeForceMusicOnce() {
         boolean force = sForceMusicOnce;
-        if (force) sForceMusicOnce = false;
-        return force || com.fongmi.android.tv.utils.MusicFormat.isMusic(url);
+        sForceMusicOnce = false;
+        return force;
+    }
+    private static boolean checkMusic(String url) {
+        // 注意：force 的清除已前移到起播点的 consumeForceMusicOnce()，这里只做判断，
+        // 避免“调用点 ml==null 短路导致 checkMusic 不被调用 → force 残留”。
+        return sForceMusicOnce || com.fongmi.android.tv.utils.MusicFormat.isMusic(url);
     }
 
     private final PlayerEffectManager effects;
@@ -629,7 +639,10 @@ public class PlayerManager implements ParseCallback {
         // 原先在起播前拦截 return 会让详情页从未出声、交接时无声音可续。这里先 setMediaItem 起播，
         // 再回调检测，播放页复用同一播放器，切换不换源、声音不断。
         OnMusicDetectedListener ml = sMusicListener;
-        boolean music = ml != null && spec != null && spec.getUrl() != null && checkMusic(spec.getUrl());
+        // ★ 无条件消费 force 标记：哪怕没有 listener 也要清，防止残留到下一次点短剧误判为音乐
+        boolean forceMusic = consumeForceMusicOnce();
+        boolean music = ml != null && spec != null && spec.getUrl() != null
+                && (forceMusic || com.fongmi.android.tv.utils.MusicFormat.isMusic(spec.getUrl()));
         setMediaItem(timeout, startPositionMs);
         if (music) {
             try { ml.onMusicDetected(spec.getUrl(), spec.getHeaders()); } catch (Throwable ignored) { }
@@ -714,7 +727,9 @@ public class PlayerManager implements ParseCallback {
         if (!TextUtils.isEmpty(from)) Notify.show(ResUtil.getString(R.string.parse_from, from));
         if (headers != null) headers.remove(HttpHeaders.RANGE);
         OnMusicDetectedListener ml = sMusicListener;
-        boolean music = ml != null && checkMusic(url);
+        // ★ 无条件消费 force 标记：防止残留到下一次点短剧误判为音乐
+        boolean forceMusic = consumeForceMusicOnce();
+        boolean music = ml != null && (forceMusic || com.fongmi.android.tv.utils.MusicFormat.isMusic(url));
         if (spec != null) spec.setHeaders(headers);
         if (spec != null) spec.setUrl(url);
         // 无缝架构：先让共享播放器真正起播音乐，再通知跳播放页（切换时复用同一播放器，声音不断）。

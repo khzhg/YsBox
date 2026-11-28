@@ -779,7 +779,11 @@
             </ScrollView>
         </LinearLayout>
 
-    <!-- 直达取详情时的加载指示（数据回来后隐藏） -->
+    </FrameLayout>
+
+    <!-- 直达取详情时的加载指示（数据回来后隐藏）。
+         必须置于最外层 FrameLayout、settingsPanel(visibility=gone) 之外，
+         否则代码即使设 VISIBLE 也因父容器 gone 而永远不可见。 -->
     <ProgressBar
         android:id="@+id/sourceLoading"
         android:layout_width="48dp"
@@ -787,6 +791,5 @@
         android:layout_gravity="center"
         android:indeterminateTint="#FFFFFFFF"
         android:visibility="gone" />
-    </FrameLayout>
 
 </FrameLayout>

@@ -198,6 +198,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private boolean mShortDramaMode;
     /** 从短剧播放器返回详情页：详情加载完成后按历史记录续播（集数+进度）。 */
     public static volatile boolean sJustReturnedFromDrama = false;
+    /**
+     * 播放页(短剧/音乐)退出时置位：对应的“返回详情页”开关已关闭，
+     * 背后的详情页一旦 onStart 恢复前台就立即 finish 自己，直接回到列表。
+     * 一次性消费，避免影响后续新开的详情页。
+     */
+    public static volatile boolean sFinishDetailOnReturn = false;
     /** 本次详情页要接管上一页仍在播的共享播放器（一次性，消费后置 false）。 */
     private boolean adoptPlaybackOnce = false;
     private boolean stayOnDetailOnce = false;
@@ -397,6 +403,41 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         intent.putExtra("id", id);
         intent.putExtra("music_direct", true);
         activity.startActivity(intent);
+    }
+
+    /**
+     * 音乐「前台直达 + 后台详情」入口：
+     * 分类页点音乐时调用。详情页带 music_bg_launch 标记启动，它在 checkId() 早期先把音乐页拉到
+     * 前台（用户立即看到播放页，不闪详情页），自己留在后台走完整详情流程解析并起播共享播放器；
+     * 起播后由 onMusicDetectedListener 把数据推给前台音乐页复用同一路 ExoPlayer。
+     * 返回时音乐页 finish 回到后台这个详情页，走 sJustReturnedToDetail 无缝接管，不新开详情页。
+     */
+    public static void startMusicBackground(Activity activity, String key, String id, String name, String pic) {
+        try { com.fongmi.android.tv.player.PlayerManager.setForceMusicOnce(true); } catch (Throwable ignored) { }
+        // 只启动详情页；它在 checkId() 最早期会先把音乐页拉到前台(显示标题/封面 loading)，
+        // 自己留在后台解析并起播共享播放器。返回时音乐页 finish 自然回到这个后台详情页，
+        // 走 sJustReturnedToDetail 无缝接管，不新开详情页。
+        Intent intent = new Intent(activity, VideoActivity.class);
+        intent.putExtra("name", name);
+        intent.putExtra("pic", pic);
+        intent.putExtra("key", key);
+        intent.putExtra("id", id);
+        intent.putExtra("music_direct", true);
+        intent.putExtra("music_bg_launch", true);
+        activity.startActivity(intent);
+    }
+
+    /**
+     * 详情页在后台解析期间，先把音乐页拉到前台显示"标题/封面 + loading"。
+     * 音乐页带 music_wait_detail=true，不自己解析；等本页起播后 onMusicDetectedListener
+     * 会调 openMusicWithUrl → MusicPlayerActivity.start 把数据带给这个已存在的实例复用共享播放器。
+     */
+    private void launchWaitingMusicPlayer() {
+        String name = getIntent().getStringExtra("name");
+        String pic = getIntent().getStringExtra("pic");
+        String key = getIntent().getStringExtra("key");
+        String id = getIntent().getStringExtra("id");
+        com.fongmi.android.tv.ui.activity.MusicPlayerActivity.startWaitingDetail(this, key, id, name, pic);
     }
 
     /** 海阔短剧入口：点条目直接进短剧播放器（进页全屏播放）。 */
@@ -1034,12 +1075,18 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     public void onPlaybackSessionAdopted() {
         // 交接完成，关闭保护窗口
         try { com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(false); } catch (Throwable ignored) { }
+        // 已接管正在播的播放器：此刻声源是本页(短剧/视频)，不是音乐。
+        // 必须清掉 musicOccupied，否则 onTimeChanged() 开头的 isMusicOccupied() 守卫会
+        // 让短剧进度条永远不刷新(从音乐页返回后点短剧图标进播放页，进度条不动就是这个原因)。
+        try { com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(false); } catch (Throwable ignored) { }
         try {
             setStop(false);
             syncPlayerView(player().getPlayer());
             changeHeight();
             setPlaybackMode();
             updateShortProgress();
+            // 接管后立即刷一次短剧 UI 信息(进度/标题/集数)，不依赖首次 onTimeChanged。
+            if (mShortDramaMode) refreshShortDramaInfo();
             hideProgress();
             checkControl();
             loadDetailLyrics();
@@ -1480,6 +1527,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             line.append("第 ").append(pos + 1).append(" 集 · 共 ").append(count).append(" 集");
         }
         mSdEpisode.setText(line);
+        // 同步悬浮球选集信息（详情页遥控音乐/短剧时显示，切换选集实时刷新）
+        try {
+            com.fongmi.android.tv.player.music.MusicBubbleManager.get()
+                    .setEpisode(line.length() > 0 ? line.toString() : null);
+        } catch (Throwable ignored) { }
         mSdSpeed.setText(String.format(java.util.Locale.ROOT, "%.1fx", SD_SPEEDS[mSdSpeedIndex]));
         // 短剧歌词槽：不读歌词缓存，只看线条实例是否真的在播歌词
         if (mSdLyricSlot != null) {
@@ -1741,6 +1793,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             try { lrc = com.fongmi.android.tv.utils.LyricsCache.get(pm == null ? getKey() : pm.getKey()); } catch (Throwable ignored) { }
             if (TextUtils.isEmpty(lrc)) { try { lrc = com.fongmi.android.tv.player.music.MusicBubbleManager.get().getHeldLrc(); } catch (Throwable ignored) { } }
             String cover = getPic();
+            // 封面优先用悬浮球已持有的、当前歌曲自己的封面（来自音乐页/上一首专辑图）；
+            // 否则会把当前详情页（可能是短剧页）的海报误当成歌曲封面，悬浮球就显示成短剧封面。
+            try {
+                String heldCover = com.fongmi.android.tv.player.music.MusicBubbleManager.get().getHeldCover();
+                if (!TextUtils.isEmpty(heldCover)) cover = heldCover;
+            } catch (Throwable ignored) { }
             String queueJson = "";
             String queueFlag = "";
             String currentId = "";
@@ -1766,9 +1824,45 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                     if (f != null) queueFlag = f.getFlag();
                 }
             } catch (Throwable ignored) { }
-            com.fongmi.android.tv.player.music.MusicBubbleManager.get().showDetached(
+            com.fongmi.android.tv.player.music.MusicBubbleManager mgr =
+                    com.fongmi.android.tv.player.music.MusicBubbleManager.get();
+            mgr.showDetached(
                     url, name, TextUtils.isEmpty(getKey()) ? null : getKey(), lrc,
                     cover, queueJson, getKey(), queueFlag, TextUtils.isEmpty(currentId) ? url : currentId);
+            // 悬浮球标题旁显示选集信息：当前集名 / 共 N 集
+            try {
+                if (mEpisodeAdapter != null) {
+                    com.fongmi.android.tv.bean.Episode act = mEpisodeAdapter.getActivated();
+                    int total = mEpisodeAdapter.getItemCount();
+                    if (act != null && total > 0) {
+                        String epName = TextUtils.isEmpty(act.getName()) ? "" : act.getName();
+                        mgr.setEpisode(epName + " / 共" + total + "集");
+                    } else {
+                        mgr.setEpisode(null);
+                    }
+                }
+            } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { }
+    }
+
+    /** 把当前详情页的剧名+选集信息刷到已显示的悬浮球，与直达播放页返回保持一致。 */
+    private void refreshBubbleEpisode() {
+        try {
+            com.fongmi.android.tv.player.music.MusicBubbleManager mgr =
+                    com.fongmi.android.tv.player.music.MusicBubbleManager.get();
+            if (!mgr.isShowing()) return;
+            if (mEpisodeAdapter == null) return;
+            com.fongmi.android.tv.bean.Episode act = mEpisodeAdapter.getActivated();
+            int total = mEpisodeAdapter.getItemCount();
+            int pos = mEpisodeAdapter.getPosition();
+            // 标题统一为剧名（不是选集名），与直达播放页返回一致
+            String vodName = getVodName();
+            if (!TextUtils.isEmpty(vodName)) mgr.setTitle(vodName);
+            if (act != null && total > 0 && pos >= 0) {
+                mgr.setEpisode("第 " + (pos + 1) + " 集 · 共 " + total + " 集");
+                // 灰色副标题：显示当前集名（如音乐文件名/演唱），切集时跟着变
+                if (!TextUtils.isEmpty(act.getName())) mgr.setArtist(act.getName());
+            }
         } catch (Throwable ignored) { }
     }
 
@@ -1782,15 +1876,16 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         // 统一播放：音乐页复用共享 ExoPlayer，此处绝不能 stop，否则会把即将播放的音乐一起停掉
         try {
             String name = getVodName();
-            try {
-                if (mEpisodeAdapter != null) {
-                    com.fongmi.android.tv.bean.Episode ep = mEpisodeAdapter.getActivated();
-                    if (ep != null && !TextUtils.isEmpty(ep.getName())) name = ep.getName();
-                }
-            } catch (Throwable ignored) { }
+            // 标题一律用当前详情的实时剧名，不再用 episode 名（很多源是“02.mp4【570MB】”这种文件名/大小）。
+            // 每首具体歌名由音乐页从播放器 MediaMetadata 实时取。
             String lrc = "";
             try { lrc = com.fongmi.android.tv.utils.LyricsCache.get(getHistoryKey()); } catch (Throwable ignored) { }
             String cover = getPic();
+            // 若悬浮球已持有当前歌曲封面，优先用它，避免把详情页/短剧海报当歌曲封面。
+            try {
+                String heldCover = com.fongmi.android.tv.player.music.MusicBubbleManager.get().getHeldCover();
+                if (!TextUtils.isEmpty(heldCover)) cover = heldCover;
+            } catch (Throwable ignored) { }
             String queueJson = "";
             String queueFlag = "";
             String currentId = "";
@@ -2106,6 +2201,15 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     private void checkId() {
         mMusicDirect = getIntent().getBooleanExtra("music_direct", false);
+        // 「前台直达 + 后台详情」：本详情页刚被启动、还在前台的第一时间把音乐页拉到前台，
+        // 让用户立即看到播放页(标题/封面 + loading)，本页退到后台继续解析起播共享播放器。
+        // 音乐页带 music_wait_detail=true，不会自己重复解析；本页起播后由 onMusicDetectedListener 推数据给它复用。
+        if (mMusicDirect && getIntent().getBooleanExtra("music_bg_launch", false)) {
+            // 音乐页启动后会盖在本页之上，本页自然退到后台；返回时音乐页 finish 自然回到本详情页。
+            // ★ 必须同步立即启动：用 post 会等到本页首帧绘制后才起音乐页，用户会先看到详情页闪一下。
+            //   在 initView(checkId) 阶段直接 startActivity，音乐页在本页可见前就已在前台，杜绝闪烁。
+            try { launchWaitingMusicPlayer(); } catch (Throwable ignored) { }
+        }
         if (getIntent().getBooleanExtra("drama_return_detail", false)) {
             stayOnDetailOnce = true;
             shortDramaShape = !getKey().startsWith("hk_") && com.fongmi.android.tv.utils.ShortDramaHelper.isPluginShortDramaBySite(getKey());
@@ -2546,20 +2650,19 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         else onPlay();
     }
 
-    private void checkNext() {
+private void checkNext() {
         checkNext(true);
     }
-
     private void checkNext(boolean notify) {
         setR1Callback();
         mVod.nextEpisode(notify);
+        refreshBubbleEpisode();
     }
-
     private void checkPrev() {
         setR1Callback();
         mVod.prevEpisode(true);
+        refreshBubbleEpisode();
     }
-
     private void onSetting() {
         if (player() == null) { onNoData(); return; }
         ControlDialog.create().parent(mBinding).parse(isUseParse()).player(player()).show(this);
@@ -2575,23 +2678,33 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void onRotate() {
-        // 与「音频」一致：没有播放链接/播放器时直接提示，不进入短剧模式
-        if (player() == null || player().isEmpty() || TextUtils.isEmpty(player().getUrl())) {
+        // 功能栏「短剧」图标：与列表「直达短剧播放页」走完全相同的逻辑，
+        // 直接新开独立短剧播放页（DramaPlayerActivity = short_drama=true 全套能力）。
+        if (mBinding == null || (mHistory == null && player() == null)) {
             onNoData();
             return;
         }
         setR1Callback();
-        // 功能栏「短剧」图标：在当前详情页内切短剧模式，不启动新Activity。
-        // 进出都是同一个Activity、同一个播放器，天然保活/无缝/不传数据/栈不堆积。
-        if (mShortDramaMode) {
-            setRequestedOrientation(PlaybackOrientation.getEnterFullscreenOrientation(true));
+        String key = getKey();
+        String id = getId();
+        if (TextUtils.isEmpty(key) || TextUtils.isEmpty(id)) {
+            onNoData();
             return;
         }
-        mShortDramaMode = true;
-        dramaModeFromFunc = true;
-        getIntent().putExtra("short_drama", true);
-        setupShortDramaOverlay();
-        enterShortDramaFullscreen();
+        // 先把当前集数+进度落库：新短剧页 onStart 早于本页 onStop，
+        // 不先保存的话新页读到的历史进度是旧的。
+        try { saveProgressNow(); } catch (Throwable ignored) { }
+        // 详情页离场 onStop 默认会 setStop(true) 停掉共享播放器；这里开启交接窗口，
+        // 让本页 onStop 不停播，由新短剧页原样接管，声音/进度不中断（对齐返回详情页的交接逻辑）。
+        try { com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(true); } catch (Throwable ignored) { }
+        // 关键：是否接管取决于当前播的是不是“视频/短剧”本身。
+        // 若当前是音乐(musicOccupied=true)或正在播音乐页交接过来的音频，接管会把音乐带进短剧页，
+        // 表现为短剧页播着音乐、进度条不动。此时不接管，让短剧页按本页 key/id 重新解析起播短剧。
+        boolean canAdopt = !com.fongmi.android.tv.service.PlaybackService.isMusicOccupied();
+        if (!canAdopt) { try { com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(false); } catch (Throwable ignored) { } }
+        // adoptPlayback=true：新短剧页接管本页正在播的共享 ExoPlayer，不重新解析起播，实现无缝。
+        com.fongmi.android.tv.ui.activity.DramaPlayerActivity.start(
+                this, key, id, getVodName(), getPic(), canAdopt);
     }
 
     /** 退出功能图标进入的短剧模式，回到同一个详情页（播放器保活，不finish、不传数据）。 */
@@ -2612,7 +2725,10 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     /** 短剧模式全屏播放（对齐原生短剧进入路径：全屏容器 + 竖屏方向锁定）。 */
     private void enterShortDramaFullscreen() {
-        if (player() == null || player().isEmpty()) return;
+        // 不再因 player 状态拦截短剧 UI：播放走 PlaybackService 托管时，
+        // player()/isEmpty() 可能在切源瞬间短暂不可用，导致点了短剧图标却没反应。
+        // 短剧 UI 与视频层绑定，player 稍后就绪会自然接到同一 PlayerView。
+        if (mShortUi == null) return;
         if (!isFullscreen()) enterFullscreen();
         if (mShortUi != null) mShortUi.setVisibility(View.VISIBLE);
         showShortRail();
@@ -2628,7 +2744,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     /** 详情页点击「音频」：把当前正在播放的音频直链交给音乐播放器。
      *  先把本页播放停掉、并把当前进度带过去，避免两个播放器同时出声且从头播。 */
     private void onAudio() {
-        if (player() == null) { onNoData(); return; }
+if (player() == null) { onNoData(); return; }
         String url = player().getUrl();
         if (TextUtils.isEmpty(url)) { onNoData(); return; }
         long position = 0;
@@ -2644,8 +2760,13 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 if (ep != null && !TextUtils.isEmpty(ep.getName())) name = ep.getName();
             }
         } catch (Throwable ignored) { }
-        // 封面：优先剧集海报，作为音乐播放器的专辑封面
+        // 封面：若当前正在播的是音乐且悬浮球已持有歌曲封面，用歌曲封面；
+        // 否则用剧集海报（从视频/短剧「音频」按钮进来时，海报就是这部剧的图）。
         String cover = getPic();
+        try {
+            String heldCover = com.fongmi.android.tv.player.music.MusicBubbleManager.get().getHeldCover();
+            if (!TextUtils.isEmpty(heldCover) && com.fongmi.android.tv.service.PlaybackService.isMusicOccupied()) cover = heldCover;
+        } catch (Throwable ignored) { }
         // 选集队列：把剧集列表(名称+选集原始url)编码成 JSON 传给音乐播放器。
         // ★ 关键：选集的 url 是 spider 的原始 id（如 base64 串），不是直链；
         //   音乐播放器需要用 siteKey+flag 调 SiteApi.playerContent 才能解析出真实直链+header。
@@ -3615,6 +3736,20 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     @Override
     protected void onStart() {
         super.onStart();
+        // 播放页退出且“返回详情页”开关关闭：背后的详情页一恢复前台就自我结束，直接回到列表。
+        // 排除短剧播放器自身（它 onStart 时标志可能刚被设置），仅普通详情页消费。
+        // ★ 带 music_bg_launch/music_direct 的是分类页新启动的详情页（后台解析音乐推给等待态音乐页），
+        //   属于全新播放会话，绝不能被上一次返回残留的 sFinishDetailOnReturn 误 finish，
+        //   否则后台解析中断、等待态音乐页永远收不到数据（表现为“新音乐加载不出来”）。
+        boolean newMusicBgLaunch = getIntent() != null && getIntent().getBooleanExtra("music_bg_launch", false);
+        if (sFinishDetailOnReturn && !newMusicBgLaunch
+                && !(this instanceof com.fongmi.android.tv.ui.activity.DramaPlayerActivity)) {
+            sFinishDetailOnReturn = false;
+            com.fongmi.android.tv.utils.HandoffLog.log("Detail.onStart finish self (return-detail disabled)");
+            try { finish(); } catch (Throwable ignored) { }
+            try { com.fongmi.android.tv.player.music.MusicBubbleManager.setDetailActive(this, false); } catch (Throwable ignored) { }
+            return;
+        }
         sPlayerOwner = this;
         hasPlayer = true;
         mClock.stop().start();
@@ -3627,9 +3762,15 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         // 从短剧播放器返回：同样保留共享播放器（不要 releaseHeldPlayerOnly），
         // 否则详情页播放层拿不到刚才那一路 ExoPlayer，表现为“播放状态没同步”。
         boolean justReturnedFromDrama = false;
-        if (sJustReturnedFromDrama && getIntent().getBooleanExtra("drama_return_detail", false)) {
+        // ★ 不再依赖 drama_return_detail intent flag：DramaPlayerActivity 返回时统一 finish()
+        //   回到后台原详情页(不打该 flag)，若仍要求 flag，标志无人消费会残留，且无缝接管逻辑失效。
+        //   sJustReturnedFromDrama 唯一设置者是短剧播放器返回，当前页只要不是短剧播放器自身，
+        //   就是合法的接管目标，直接消费即可。
+        if (sJustReturnedFromDrama && !(this instanceof com.fongmi.android.tv.ui.activity.DramaPlayerActivity)) {
             sJustReturnedFromDrama = false;
-            justReturnedFromDrama = true;
+            // 短剧返回与音乐返回互斥：清掉可能残留的音乐返回标记，避免串扰。
+            com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sJustReturnedToDetail = false;
+justReturnedFromDrama = true;
             justReturned = true;
             // 本次改为「接管」：不重发播放请求，直接复用上一页还在播的共享 ExoPlayer，
             // 只把选集 UI 对齐到正在播的那一集，实现无缝对接（不重新缓冲、不卡 0KB/s）。
@@ -3642,6 +3783,21 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 }
             } catch (Throwable ignored) { }
             // 兜底：无论接管成功与否，2 秒后都关闭交接窗口，避免标志泄漏影响后续返回
+            mBinding.getRoot().postDelayed(() -> {
+                try { com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(false); } catch (Throwable ignored) { }
+            }, 2000);
+        }
+        // 从详情页「短剧」图标进入独立短剧播放器：接管本页正在播的共享 ExoPlayer，
+        // 不重新解析起播（否则会缓冲卡顿，无法无缝）。与「从短剧返回详情页」走同一套接管机制。
+        if (getIntent().getBooleanExtra("adopt_playback", false)) {
+            // 不设 justReturned（那是音乐返回态），只开接管开关，避免误触发音乐歌词/悬浮球逻辑。
+            try {
+                if (service() != null && player() != null && player().hasPlaySpec()) {
+                    adoptPlaybackOnce = true;
+                } else {
+                    pendingAdoptOnServiceReady = true;
+                }
+            } catch (Throwable ignored) { }
             mBinding.getRoot().postDelayed(() -> {
                 try { com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(false); } catch (Throwable ignored) { }
             }, 2000);
@@ -3666,12 +3822,16 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             } catch (Throwable ignored) {}
         }
         musicJumped = false;
-        try { com.fongmi.android.tv.player.music.MusicBubbleManager.setDetailActive(true); } catch (Throwable ignored) {}
+        try { com.fongmi.android.tv.player.music.MusicBubbleManager.setDetailActive(this, true); } catch (Throwable ignored) {}
         // 注册音乐直链检测：只有「从音乐播放器返回原详情页」才禁用（音乐已在共享播放器上播，
         // 重复检测会导致重跳循环）；有悬浮球但新打开的详情页必须正常注册，否则音乐内容检测不到、
         // 不跳音乐播放页，会落进短剧播放器/视频层。
         try {
-            if (justReturned) {
+            // ★ 只有真正从音乐页返回(returningFromMusic)才走音乐交接。
+            //   短剧返回时 justReturned 也为 true，但绝不能走这里：
+            //   否则会误清 sJustReturnedToDetail、禁用音乐检测 listener(短剧返回后点音乐不跳播放页)、
+            //   还错调 resumeFromMusicHandoff 读音乐交接数据，造成串扰。
+            if (returningFromMusic) {
                 com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sJustReturnedToDetail = false;
                 com.fongmi.android.tv.player.PlayerManager.setOnMusicDetectedListener(null);
                 musicJumped = false;
@@ -3681,6 +3841,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 // 悬浮球不再遥控详情页：音乐由详情页 playback 层接管
                 com.fongmi.android.tv.player.music.MusicBubbleManager.setExternalControl(null);
             } else {
+                // 短剧返回/普通详情：注册音乐检测，保证点音乐选集能跳播放页
                 registerMusicDetectedListener();
             }
         } catch (Throwable ignored) {}
@@ -3696,11 +3857,17 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 showBubbleForCurrent();
                 loadDetailLyrics();
             }
+            // ★ 悬浮球已显示（含音乐页 onStop hold 的场景，returningFromMusic=false）时，
+            //   同样要把当前详情页选集信息刷到悬浮球，否则标题有了、选集行空白。
+            refreshBubbleEpisode();
+            // 音乐页 onStop hold 可能在本页 onStart 之后 ~500ms 才发生，晚于本次 300ms。
+            // 再延迟一次，确保刷新在 hold 之后，覆盖 hold 对悬浮球信息的最后一次写入。
+            mBinding.getRoot().postDelayed(() -> refreshBubbleEpisode(), 700);
         }, 300);
         // 详情页注册悬浮球切歌回调：悬浮球上一首/下一首走详情页选集
         try {
             bubbleSibling = step -> runOnUiThread(() -> { if (step > 0) checkNext(); else checkPrev(); });
-            com.fongmi.android.tv.player.music.MusicBubbleManager.registerSiblingCallback(bubbleSibling);
+            com.fongmi.android.tv.player.music.MusicBubbleManager.registerSiblingCallback(this, bubbleSibling);
         } catch (Throwable ignored) { }
     }
 
@@ -3711,6 +3878,48 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             runOnUiThread(() -> openMusicWithUrl(url));
         };
         com.fongmi.android.tv.player.PlayerManager.setOnMusicDetectedListener(musicListener);
+    }
+
+    /**
+     * 音乐页/悬浮球实时取“当前详情页正在加载/播放内容”的封面。
+     * 不用跳转时 intent 里带的旧 pic，也不依赖悬浮球缓存，始终以详情页当前 Vod 为准。
+     */
+    public static String getCurrentDetailCover() {
+        VideoActivity a = sPlayerOwner;
+        if (a == null) return null;
+        try {
+            if (a.mCurrentVod != null && !TextUtils.isEmpty(a.mCurrentVod.getPic())) return a.mCurrentVod.getPic();
+        } catch (Throwable ignored) { }
+        try { return a.getPic(); } catch (Throwable ignored) { return null; }
+    }
+    /** 供音乐页 onStop hold 悬浮球时取宿主详情页的剧名（始终显示剧名，不随选集变化）。 */
+    public static String getCurrentDetailTitle() {
+        VideoActivity a = sPlayerOwner;
+        if (a == null) return null;
+        try { return a.getVodName(); } catch (Throwable ignored) { return null; }
+    }
+    /** 供音乐页 onStop hold 悬浮球时取宿主详情页的选集信息（第N集 · 共N集）。 */
+    public static String getCurrentDetailEpisode() {
+        VideoActivity a = sPlayerOwner;
+        if (a == null) return null;
+        try {
+            if (a.mEpisodeAdapter == null) return null;
+            int total = a.mEpisodeAdapter.getItemCount();
+            int pos = a.mEpisodeAdapter.getPosition();
+            if (total > 0 && pos >= 0) return "第 " + (pos + 1) + " 集 · 共 " + total + " 集";
+        } catch (Throwable ignored) { }
+        return null;
+    }
+    /** 供音乐页 hold 悬浮球时取宿主详情页当前集名（灰色副标题，随切集变化）。 */
+    public static String getCurrentDetailEpisodeName() {
+        VideoActivity a = sPlayerOwner;
+        if (a == null) return null;
+        try {
+            if (a.mEpisodeAdapter == null) return null;
+            com.fongmi.android.tv.bean.Episode ep = a.mEpisodeAdapter.getActivated();
+            if (ep != null) return ep.getName();
+        } catch (Throwable ignored) { }
+        return null;
     }
 
     /**
@@ -3738,9 +3947,10 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     @Override
     protected void onStop() {
         super.onStop();
-        try { com.fongmi.android.tv.player.music.MusicBubbleManager.setDetailActive(false); } catch (Throwable ignored) {}
-        // 只有真正离场（不再前台）才放掉存活标志；本实例仍是属主时才许清
-        if (sPlayerOwner == this) {
+        try { com.fongmi.android.tv.player.music.MusicBubbleManager.setDetailActive(this, false); } catch (Throwable ignored) {}
+        // 只有真正离场（不再前台）才放掉存活标志；本实例仍是属主时才许清。
+        // 音乐会话期间保留 sPlayerOwner，音乐页要实时从这里取当前详情页封面。
+        if (sPlayerOwner == this && !com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sMusicSessionActive) {
             hasPlayer = false;
             sPlayerOwner = null;
         }
@@ -3786,7 +3996,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     @Override
     protected void onDestroy() {
-        try { com.fongmi.android.tv.player.music.MusicBubbleManager.unregisterSiblingCallback(bubbleSibling); } catch (Throwable ignored) {}
+        try { com.fongmi.android.tv.player.music.MusicBubbleManager.unregisterSiblingCallback(this, bubbleSibling); } catch (Throwable ignored) {}
         try { com.fongmi.android.tv.player.PlayerManager.setOnMusicDetectedListener(null); } catch (Throwable ignored) {}
         try { com.fongmi.android.tv.player.music.MusicBubbleManager.setExternalControl(null); } catch (Throwable ignored) {}
         // 注意：不在此隐藏悬浮球。详情页销毁时若音乐仍在播，悬浮球应继续常驻（可在其它页面继续控制）；
