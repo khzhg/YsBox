@@ -60,6 +60,73 @@ public class LyricsParser {
         }
     }
 
+    /**
+     * 为没有字级时间戳的行自动生成估算的逐字时间，用于卡拉OK逐字高亮。
+     * 仅作用于传入的显示用 lines，不改动原始歌词文本，也不影响 hasWordTiming() 对真实字级歌词的判断。
+     * 规则：行内字符（中文按字、英文按词/字符）在 [本行起点, 下一行起点] 之间均匀分配；
+     * 末行按 3 秒估算；标点不单独占时长。
+     */
+    public static List<LyricsLine> ensureWordTiming(List<LyricsLine> lines) {
+        if (lines == null || lines.isEmpty()) return lines;
+        List<LyricsLine> out = new ArrayList<>(lines.size());
+        for (int i = 0; i < lines.size(); i++) {
+            LyricsLine line = lines.get(i);
+            if (line.hasWords()) { out.add(line); continue; }
+            String text = line.getText();
+            List<String> tokens = splitForKaraoke(text);
+            if (tokens.isEmpty()) { out.add(line); continue; }
+            long start = line.getTimeMs();
+            long end = (i + 1 < lines.size()) ? lines.get(i + 1).getTimeMs() : start + 3000L;
+            if (end <= start) end = start + 1000L;
+            long span = end - start;
+            // 限制单行跨度，避免间奏过长时把字拖得太慢（最多 8 秒）
+            if (span > 8000L) span = 8000L;
+            int n = tokens.size();
+            long step = Math.max(80L, span / n);
+            List<LyricsWord> words = new ArrayList<>(n);
+            for (int k = 0; k < n; k++) {
+                String token = tokens.get(k);
+                // offset 必须是「相对本行起点」的时间：刷新时用 relative = pos - line.getTimeMs() 比较
+                long ws = k * step;
+                long we = (k == n - 1) ? Math.min(span, ws + step) : ws + step;
+                words.add(new LyricsWord(ws, Math.max(1L, we - ws), token));
+            }
+            // 保留原始显示文本（含标点），words 通过 indexOf 匹配到原文对应位置
+            out.add(new LyricsLine(start, text, words));
+        }
+        return out;
+    }
+
+    /** 逐字分词：中文/日文按单字，连续字母数字按一个词，标点空白忽略。 */
+    private static List<String> splitForKaraoke(String text) {
+        List<String> tokens = new ArrayList<>();
+        if (TextUtils.isEmpty(text)) return tokens;
+        StringBuilder cur = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            boolean letterOrDigit = Character.isLetterOrDigit(c);
+            if (letterOrDigit) {
+                // 中日韩按单字，拉丁字母连续成词
+                boolean cjk = Character.getType(c) == Character.OTHER_LETTER;
+                if (cjk) {
+                    if (cur.length() > 0 && isLatin(cur)) { tokens.add(cur.toString()); cur.setLength(0); }
+                    tokens.add(String.valueOf(c));
+                } else {
+                    cur.append(c);
+                }
+            } else {
+                if (cur.length() > 0) { tokens.add(cur.toString()); cur.setLength(0); }
+            }
+        }
+        if (cur.length() > 0) tokens.add(cur.toString());
+        return tokens;
+    }
+    private static boolean isLatin(StringBuilder sb) {
+        for (int i = 0; i < sb.length(); i++)
+            if (Character.getType(sb.charAt(i)) == Character.OTHER_LETTER) return false;
+        return true;
+    }
+
     public static boolean hasTimedLine(String text) {
         return !TextUtils.isEmpty(text) && TIME.matcher(text).find();
     }

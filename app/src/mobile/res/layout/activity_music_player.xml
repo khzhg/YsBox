@@ -753,7 +753,7 @@
                     <LinearLayout android:id="@+id/lyricSettingBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
                         <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_lyric" app:tint="#FFC9D2E0" />
                         <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/music_lyric_settings" android:textColor="#FFE6E9EF" android:textSize="14sp" />
-                        <com.google.android.material.textview.MaterialTextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="字号" android:textColor="#FF8A94A3" android:textSize="12sp" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="字号/颜色" android:textColor="#FF8A94A3" android:textSize="12sp" />
                     </LinearLayout>
 
                     <LinearLayout android:id="@+id/lyricOffsetBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
@@ -775,7 +775,7 @@
 
                     <LinearLayout android:id="@+id/favoriteListBtn" android:layout_width="match_parent" android:layout_height="50dp" android:background="?attr/selectableItemBackground" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
                         <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_music_fav" app:tint="#FFC9D2E0" />
-                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="我的收藏 / 播放历史" android:textColor="#FFE6E9EF" android:textSize="14sp" />
+                        <com.google.android.material.textview.MaterialTextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="我的收藏" android:textColor="#FFE6E9EF" android:textSize="14sp" />
                     </LinearLayout>
 
                 </LinearLayout>

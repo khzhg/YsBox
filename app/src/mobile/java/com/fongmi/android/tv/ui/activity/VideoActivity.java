@@ -270,6 +270,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private android.widget.ImageView mSdLockIcon;
     private TextView mSdDesc;
     private View mSdDescBtn;
+    private TextView mSdResolution;
     private TextView mSdTimeCur;
     private TextView mSdTimeTotal;
     private View mSdQualityBtn;
@@ -1287,6 +1288,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mSdKeepIcon = mShortUi.findViewById(R.id.sdKeepIcon);
         mSdLockIcon = mShortUi.findViewById(R.id.sdLockIcon);
         mSdDesc = mShortUi.findViewById(R.id.sdDesc);
+        mSdResolution = mShortUi.findViewById(R.id.sdResolution);
         mSdTimeCur = mShortUi.findViewById(R.id.sdTimeCur);
         mSdTimeTotal = mShortUi.findViewById(R.id.sdTimeTotal);
         mSdEpisodes.setOnClickListener(v -> onMore());
@@ -1305,7 +1307,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mSdFlagBtn = mShortUi.findViewById(R.id.sdFlagBtn);
         if (mSdFlagBtn != null) mSdFlagBtn.setOnClickListener(v -> onFlag());
         View sdMore = mShortUi.findViewById(R.id.sdMoreBtn);
-        if (sdMore != null) sdMore.setOnClickListener(v -> showShortMoreMenu());
+        if (sdMore != null) sdMore.setOnClickListener(v -> onSetting());
         mSdDescBtn = mShortUi.findViewById(R.id.sdDescBtn);
         if (mSdDescBtn != null) mSdDescBtn.setOnClickListener(v -> toggleShortDesc());
         // 短剧歌词：把详情页歌词视图移到标题上方的槽里，字号缩小
@@ -1577,6 +1579,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                     .setEpisode(line.length() > 0 ? line.toString() : null);
         } catch (Throwable ignored) { }
         mSdSpeed.setText(String.format(java.util.Locale.ROOT, "%.1fx", SD_SPEEDS[mSdSpeedIndex]));
+        updateShortResolution();
         // 短剧歌词槽：不读歌词缓存，只看线条实例是否真的在播歌词
         if (mSdLyricSlot != null) {
             boolean hasLrc = detailLyrics != null && detailLyrics.getLines() != null && !detailLyrics.getLines().isEmpty();
@@ -2286,6 +2289,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         // 音乐入口优先：same site 可能同时命中短剧插件判断，但列表已判定为音乐，
         // 这里必须强制关掉短剧模式，否则会错误进入短剧播放器。
         if (mMusicDirect) mShortDramaMode = false;
+        // 短剧详情页视频区高度统一 40%（与普通详情页同一布局，只是竖屏剧画面更高）
+        if (mShortDramaMode) shortDramaShape = true;
         if (mShortDramaMode) {
             getIntent().putExtra("short_drama", true);
             // 保活型直达短剧：标记为本页短剧模式，返回时退出短剧模式回本页详情页（保活、不新开页）
@@ -3092,8 +3097,8 @@ if (player() == null) { onNoData(); return; }
     }
 
     private void showControl() {
-        // 短剧模式用专用 UI，横屏控制层永不出现
-        if (mShortUi != null) return;
+        // 短剧UI真正可见(VISIBLE)时才用专用UI；详情页形态(已GONE)应和普通详情页一样弹控制层
+        if (mShortUi != null && mShortUi.getVisibility() == View.VISIBLE) return;
         if (service() == null || isInPictureInPictureMode()) return;
         // 功能条图标常显：无弹幕源时也保留按钮，点击切换弹幕总开关（锁屏时仍隐藏）
         mBinding.danmakuToggle.setVisibility(isLock() ? View.GONE : View.VISIBLE);
@@ -3414,7 +3419,24 @@ if (player() == null) { onNoData(); return; }
         changeHeight();
         checkOrientation();
         maybePromoteShortDrama();
+        updateShortResolution();
         updateOsd();
+    }
+
+    /** 短剧UI底部简介旁的分辨率显示（替代顶部OSD）。 */
+    private void updateShortResolution() {
+        if (mSdResolution == null) return;
+        // checkId 早期(setupShortDramaOverlay)调用时播放器尚未就绪，player() 可能为 null。
+        com.fongmi.android.tv.player.PlayerManager pm = player();
+        if (pm == null) { mSdResolution.setVisibility(View.GONE); return; }
+        int w = pm.getVideoWidth();
+        int h = pm.getVideoHeight();
+        if (w > 0 && h > 0) {
+            mSdResolution.setText(w + "×" + h);
+            mSdResolution.setVisibility(View.VISIBLE);
+        } else {
+            mSdResolution.setVisibility(View.GONE);
+        }
     }
 
     /**
@@ -3460,11 +3482,15 @@ if (player() == null) { onNoData(); return; }
     }
 
     private void updateOsd() {
-        if (isInPictureInPictureMode() || mShortDramaMode) {
+        // 画中画不显示屏显；短剧UI(VISIBLE)有自己的底部信息栏，顶部OSD不显示(分辨率在简介旁)。
+        boolean shortUiVisible = mShortUi != null && mShortUi.getVisibility() == View.VISIBLE;
+        if (isInPictureInPictureMode() || shortUiVisible) {
             mBinding.osd.setVisibility(View.GONE);
             return;
         }
         boolean controlUp = mBinding.control.getRoot().getVisibility() == View.VISIBLE;
+        // 短剧UI VISIBLE 时顶部OSD永久隐藏(已在上面return)，此处不再强制 controlUp，
+        // 让详情页形态(GONE)按普通详情页规则由控制层/开关决定是否显示OSD。
         boolean masterOn = PlayerSetting.isOsdEnabled();
         if (!controlUp && !masterOn) {
             mBinding.osd.setVisibility(View.GONE);
@@ -3601,6 +3627,9 @@ if (player() == null) { onNoData(); return; }
 
     private void setFullscreen(boolean fullscreen) {
         Util.toggleFullscreen(this, this.fullscreen = fullscreen);
+        // 短剧UI只在全屏播放器形态显示；退出全屏回到40%详情页时立即隐藏，
+        // 避免标题/选集/简介/进度条叠在详情页视频区上(无论返回键/旋转/接管哪条路径)。
+        if (!fullscreen && mShortUi != null) mShortUi.setVisibility(View.GONE);
     }
 
     public boolean isUseParse() {
@@ -3702,7 +3731,7 @@ if (player() == null) { onNoData(); return; }
 
     @Override
     public void onSingleTap() {
-        if (mShortUi != null) {
+        if (mShortUi != null && mShortUi.getVisibility() == View.VISIBLE) {
             // 锁定态点画面不切播放/暂停，只能点解锁按钮
             if (isLock()) { if (shortControlsVisible) scheduleShortRailHide(); return; }
             if (shortControlsVisible) scheduleShortRailHide();
@@ -3715,7 +3744,7 @@ if (player() == null) { onNoData(); return; }
 
     @Override
     public void onDoubleTap() {
-        if (mShortUi != null) {
+        if (mShortUi != null && mShortUi.getVisibility() == View.VISIBLE) {
             // 双击呼出右侧功能栏（单击仍保持播放/暂停不变）；锁定态下也允许呼出以点解锁
             showShortRail();
             return;
@@ -3841,6 +3870,16 @@ if (player() == null) { onNoData(); return; }
             com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sJustReturnedToDetail = false;
 justReturnedFromDrama = true;
             justReturned = true;
+            // 短剧站点详情页与普通详情页同一套布局，仅视频区高度按短剧定死 40%。
+            // 播放器返回不打 drama_return_detail flag，这里按站点补判，保证高度与首次进页一致。
+            try {
+                shortDramaShape = !getKey().startsWith("hk_")
+                        && com.fongmi.android.tv.utils.ShortDramaHelper.isPluginShortDramaBySite(getKey());
+                applyInitialVideoHeight();
+            } catch (Throwable ignored) { }
+            // 从短剧播放器返回后是普通详情页形态：只保留 40% 视频区高度，
+            // 必须隐藏短剧专用UI(标题/选集/简介/进度条)，否则会叠在详情页视频区上。
+            if (mShortUi != null) mShortUi.setVisibility(View.GONE);
             // 本次改为「接管」：不重发播放请求，直接复用上一页还在播的共享 ExoPlayer，
             // 只把选集 UI 对齐到正在播的那一集，实现无缝对接（不重新缓冲、不卡 0KB/s）。
             try {

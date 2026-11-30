@@ -299,7 +299,9 @@ public final class CustomColorPickerDialog {
             int text = dual ? DialogThemeHelper.primaryText(a) : colorAt("弹窗文字", 2);
             int accent = dual ? DialogThemeHelper.accent(a) : colorAt("强调色", 3);
             int chipBg = dual ? colors[0] : colorAt("胶囊背景", 4);
-            int chipText = dual ? colors[1] : colorAt("胶囊文字", 5);
+            // 单色调色盘（如逐字高亮色）只有 1 个颜色，胶囊文字用主题文字色，不能取 colors[1]
+            int chipText = dual ? (colors.length >= 2 ? colors[1] : DialogThemeHelper.primaryText(a))
+                    : colorAt("胶囊文字", 5);
             GradientDrawable cardBg = new GradientDrawable();
             cardBg.setCornerRadius(dp(a, 14));
             cardBg.setColor(bg);

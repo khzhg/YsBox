@@ -39,7 +39,20 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
-        dialog.setOnShowListener(d -> setSheet(dialog));
+        dialog.setOnShowListener(d -> {
+            setSheet(dialog);
+            // 首次测量时 RecyclerView 可能还未填充数据，post 到下一帧按真实内容重新夹取高度，
+            // 避免贴底弹窗只露出标题+第一行（收藏列表显示不全）。
+            if (dialog.getWindow() != null && dialog.getWindow().getDecorView() != null)
+                dialog.getWindow().getDecorView().post(() -> {
+                    if (!isAdded() || getContext() == null) return;
+                    FrameLayout sh = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+                    if (sh == null) return;
+                    setHeight(sh, getMaxHeight());
+                    // RecyclerView 需两帧才完成 measure+布局，再补一次，确保内容少时也贴合真实高度
+                    sh.post(() -> { if (isAdded()) setHeight(sh, getMaxHeight()); });
+                });
+        });
         Window window = dialog.getWindow();
         if (window == null) return dialog;
         // 弹窗主题的 android:windowBackground 是「卡片」drawable，而 BottomSheet 窗口是全屏的，
@@ -190,11 +203,14 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
 
     private void setHeight(FrameLayout sheet, int maxHeight) {
         if (maxHeight <= 0) return;
-        // sync measure and clamp (max 50%). Set height BEFORE Behavior EXPANDED,
-        // otherwise the expanded offset is computed from stale height -> sheet sticks to top.
+        ViewGroup.LayoutParams lp = sheet.getLayoutParams();
+        // ★ 关键：measure() 会受当前 lp.height 约束。若上一次已把高度固定成偏小值
+        //（onShow 首帧 RecyclerView 尚未填数据），这里直接测只会一直返回那个小值，弹窗被锁死显示不全。
+        // 先恢复 WRAP_CONTENT 测真实内容高度，再夹取到 max，内容少时也能贴合。
+        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        sheet.setLayoutParams(lp);
         int contentH = measureContentHeight(sheet);
         int h = Math.min(contentH, maxHeight);
-        ViewGroup.LayoutParams lp = sheet.getLayoutParams();
         lp.height = h;
         sheet.setLayoutParams(lp);
     }

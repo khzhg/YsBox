@@ -234,7 +234,7 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         binding.parse.setHasFixedSize(true);
         binding.parse.setItemAnimator(null);
         binding.parse.addItemDecoration(new SpaceItemDecoration(8));
-        binding.parse.setAdapter(new ParseAdapter(this));
+        binding.parse.setAdapter(new ParseAdapter(this, true));
     }
 
     private void setScale(View view) {

@@ -14,6 +14,17 @@ public class LyricsSetting {
     public static final int SOURCE_KUGOU = 7;
     public static final int SOURCE_MIGU = 8;
 
+    /** 逐字高亮颜色；-1 表示跟随主题强调色(themeAccent)。 */
+    public static int getWordHighlightColor() {
+        return Prefers.getInt("lyrics_word_color", -1);
+    }
+    public static void putWordHighlightColor(int color) {
+        Prefers.put("lyrics_word_color", color);
+    }
+    public static boolean hasWordHighlightColor() {
+        return getWordHighlightColor() != -1;
+    }
+
     public static int getSourceMode() {
         return sanitizeSourceMode(Prefers.getInt("lyrics_source_mode", SOURCE_AUTO));
     }

@@ -59,6 +59,28 @@ public class MusicBubbleManager {
     private static volatile boolean detailActive = false;
     /** 常驻模式：一旦显示过就锁定，只有手动关闭/退出软件才能隐藏。 */
     private boolean sticky = false;
+    /** 设置悬浮球强调色（音乐页封面取色后调用），并刷新已显示的 UI。 */
+    public static void setAccentColor(int color) {
+        MusicBubbleManager mgr = get();
+        mgr.accentColor = color;
+        float[] hsv = new float[3];
+        Color.colorToHSV(color, hsv);
+        hsv[2] = Math.min(1f, hsv[2] + 0.12f);   // 稍亮一档用于发光
+        mgr.accentColorLight = Color.HSVToColor(hsv);
+        if (mgr.showing) {
+            try { mgr.refreshProgressArc(); } catch (Throwable ignored) { }
+            try { mgr.applyAccentToViews(); } catch (Throwable ignored) { }
+        }
+    }
+    /** 把强调色刷到悬浮球各控件（视图已创建时调用）。 */
+    private void applyAccentToViews() {
+        if (episodeText != null) episodeText.setTextColor(accentColor);
+        if (playBtn != null) playBtn.setColorFilter(accentColor);
+        if (collapsedBtn != null && collapsedBtn.getBackground() instanceof GradientDrawable) {
+            ((GradientDrawable) collapsedBtn.getBackground()).setStroke(dp(2), accentColor);
+        }
+    }
+
     public static void setDetailActive(Object owner, boolean active) {
         if (active) {
             detailActiveOwner = owner;
@@ -99,6 +121,24 @@ public class MusicBubbleManager {
     private WindowManager.LayoutParams params;
     private boolean showing;
     private boolean expanded;
+    /** 悬浮球强调色：默认跟随胶囊描边色，音乐页取到封面主题色后可覆盖。 */
+    private static int sDefaultAccent = 0xFF4E9FFF;
+    private static int sDefaultAccentLight = 0xFF6E7BFF;
+    static {
+        // 默认取当前胶囊描边色，详情页等不经音乐页取色的场景也能跟随风格
+        try {
+            int c = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardStroke(com.fongmi.android.tv.App.get());
+            if (c != 0) {
+                sDefaultAccent = c;
+                float[] hsv = new float[3];
+                Color.colorToHSV(c, hsv);
+                hsv[2] = Math.min(1f, hsv[2] + 0.12f);
+                sDefaultAccentLight = Color.HSVToColor(hsv);
+            }
+        } catch (Throwable ignored) { }
+    }
+    private int accentColor = sDefaultAccent;
+    private int accentColorLight = sDefaultAccentLight;
     /** 正在拖动悬浮球：用于抑制拖动时的长按弹窗 */
     private boolean bubbleDragging;
 
@@ -643,7 +683,7 @@ heldLrc = null;
         GradientDrawable ballBg = new GradientDrawable();
         ballBg.setShape(GradientDrawable.OVAL);
         ballBg.setColor(0xFF14181F);
-        ballBg.setStroke(dp(2), 0xFF4E9FFF);
+        ballBg.setStroke(dp(2), accentColor);
         collapsedBtn.setBackground(ballBg);
         collapsedBtn.setClipToOutline(true);
         collapsedBtn.setElevation(dp(6));
@@ -732,7 +772,7 @@ heldLrc = null;
         // 选集信息（详情页遥控音乐时显示，如“第3集 / 共1342集”）
         episodeText = new TextView(appContext);
         episodeText.setText(TextUtils.isEmpty(heldEpisode) ? "" : heldEpisode);
-        episodeText.setTextColor(0xFF4E9FFF);
+        episodeText.setTextColor(accentColor);
         episodeText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         episodeText.setSingleLine(true);
         episodeText.setEllipsize(TextUtils.TruncateAt.MARQUEE);
@@ -756,7 +796,7 @@ heldLrc = null;
         // 播放/暂停（蓝色圆形高亮）
         playBtn = new ImageView(appContext);
         playBtn.setImageResource(R.drawable.ic_music_pause);
-        playBtn.setColorFilter(0xFF4E9FFF);
+        playBtn.setColorFilter(accentColor);
         playBtn.setBackground(blueCircleBg());
         playBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
         LinearLayout.LayoutParams lpPlay = new LinearLayout.LayoutParams(dp(34), dp(34));
@@ -842,10 +882,13 @@ heldLrc = null;
 
     private ProgressRingView ringView;
 
+    private static int withAlpha(int color, float mul) {
+        return Color.argb(Math.round(Color.alpha(color) * mul), Color.red(color), Color.green(color), Color.blue(color));
+    }
     private GradientDrawable blueCircleBg() {
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.OVAL);
-        d.setColor(0x2B4E9FFF);
+        d.setColor(withAlpha(accentColor, 0.17f));
         return d;
     }
 
@@ -1276,7 +1319,7 @@ heldLrc = null;
             canvas.drawArc(oval, 0, 360, false, paint);
             // 进度弧（从顶部顺时针）
             if (progress > 0f) {
-                paint.setColor(0xFF4E9FFF);
+                paint.setColor(MusicBubbleManager.get().accentColor);
                 canvas.drawArc(oval, -90, 360 * progress, false, paint);
             }
         }

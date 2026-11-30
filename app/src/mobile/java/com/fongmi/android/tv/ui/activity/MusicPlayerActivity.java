@@ -23,7 +23,6 @@ import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.utils.LyricUtil;
 import com.fongmi.android.tv.utils.Notify;
 
-import com.fongmi.android.tv.ui.custom.GlowSpan;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -101,7 +100,6 @@ public class MusicPlayerActivity extends BaseActivity {
         else applyWallpaperBackground();
         // 歌词复位，等新源解析后按当前 url 从 LyricsCache 精确加载
         lyrics = null;
-        wordLines = null;
         currentLyric = -1;
         try {
             mBinding.lyricText.setText(R.string.music_lyric_none);
@@ -425,12 +423,6 @@ public class MusicPlayerActivity extends BaseActivity {
     private int repeatMode = REPEAT_OFF;
     private List<LyricUtil.Line> lyrics;
     private int currentLyric = -1;
-    /** 逐字歌词：带字级时间戳的行（来自 LyricsParser.parseTimed） */
-    private List<com.fongmi.android.tv.player.lyrics.LyricsLine> wordLines;
-    private int currentWordLine = -1;
-    /** 逐字高亮缓存：上次渲染的行索引 + 已唱字数量，未变则跳过重建 Spannable，减少每 500ms 的字符串开销 */
-    private int lastHighlightLine = -1;
-    private int lastSungCount = -1;
     // 倍速档位
     private static final float[] SPEEDS = {1.0f, 1.25f, 1.5f, 2.0f, 0.75f};
     private static final String[] SPEED_LABELS = {"正常", "1.25倍", "1.5倍", "2倍", "0.75倍"};
@@ -876,7 +868,7 @@ public class MusicPlayerActivity extends BaseActivity {
         });
         if (mBinding.keepScreenSwitch.isChecked())
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        mBinding.lyricSettingBtn.setOnClickListener(v -> showLyricSizeDialog());
+        mBinding.lyricSettingBtn.setOnClickListener(v -> showLyricMenu());
         mBinding.lyricOffsetBtn.setOnClickListener(v -> showLyricOffsetDialog());
         mBinding.abLoopBtn.setOnClickListener(v -> toggleABLoop());
         mBinding.soundBoostBtn.setOnClickListener(v -> showSoundBoostDialog());
@@ -887,6 +879,7 @@ public class MusicPlayerActivity extends BaseActivity {
         mBinding.desktopLyricSwitch.setChecked(getSharedPreferences("music", MODE_PRIVATE).getBoolean("desktop_lyric", false));
         mBinding.nextPreviewCard.setOnClickListener(v -> playSibling(1));
         mBinding.nextPlayBtn.setOnClickListener(v -> playSibling(1));
+        applyAccentToUi();   // 初始就按主题色渲染，避免取色前显示 XML 写死蓝
         mBinding.lyricPanel.setOnClickListener(v -> toggleFullscreenLyric());
         mBinding.seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -1018,6 +1011,8 @@ public class MusicPlayerActivity extends BaseActivity {
 
     // ===== 新 UI：设置面板开合 =====
     private void openSettingsPanel() {
+        // 设置面板背景跟随当前弹窗/胶囊背景色，不再写死 #FF1C1D26
+        applySettingsSheetTheme();
         mBinding.settingsPanel.setVisibility(android.view.View.VISIBLE);
         mBinding.settingsPanel.setAlpha(0f);
         mBinding.settingsPanel.animate().alpha(1f).setDuration(200).start();
@@ -1025,6 +1020,72 @@ public class MusicPlayerActivity extends BaseActivity {
         mBinding.settingsSheet.animate().translationY(0f).setDuration(260)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         updateNextPreview();
+    }
+
+    /** 设置面板背景跟随胶囊风格：底色/描边与胶囊(cardColor/cardStroke)同源，仅上方圆角。 */
+    private void applySettingsSheetTheme() {
+        try {
+            float density = getResources().getDisplayMetrics().density;
+            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+            gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            gd.setColor(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(this));
+            gd.setCornerRadii(new float[]{24f * density, 24f * density, 24f * density, 24f * density, 0f, 0f, 0f, 0f});
+            int sw = Math.max(1, Math.round(1.5f * density));
+            gd.setStroke(sw, com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardStroke(this));
+            mBinding.settingsSheet.setBackground(gd);
+            applySettingsSheetTextTheme();
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * A 方案：设置面板内文字/图标跟随浅色风格。
+     * 浅色档把接近白色/浅灰的文字与图标 tint 换成深色（避免浅底白字）；
+     * 蓝色系分组标题/强调色保留；切回深色档时用 tag 记录的原始色恢复。
+     */
+    private static final int TAG_ORIGINAL_COLOR = 0x7F050101;
+    private void applySettingsSheetTextTheme() {
+        // 与背景同源：明暗由「胶囊背景」决定，目标文字色用胶囊文字色
+        int chipBg = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(this);
+        boolean light = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLight(chipBg);
+        applyPanelTextRecursive(mBinding.settingsSheet, light);
+    }
+    private void applyPanelTextRecursive(android.view.View v, boolean light) {
+        if (v == null) return;
+        if (v instanceof android.widget.TextView) {
+            android.widget.TextView tv = (android.widget.TextView) v;
+            Object tag = tv.getTag(TAG_ORIGINAL_COLOR);
+            if (light) {
+                if (tag == null) tv.setTag(TAG_ORIGINAL_COLOR, tv.getCurrentTextColor());
+                int cur = tv.getCurrentTextColor();
+                if (isNearWhite(cur)) tv.setTextColor(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.textNormal(this));
+            } else if (tag instanceof Integer) {
+                tv.setTextColor((Integer) tag);
+                tv.setTag(TAG_ORIGINAL_COLOR, null);
+            }
+        } else if (v instanceof android.widget.ImageView) {
+            android.widget.ImageView iv = (android.widget.ImageView) v;
+            Object tag = iv.getTag(TAG_ORIGINAL_COLOR);
+            if (light) {
+                if (tag == null) {
+                    // 用 colorFilter 反推当前 tint 不方便，统一按浅色图标处理并记录一个标记
+                    iv.setTag(TAG_ORIGINAL_COLOR, Boolean.TRUE);
+                    iv.setColorFilter(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.textNormal(this));
+                }
+            } else if (tag instanceof Boolean) {
+                // 恢复面板图标默认浅色 tint（XML 中统一 #FFC9D2E0）
+                iv.setColorFilter(0xFFC9D2E0);
+                iv.setTag(TAG_ORIGINAL_COLOR, null);
+            }
+        } else if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) applyPanelTextRecursive(g.getChildAt(i), light);
+        }
+    }
+    /** 亮度接近白/浅灰（中性文字/图标），需要浅底时转深；彩色强调色保留 */
+    private static boolean isNearWhite(int color) {
+        int r = android.graphics.Color.red(color), g = android.graphics.Color.green(color), b = android.graphics.Color.blue(color);
+        int max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
+        return (max - min) < 40 && (0.299 * r + 0.587 * g + 0.114 * b) > 150;
     }
 
     private void closeSettingsPanel() {
@@ -1450,11 +1511,7 @@ public class MusicPlayerActivity extends BaseActivity {
         } else {
             // 没有歌词就明确清空，不联网、不沿用上一首/队列/intent 的歌词。
             lyrics = null;
-            wordLines = null;
             currentLyric = -1;
-            currentWordLine = -1;
-            lastHighlightLine = -1;
-            lastSungCount = -1;
             if (mBinding != null) {
                 if (mBinding.lyricText != null) mBinding.lyricText.setText(R.string.music_lyric_none);
                 if (mBinding.lyricCurrent != null) mBinding.lyricCurrent.setText("");
@@ -1484,35 +1541,6 @@ public class MusicPlayerActivity extends BaseActivity {
                 });
             }
         });
-    }
-
-    /** Fetch a word-level (karaoke) lyric from the engine; replace only if better. */
-    private void loadLyricViaEngineUpgrade(String current) {
-        final int gen = sourceGeneration;
-        final String songUrl = url;
-        try {
-            long dur = player == null ? 0 : player.getDuration();
-            LyricsRequest req = LyricsRequest.fromTitle(
-                    url == null ? "" : url, url == null ? "" : url,
-                    title == null ? "" : title, artist == null ? "" : artist, dur);
-            lyricsRepo.loadPreferWord(req, result -> {
-                try {
-                    if (gen != sourceGeneration || !java.util.Objects.equals(songUrl, url)) return;   // 已切歌，丢弃旧歌词
-                    if (result == null || !result.isValid() || TextUtils.isEmpty(result.getLyrics())) return;
-                    String text = result.getLyrics();
-                    boolean hasWord = false;
-                    java.util.List<com.fongmi.android.tv.player.lyrics.LyricsLine> wl =
-                            com.fongmi.android.tv.player.lyrics.LyricsParser.parseTimed(text);
-                    if (wl != null) for (com.fongmi.android.tv.player.lyrics.LyricsLine ln : wl) if (ln.hasWords()) { hasWord = true; break; }
-                    if (!hasWord) return;
-                    com.fongmi.android.tv.App.post(() -> {
-                        setLyricText(text);
-                        currentLyric = -1;
-                        updateLyric();
-                    });
-                } catch (Throwable ignored) { }
-            });
-        } catch (Throwable ignored) { }
     }
 
     // ===== 新增：歌曲信息弹窗 =====
@@ -1630,16 +1658,9 @@ public class MusicPlayerActivity extends BaseActivity {
         if (lyricAdapter != null) lyricAdapter.notifyDataSetChanged();
         mBinding.lyricList.setVisibility(fullscreenLyric ? android.view.View.VISIBLE : android.view.View.GONE);
         mBinding.lyricPanel.setVisibility(fullscreenLyric ? android.view.View.GONE : android.view.View.VISIBLE);
-        // 逐字行：用 LyricsParser 解析 <ms,duration>字 字级时间戳
-        try {
-            wordLines = com.fongmi.android.tv.player.lyrics.LyricsParser.parseTimed(raw);
-        } catch (Throwable t) { wordLines = null; }
         com.fongmi.android.tv.App.post(() -> {
             if (!lyricOn) return;
             currentLyric = -1;
-            currentWordLine = -1;
-            lastHighlightLine = -1;
-            lastSungCount = -1;
             updateLyric();
         });
     }
@@ -1649,8 +1670,6 @@ public class MusicPlayerActivity extends BaseActivity {
         long pos = (player == null ? 0 : player.getCurrentPosition()) + lyricOffsetMs;
         int idx = LyricUtil.findIndex(lyrics, pos);
         currentLyric = idx;
-        lastHighlightLine = -1;
-        lastSungCount = -1;
         if (lyricAdapter != null) lyricAdapter.notifyDataSetChanged();
         centerLyricLine(idx);
         applyFixedLyricPanel(pos, idx);
@@ -1703,11 +1722,7 @@ public class MusicPlayerActivity extends BaseActivity {
         }
         long pos = (player == null ? 0 : player.getCurrentPosition()) + lyricOffsetMs;
         int idx = LyricUtil.findIndex(lyrics, pos);
-        if (idx == currentLyric) {
-            // 行未变，但仍需刷新逐字高亮
-            refreshWordHighlight(pos);
-            return;
-        }
+        if (idx == currentLyric) return;
         currentLyric = idx;
         if (lyricAdapter != null && mBinding.lyricList.getVisibility() == android.view.View.VISIBLE) {
             lyricAdapter.notifyDataSetChanged();
@@ -1743,65 +1758,6 @@ public class MusicPlayerActivity extends BaseActivity {
         mBinding.lyricNext2.setAlpha(0.42f);
         // 换行滚动动画：当前句轻微上移淡入
         animateLyricLineChange();
-        currentWordLine = -1;
-        refreshWordHighlight(pos);
-    }
-
-    /** 逐字高亮：对齐详情页 LyricsOverlayView 的 karaoke 实现。
-     *  按当前显示行 currentLyric 取同一句歌词，用相对该行起点的时间绘制逐字 span，
-     *  不再用独立的 findLine 定位，也不做脆弱的文本相等 return。 */
-    private void refreshWordHighlight(long pos) {
-        if (wordLines == null || wordLines.isEmpty() || lyrics == null || lyrics.isEmpty()) return;
-        if (currentLyric < 0 || currentLyric >= lyrics.size()) return;
-        // 优先按显示行索引直接对齐（lyrics/wordLines 同源同序）；
-        // 若行数不一致，退回按显示行文本匹配，保证高亮落在当前显示的那一句上。
-        com.fongmi.android.tv.player.lyrics.LyricsLine line = null;
-        if (currentLyric < wordLines.size()) {
-            com.fongmi.android.tv.player.lyrics.LyricsLine candidate = wordLines.get(currentLyric);
-            String cur = lyrics.get(currentLyric).text == null ? "" : lyrics.get(currentLyric).text.trim();
-            String wt = candidate.getText() == null ? "" : candidate.getText().trim();
-            if (cur.equals(wt)) line = candidate;
-        }
-        if (line == null || !line.hasWords()) {
-            // 索引对不齐时：在当前行起点附近按文本找对应的 word 行
-            String cur = lyrics.get(currentLyric).text == null ? "" : lyrics.get(currentLyric).text.trim();
-            for (com.fongmi.android.tv.player.lyrics.LyricsLine candidate : wordLines) {
-                if (!candidate.hasWords()) continue;
-                if (candidate.getText() != null && candidate.getText().trim().equals(cur)) { line = candidate; break; }
-            }
-        }
-        if (line == null || !line.hasWords()) return;
-        long relative = Math.max(0, pos - line.getTimeMs());   // 与详情页一致：相对行起点
-        int key = (int) Math.min(relative, Integer.MAX_VALUE);
-        if (currentLyric == lastHighlightLine && key == lastSungCount) return;
-        lastHighlightLine = currentLyric;
-        lastSungCount = key;
-        String text = line.getText() == null ? "" : line.getText();
-        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(text);
-        if (text.isEmpty()) return;
-        // 整行先白，再按字覆盖：已唱=主题色加粗+glow，未唱=白（详情页用 PRIMARY_COLOR/白色体系）
-        sb.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), 0, text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        int cursor = 0;
-        for (com.fongmi.android.tv.player.lyrics.LyricsWord w : line.getWords()) {
-            String value = w.getText();
-            if (android.text.TextUtils.isEmpty(value)) continue;
-            int start = text.indexOf(value, cursor);
-            if (start < 0) start = text.indexOf(value);
-            if (start < 0) continue;
-            cursor = start + value.length();
-            int stop = Math.min(text.length(), cursor);
-            if (stop <= start) continue;
-            if (relative >= w.getEndOffsetMs()) {
-                sb.setSpan(new android.text.style.ForegroundColorSpan(themeAccent), start, stop, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, stop, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                try { sb.setSpan(new GlowSpan(themeAccent), start, stop, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); } catch (Throwable ignored) {}
-            } else if (relative >= w.getStartOffsetMs()) {
-                sb.setSpan(new android.text.style.ForegroundColorSpan(lighten(themeAccent, 0.35f)), start, stop, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            } else {
-                break;   // 与详情页一致：未唱到的字保持白，后续字不再处理
-            }
-        }
-        mBinding.lyricCurrent.setText(sb);
     }
 
     /** 收藏当前曲目（SharedPreferences 集合持久化）；❤ 变红 */
@@ -1993,7 +1949,7 @@ public class MusicPlayerActivity extends BaseActivity {
         if (player == null) return;
         player.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed));
         mBinding.speedText.setText(speedLabel(speedIndex));
-        mBinding.speedText.setTextColor(speed == 1.0f ? 0xFFB8B8C2 : 0xFF4E9FFF);
+        mBinding.speedText.setTextColor(speed == 1.0f ? 0xFFB8B8C2 : themeAccent);
     }
 
     /** 音效选择面板 */
@@ -2023,7 +1979,7 @@ public class MusicPlayerActivity extends BaseActivity {
         } else {
             sleepDeadline = System.currentTimeMillis() + sleepMinutes * 60_000L;
             mBinding.timerText.setText(getString(R.string.music_timer) + " " + sleepMinutes + "min");
-            mBinding.timerText.setTextColor(0xFF4E9FFF);
+            mBinding.timerText.setTextColor(themeAccent);
         }
     }
 
@@ -2034,7 +1990,7 @@ public class MusicPlayerActivity extends BaseActivity {
         float speed = SPEEDS[speedIndex];
         player.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed));
         mBinding.speedText.setText(speedLabel(speedIndex));
-        mBinding.speedText.setTextColor(speed == 1.0f ? 0xFFB8B8C2 : 0xFF4E9FFF);
+        mBinding.speedText.setTextColor(speed == 1.0f ? 0xFFB8B8C2 : themeAccent);
     }
 
     /** 音效循环：关闭 → 重低音 → 人声 → 关闭（用 ExoPlayer 系统均衡器，简单五段） */
@@ -2088,7 +2044,7 @@ public class MusicPlayerActivity extends BaseActivity {
             try { equalizer.setBandLevel(i, level); } catch (Throwable ignored) { }
         }
         mBinding.effectText.setText(EFFECT_NAMES[idx]);
-        mBinding.effectText.setTextColor(idx == 0 ? 0xFFB8B8C2 : 0xFF4E9FFF);
+        mBinding.effectText.setTextColor(idx == 0 ? 0xFFB8B8C2 : themeAccent);
     }
 
     /** 均衡器：5 段滑块实时调节（系统 Equalizer），对齐预览图均衡器入口 */
@@ -2201,7 +2157,9 @@ public class MusicPlayerActivity extends BaseActivity {
                 .show(getSupportFragmentManager(), "equalizer");
     }
 
-    /** 歌词字号设置 */
+    /** 歌词设置菜单 */
+    private void showLyricMenu() { showLyricSizeDialog(); }
+
     private void showLyricSizeDialog() {
         java.util.List<String> opts = java.util.Arrays.asList("小", "标准", "大", "特大");
         int cur = getSharedPreferences("music", MODE_PRIVATE).getInt("lyric_size", 1);
@@ -2223,7 +2181,7 @@ public class MusicPlayerActivity extends BaseActivity {
         } else {
             sleepDeadline = System.currentTimeMillis() + sleepMinutes * 60_000L;
             mBinding.timerText.setText(getString(R.string.music_timer) + " " + sleepMinutes + "min");
-            mBinding.timerText.setTextColor(0xFF4E9FFF);
+            mBinding.timerText.setTextColor(themeAccent);
         }
     }
 
@@ -2276,7 +2234,7 @@ public class MusicPlayerActivity extends BaseActivity {
         } else if (abStage == 0) {
             abA = player.getCurrentPosition(); abStage = 1;
             mBinding.abLoopText.setText("已设A");
-            mBinding.abLoopText.setTextColor(0xFF4E9FFF);
+            mBinding.abLoopText.setTextColor(themeAccent);
             Notify.show("已设 A 点 " + time(abA));
         } else {
             abB = player.getCurrentPosition();
@@ -2369,9 +2327,20 @@ public class MusicPlayerActivity extends BaseActivity {
     private void showFavoriteHistoryDialog() {
         java.util.List<String> names = new java.util.ArrayList<>();
         java.util.List<String[]> items = new java.util.ArrayList<>();
-        // 只显示收藏
+        // url -> 显示名：优先取播放历史里记录的标题（网络直链/选集 URL 反推只会得到数字 id）
+        java.util.Map<String, String> titleByUrl = new java.util.HashMap<>();
+        try {
+            for (String[] h : com.fongmi.android.tv.utils.MusicPrefs.getHistory(this))
+                if (h != null && h.length >= 2 && !android.text.TextUtils.isEmpty(h[0]) && !android.text.TextUtils.isEmpty(h[1]))
+                    titleByUrl.put(h[0], com.fongmi.android.tv.utils.MusicPrefs.historyLabel(h[1], h.length >= 3 ? h[2] : "", 24));
+        } catch (Throwable ignored) { }
         java.util.Set<String> favs = getSharedPreferences("music", MODE_PRIVATE).getStringSet(FAV_KEY, new java.util.HashSet<>());
-        for (String f : favs) { items.add(new String[]{f, readAudioTitle(f)}); names.add(readAudioTitle(f)); }
+        for (String f : favs) {
+            String label = titleByUrl.get(f);
+            if (android.text.TextUtils.isEmpty(label)) label = readAudioTitle(f);
+            items.add(new String[]{f, label});
+            names.add(label);
+        }
         if (items.isEmpty()) { Notify.show("暂无收藏"); return; }
         com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create("我的收藏", names, -1,
                 idx -> {
@@ -2569,6 +2538,8 @@ public class MusicPlayerActivity extends BaseActivity {
         if (mBinding.repeatText != null && repeatMode != REPEAT_OFF) mBinding.repeatText.setTextColor(themeAccent);
         if (mBinding.shuffleIcon != null && shuffle) mBinding.shuffleIcon.setColorFilter(themeAccent);
         if (mBinding.visualizerRing != null) mBinding.visualizerRing.setAccentColor(themeAccent);
+        // 悬浮球强调色跟随同一主题色
+        try { com.fongmi.android.tv.player.music.MusicBubbleManager.setAccentColor(themeAccent); } catch (Throwable ignored) { }
     }
 
     /** 背景 Ken Burns：缓慢放大+平移，20s 一个来回 */
@@ -2630,14 +2601,6 @@ public class MusicPlayerActivity extends BaseActivity {
     /** dp 转 px */
     private float dpPx(float dp) {
         return dp * getResources().getDisplayMetrics().density;
-    }
-
-    /** 提亮颜色（发光歌词字用） */
-    private static int lighten(int color, float amount) {
-        return android.graphics.Color.rgb(
-                Math.min(255, (int) (android.graphics.Color.red(color) + 255 * amount)),
-                Math.min(255, (int) (android.graphics.Color.green(color) + 255 * amount)),
-                Math.min(255, (int) (android.graphics.Color.blue(color) + 255 * amount)));
     }
 
     /** 进度气泡：跟随拖动位置显示时间 */
@@ -2722,11 +2685,7 @@ public class MusicPlayerActivity extends BaseActivity {
         } catch (Throwable ignored) { }
         com.fongmi.android.tv.utils.MusicPrefs.addHistory(this, url, title, currentEpisodeName);
         lyrics = null;
-        wordLines = null;
         currentLyric = -1;
-        currentWordLine = -1;
-        lastHighlightLine = -1;
-        lastSungCount = -1;
         // 换歌封面回占位（新封面从元数据回来再替换）
         mBinding.coverArt.setImageResource(R.drawable.ic_music_note);
         updateFavTint();

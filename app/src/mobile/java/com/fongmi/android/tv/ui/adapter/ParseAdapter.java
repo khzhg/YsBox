@@ -16,10 +16,16 @@ public class ParseAdapter extends RecyclerView.Adapter<ParseAdapter.ViewHolder> 
 
     private final OnClickListener listener;
     private final List<Parse> mItems;
+    private final boolean dialogChipStyle;
 
     public ParseAdapter(OnClickListener listener) {
+        this(listener, false);
+    }
+    /** dialogChipStyle=true 时解析项套用与其它胶囊一致的弹窗样式(实心紫底白字选中态)。 */
+    public ParseAdapter(OnClickListener listener, boolean dialogChipStyle) {
         this.mItems = VodConfig.get().getParses();
         this.listener = listener;
+        this.dialogChipStyle = dialogChipStyle;
     }
 
     public interface OnClickListener {
@@ -47,7 +53,13 @@ public class ParseAdapter extends RecyclerView.Adapter<ParseAdapter.ViewHolder> 
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Parse item = mItems.get(position);
         holder.binding.text.setText(item.getName());
-        holder.binding.text.setSelected(item.isSelected());
+        if (dialogChipStyle) {
+            // 解析项与其它胶囊统一外观；选中态走 activated(applyDialog 不认 selected)。
+            com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyDialog(holder.binding.text, 8f);
+            holder.binding.text.setActivated(item.isSelected());
+        } else {
+            holder.binding.text.setSelected(item.isSelected());
+        }
         holder.binding.text.setOnClickListener(v -> listener.onItemClick(item));
     }
 
