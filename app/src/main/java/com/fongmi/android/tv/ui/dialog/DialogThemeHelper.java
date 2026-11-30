@@ -32,16 +32,16 @@ public final class DialogThemeHelper {
 
     /** 普通弹窗主题（带 5 种风格的语义色与按钮样式） */
     @StyleRes public static int getTheme() {
-        if (isCustom()) return isLightStyle() ? R.style.Theme_App_DialogIOS : R.style.Theme_App_DialogAmoled;
+        if (isCustom()) return isCustomLight() ? R.style.Theme_App_DialogIOS : R.style.Theme_App_DialogAmoled;
         switch (Setting.getDialogStyle()) {
-            case 0: return R.style.Theme_App_DialogClassic;
+            case 0: return R.style.Theme_App_DialogWhiteFrost;
             case 1: return R.style.Theme_App_DialogWhite;
-            case 2: return R.style.Theme_App_DialogAmoled;
+            case 2: return R.style.Theme_App_DialogTranslucentFrost;
             case 4: return R.style.Theme_App_DialogNeon;
             case 5: return R.style.Theme_App_DialogOriginal;
             case 6: return R.style.Theme_App_DialogFrost;
             case 7: return R.style.Theme_App_DialogViolet;
-            case 8: return R.style.Theme_App_DialogOriginalDark;
+            case 8: return R.style.Theme_App_DialogMint;
             case 3:
             default: return R.style.Theme_App_DialogIOS;
         }
@@ -55,16 +55,16 @@ public final class DialogThemeHelper {
     /** BottomSheet 弹窗专用 overlay：parent=ThemeOverlay.Material3.BottomSheetDialog，
         携带 bottomSheetStyle 白底；BaseBottomSheetDialog.getTheme() 应该用它 */
     @StyleRes public static int getSheetOverlay() {
-        if (isCustom()) return isLightStyle() ? R.style.ThemeOverlay_FongMi_Sheet_White : R.style.ThemeOverlay_FongMi_Sheet_Dark;
+        if (isCustom()) return isCustomLight() ? R.style.ThemeOverlay_FongMi_Sheet_White : R.style.ThemeOverlay_FongMi_Sheet_Dark;
         // BottomSheet 底色跟随 9 种弹窗风格的深浅：暗色风格（星尘/AMOLED/霓虹/雾/紫/深黑）用暗 sheet，
         // 浅色风格（White/iOS/Original）用白 sheet；文字色走 ?attr/colorOnSurface 保证可读，
         // 避免「渐变暗色主题弹白窗」的割裂感。
         switch (Setting.getDialogStyle()) {
+            case 0:
             case 1:
             case 3:
             case 5:
                 return R.style.ThemeOverlay_FongMi_Sheet_White;
-            case 0:
             case 2:
             case 4:
             case 6:
@@ -76,16 +76,16 @@ public final class DialogThemeHelper {
     }
     /** 纯语义色 overlay：给 BottomSheet / SideSheet 用 ContextThemeWrapper 叠加 */
     @StyleRes public static int getOverlay() {
-        if (isCustom()) return isLightStyle() ? R.style.ThemeOverlay_FongMi_Dialog_IOS : R.style.ThemeOverlay_FongMi_Dialog_Amoled;
+        if (isCustom()) return isCustomLight() ? R.style.ThemeOverlay_FongMi_Dialog_IOS : R.style.ThemeOverlay_FongMi_Dialog_Amoled;
         switch (Setting.getDialogStyle()) {
-            case 0: return R.style.ThemeOverlay_XingChen_GlassDialog_Dark;
+            case 0: return R.style.ThemeOverlay_FongMi_Dialog_White;
             case 1: return R.style.ThemeOverlay_FongMi_Dialog_White;
-            case 2: return R.style.ThemeOverlay_FongMi_Dialog_Amoled;
+            case 2: return R.style.ThemeOverlay_FongMi_Dialog_Frost;
             case 4: return R.style.ThemeOverlay_FongMi_Dialog_Neon;
             case 5: return R.style.ThemeOverlay_FongMi_Dialog_Original;
             case 6: return R.style.ThemeOverlay_FongMi_Dialog_Frost;
             case 7: return R.style.ThemeOverlay_FongMi_Dialog_Violet;
-            case 8: return R.style.ThemeOverlay_FongMi_Dialog_OriginalDark;
+            case 8: return R.style.ThemeOverlay_FongMi_Dialog_Mint;
             case 3:
             default: return R.style.ThemeOverlay_FongMi_Dialog_IOS;
         }
@@ -93,16 +93,16 @@ public final class DialogThemeHelper {
 
     /** 透明窗口变体：给 loading / 原 Theme_Translucent_NoTitleBar 的自绘弹窗 */
     @StyleRes public static int getTranslucentTheme() {
-        if (isCustom()) return isLightStyle() ? R.style.Theme_App_DialogIOS_Translucent : R.style.Theme_App_DialogAmoled_Translucent;
+        if (isCustom()) return isCustomLight() ? R.style.Theme_App_DialogIOS_Translucent : R.style.Theme_App_DialogAmoled_Translucent;
         switch (Setting.getDialogStyle()) {
-            case 0: return R.style.Theme_App_DialogClassic_Translucent;
+            case 0: return R.style.Theme_App_DialogWhiteFrost_Translucent;
             case 1: return R.style.Theme_App_DialogWhite_Translucent;
-            case 2: return R.style.Theme_App_DialogAmoled_Translucent;
+            case 2: return R.style.Theme_App_DialogTranslucentFrost_Translucent;
             case 4: return R.style.Theme_App_DialogNeon_Translucent;
             case 5: return R.style.Theme_App_DialogClassic_Translucent;
             case 6:
-            case 7:
-            case 8: return R.style.Theme_App_DialogClassic_Translucent;
+            case 7: return R.style.Theme_App_DialogClassic_Translucent;
+            case 8: return R.style.Theme_App_DialogMint_Translucent;
             case 3:
             default: return R.style.Theme_App_DialogIOS_Translucent;
         }
@@ -111,9 +111,9 @@ public final class DialogThemeHelper {
     /** 当前风格的按钮边框资源（常态=透明底+风格色边框；按下=风格色填充） */
     public static int btnStyleRes() {
         switch (Setting.getDialogStyle()) {
-            case 0: return R.drawable.dialog_btn_style_classic;
+            case 0: return R.drawable.dialog_btn_style_white;
             case 1: return R.drawable.dialog_btn_style_white;
-            case 2: return R.drawable.dialog_btn_style_amoled;
+            case 2: return R.drawable.dialog_btn_style_neon;
             case 4: return R.drawable.dialog_btn_style_neon;
             case 5: return R.drawable.dialog_btn_style_classic;
             case 6:
@@ -200,14 +200,15 @@ public final class DialogThemeHelper {
             // 自定义档：直接构造带边框的 GradientDrawable（资源 ID 无法表达自定义色）
             int bg = Setting.getDialogCustomBg();
             int border = Setting.getDialogCustomBorder();
-            if (bg == -1) bg = isLightStyle() ? 0xFFFFFFFF : 0xFF1A1D24;
-            if (border == -1) border = isLightStyle() ? 0xFFC9CFDA : 0xFF4A9EFF;
+            if (bg == -1) bg = isCustomLight() ? 0xFFFFFFFF : 0xFF1A1D24;
+            if (border == -1) border = isCustomLight() ? 0xFFC9CFDA : 0xFF4A9EFF;
             android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
             gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
             gd.setColor(bg);
             int density = Math.max(1, Math.round(dialog.getContext().getResources().getDisplayMetrics().density));
             gd.setCornerRadius(20f * density);
-            gd.setStroke(Math.max(2, Math.round(2f * density)), border);
+            // 外层大卡片统一 1.5dp（内部胶囊单独 1.0dp，见 ChipThemeHelper.applyDialog）
+            gd.setStroke(Math.max(1, Math.round(1.5f * density)), border);
             dialog.getWindow().setBackgroundDrawable(gd);
             return;
         }
@@ -230,11 +231,11 @@ public final class DialogThemeHelper {
             case 3:
             case 5:
                 return R.drawable.shape_site_dialog_bg;
-            case 2: return R.drawable.bg_dialog_input_amoled;
+            case 2: return R.drawable.bg_dialog_input_neon;
             case 4: return R.drawable.bg_dialog_input_neon;
             case 6: return R.drawable.bg_dialog_frost;
             case 7: return R.drawable.bg_dialog_violet;
-            case 8: return R.drawable.bg_dialog_original_dark;
+            case 8: return R.drawable.bg_dialog_input_amoled;
             case 0:
             default: return R.drawable.dialog_glass_dark;
         }
@@ -242,14 +243,14 @@ public final class DialogThemeHelper {
     /** 当前风格对应的弹窗边框背景（带 stroke）；0 = 不设置（原始风格） */
     static int dialogBackgroundRes() {
         switch (Setting.getDialogStyle()) {
-            case 0: return R.drawable.dialog_glass_dark;
+            case 0: return R.drawable.bg_dialog_white_frost;
             case 1: return R.drawable.bg_dialog_white;
-            case 2: return R.drawable.bg_dialog_dark_amoled;
+            case 2: return R.drawable.bg_dialog_translucent_frost;
             case 4: return R.drawable.bg_dialog_neon;
             case 5: return 0;
             case 6: return R.drawable.bg_dialog_frost;
             case 7: return R.drawable.bg_dialog_violet;
-            case 8: return R.drawable.bg_dialog_original_dark;
+            case 8: return R.drawable.bg_dialog_mint_border;
             case 3:
             default: return R.drawable.bg_dialog_ios;
         }
@@ -512,18 +513,26 @@ public final class DialogThemeHelper {
     public static int cardSurfaceRes(Context c)          { return resolveResId(c, R.attr.dialogCardSurface); }
 
     /** 浅色面板风格：纯白(1) / iOS(3) / 原始(5)。这些风格下文字必须是深色。 */
+    /** 基于当前弹窗真实 surface 色判断明暗（覆盖 IOS/Original 等浅色档，避免写死档位误判） */
+    public static boolean isLightSurface(android.content.Context ctx) {
+        return isLight(surfaceColor(ctx != null ? ctx : com.fongmi.android.tv.App.get()));
+    }
+
+    /** 自定义档明暗：直接读 Setting，绝不调 surfaceColor/resolveColor（否则 getTheme→isLightStyle 无限递归 StackOverflow）。未设背景按深色。 */
+    private static boolean isCustomLight() {
+        int v = Setting.getDialogCustomBg();
+        return v != -1 && isLight(v);
+    }
+
     public static boolean isLightStyle() {
-        int s = Setting.getDialogStyle();
-        if (s == STYLE_CUSTOM) {
-            int bg = Setting.getDialogCustomBg();
-            if (bg != -1) return isLight(bg);
-            return false;
-        }
-        return s == 1 || s == 3 || s == 5;
+        // 自定义档：直接判断，避开 surfaceColor→resolveColor→getTheme 递归
+        if (isCustom()) return isCustomLight();
+        // 内置档：surfaceColor()→resolveColor()→getTheme() 走内置分支，不再回到 isLightStyle，安全
+        return isLight(surfaceColor(com.fongmi.android.tv.App.get()));
     }
     @ColorInt public static int lightTextColor() { return 0xFF101216; }
 
-    private static boolean isLight(@ColorInt int color) {
+    public static boolean isLight(@ColorInt int color) {
         double lum = 0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color);
         return lum > 160;
     }

@@ -187,13 +187,13 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void applyDialogTheme() {
         switch (com.fongmi.android.tv.setting.Setting.getDialogStyle()) {
             case 1: setTheme(R.style.Theme_App_DialogWhite); break;
-            case 2: setTheme(R.style.Theme_App_DialogAmoled); break;
+            case 2: setTheme(R.style.Theme_App_DialogTranslucentFrost); break;
             case 4: setTheme(R.style.Theme_App_DialogNeon); break;
             case 5: setTheme(R.style.Theme_App_DialogOriginal); break;
             case 6: setTheme(R.style.Theme_App_DialogFrost); break;
             case 7: setTheme(R.style.Theme_App_DialogViolet); break;
             case 8: setTheme(R.style.Theme_App_DialogOriginalDark); break;
-            case 0: setTheme(R.style.Theme_App_DialogClassic); break;
+            case 0: setTheme(R.style.Theme_App_DialogWhiteFrost); break;
             case 3:
             default: setTheme(R.style.Theme_App_DialogIOS); break;
         }

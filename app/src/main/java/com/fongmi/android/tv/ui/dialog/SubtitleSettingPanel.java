@@ -333,8 +333,9 @@ final class SubtitleSettingPanel {
         chip.setTag(track);
         chip.setText(track.name());
         chip.setCheckable(true);
-        chip.setSingleLine(true);
-        chip.setEllipsize(TextUtils.TruncateAt.END);
+        // Material Chip 禁止 setEllipsize（会抛 UnsupportedOperationException: chip 不允许滚动文本），
+        // Chip 自带单行截断，无需也不能手动设置 ellipsize。
+        chip.setMaxLines(1);
         return chip;
     }
 

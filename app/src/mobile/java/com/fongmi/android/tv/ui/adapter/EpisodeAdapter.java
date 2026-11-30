@@ -102,41 +102,20 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
      */
     private int computeUniformChipW(android.widget.TextView sample) {
         if (mItems.isEmpty() || sample == null) return 0;
-        android.text.TextPaint paint = new android.text.TextPaint(sample.getPaint());
-        int maxText = 0;
+        java.util.List<String> names = new java.util.ArrayList<>();
         for (Episode e : mItems) {
             String nm = e == null ? null : e.getDisplayName();
-            if (nm == null) nm = "";
-            maxText = Math.max(maxText, (int) Math.ceil(paint.measureText(nm)));
+            names.add(nm == null ? "" : nm);
         }
         int padH = sample.getPaddingLeft() + sample.getPaddingRight();
-        int minChip = com.fongmi.android.tv.utils.ResUtil.dp2px(48);   // 胶囊最小宽度
-        int maxCols = 6;                                                // 一行上限，实际个数由 fit 决定
-        int margin = com.fongmi.android.tv.utils.ResUtil.dp2px(3) * 2;  // 每个 item 左右 margin 合计
-        int avail = com.fongmi.android.tv.utils.ResUtil.getScreenWidth() - com.fongmi.android.tv.utils.ResUtil.dp2px(32);
-        // 理想宽度 = 最长文字 + 内边距（保证文字完整显示，不截断）
-        int ideal = Math.max(minChip, maxText + padH);
-        if (avail <= 0) return ideal;
-
-        // 一行最多能放几个（不提前用 maxCols 截断，先算真实容量）
-        // 一行最多能放几个（按理想宽度算的真实容量）
-        int fit = Math.max(1, avail / Math.max(1, ideal + margin));
-
-        // 铺不满一行：也保持等宽，但宽度至少为高度的 1.6 倍（宽明显比高长），
-        // 同时不小于最长文字所需宽度，保证文字完整、胶囊横向比例好看。
-        if (mItems.size() < fit) {
-            int chipH = com.fongmi.android.tv.utils.ResUtil.dp2px(44); // 与 holder 高度一致
-            int wideMin = (int) (chipH * 1.6f);
-            return Math.max(ideal, Math.max(minChip, wideMin));
-        }
-
-        // 铺得满一行：按理想宽度算出能放几个（cols）。
-        int cols = Math.min(maxCols, fit);
-        // 拉伸少塞 1 个：每个胶囊宽度 = 总宽/cols，N 个刚好铺满一行左右对齐。
-        // 一行只放得下 1 个时就放 1 个，让它占满整行（不再硬塞第 2 个）。
-        if (cols > 1) cols = cols - 1;
-        int chipW = avail / cols - margin;
-        return Math.max(minChip, chipW);
+        int avail = com.fongmi.android.tv.utils.ResUtil.getScreenWidth()
+                - com.fongmi.android.tv.utils.ResUtil.dp2px(32);
+        // 与分类/筛选/播放队列共用同一套等宽铺满算法（减少重复造轮）
+        return com.fongmi.android.tv.ui.dialog.ChipWidthHelper.uniform(
+                names, new android.text.TextPaint(sample.getPaint()), padH,
+                avail, com.fongmi.android.tv.utils.ResUtil.dp2px(3) * 2,
+                com.fongmi.android.tv.utils.ResUtil.dp2px(48), 6,
+                com.fongmi.android.tv.utils.ResUtil.dp2px(44));
     }
     public int getPosition() {
         for (int i = 0; i < mItems.size(); i++) if (mItems.get(i).isSelected()) return i;
@@ -216,7 +195,7 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
         } else {
             AdapterEpisodeGridBinding binding = AdapterEpisodeGridBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
             // 弹窗内跟随弹窗风格；详情页/非弹窗才跟随「胶囊背景」(chip_style)
-            if (dialogMode) com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyDialog(binding.text, 8f);
+            if (dialogMode) com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(binding.text);
             else com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(binding.text, 8f);
             if (autoWidth && uniformChipW <= 0) {
                 // 首次创建时（此时 chip 主题/字号/内边距已就绪）算出统一宽度

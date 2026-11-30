@@ -538,6 +538,7 @@
     <string name="music_repeat_off">顺序播放</string>
     <string name="music_pick_music">选择音乐文件</string>
     <string name="setting_personal_features">个性功能</string>
+    <string name="chip_color_custom">胶囊配色自定义</string>
     <string name="setting_cloud">云端服务</string>
     <string name="setting_pan_login">网盘登录</string>
     <string name="setting_pan_drive_login">网盘登录</string>
@@ -551,6 +552,15 @@
     <string name="setting_music_detect_hint">标题或文件名含关键词即进入音乐播放器</string>
     <string name="setting_drama_detect">短剧识别关键词</string>
     <string name="setting_drama_detect_hint">标题或文件名含关键词即进入短剧播放器</string>
+    <string name="setting_music_ext">音乐后缀名</string>
+    <string name="setting_music_ext_hint">逗号分隔，如 .mp3,.flac,.m4a</string>
+    <string name="detect_reset">重置</string>
+    <string name="theme_export">导出配色</string>
+    <string name="theme_import">导入配色</string>
+    <string name="theme_export_done">配色已复制到剪贴板，可分享给他人</string>
+    <string name="theme_import_hint">粘贴他人分享的配色码</string>
+    <string name="theme_import_bad">配色码无效</string>
+    <string name="theme_import_done">配色已导入</string>
     <string name="setting_episode_chip">选集每行个数</string>
     <string name="setting_episode_chip_hint">在播放详情页点右侧"集"悬浮球，用进度条按字数档调节每行个数（1~6），宽度自动按屏宽均分铺满、左右对称。</string>
     <string name="plugin_search_hint">搜索脚本名</string>

@@ -62,6 +62,7 @@ public class MusicPlayerActivity extends BaseActivity {
         // 清掉上一首的所有元数据，避免残留旧歌名/歌手/歌词/封面/队列。
         artist = "";
         title = intent.getStringExtra("title");
+        currentEpisodeName = null;
         if (TextUtils.isEmpty(title)) title = readAudioTitle(url);
         setHeaderTitle(title);
         setHeaderSub("");
@@ -143,6 +144,17 @@ public class MusicPlayerActivity extends BaseActivity {
         }
     }
 
+    /** 返回键：设置面板打开时只关闭面板，不退出播放器 */
+    @Override
+    protected void onBackInvoked() {
+        if (mBinding != null && mBinding.settingsPanel != null
+                && mBinding.settingsPanel.getVisibility() == android.view.View.VISIBLE) {
+            closeSettingsPanel();
+            return;
+        }
+        super.onBackInvoked();
+    }
+
     @Override
     public void finish() {
         com.fongmi.android.tv.utils.HandoffLog.log("MusicPlayer.finish enter sLaunchedFromDetail=%s sFromDetailOrigin=%s sMusicStopped=%s url=%s pos=%s",
@@ -192,6 +204,9 @@ public class MusicPlayerActivity extends BaseActivity {
                     sHandoffTitle = title;
                     sHandoffLrc = srcLrc;
                     sHandoffCurrentId = currentId;
+                    // 同时留一份持久副本：详情页消费清空 sHandoffXxx 后，悬浮球仍能用它校准当前曲
+                    sLastHandoffUrl = url;
+                    sLastHandoffCurrentId = currentId;
                 }
                 sHandoffPos = player == null ? -1L : player.getCurrentPosition();
             } catch (Throwable ignored) { sHandoffPos = -1L; }
@@ -256,6 +271,11 @@ public class MusicPlayerActivity extends BaseActivity {
     public static volatile String sHandoffLrc = null;
     /** 返回详情页时交接的当前集原始 id（选集 e.getUrl()），用于详情页激活到播放页正在播的那一集。 */
     public static volatile String sHandoffCurrentId = null;
+    /** 最近一次交接的歌直链/当前集 id：sHandoffXxx 被详情页消费清空后仍保留，
+     *  供 showBubbleForCurrent() 用真实交接曲覆盖悬浮球，避免详情页旧 player/episode 状态
+     *  导致悬浮球显示成上一首（日志里 finish=第11集、showDetached=第7集的根因）。 */
+    public static volatile String sLastHandoffUrl = null;
+    public static volatile String sLastHandoffCurrentId = null;
     /** 进程内传递大体积队列/歌词：避免塞进 Intent 超过 Binder 1MB 限制导致 startActivity 失败。 */
     private static volatile String sPendingQueueJson = null;
     private static volatile String sPendingLrc = null;
@@ -355,9 +375,9 @@ public class MusicPlayerActivity extends BaseActivity {
             // 全部从当前播放项的实时元数据取（不再用列表 item 名/文件大小/缓存名）：
             // 封面优先用播放器报告的实时封面。
             applyCover(metadata);
-            // 主标题优先用实时 metadata.title：播放器/详情页解析出的真歌名（如“金志文《为爱痴狂》”），
-            // 覆盖掉进入前暂用的文件名（如“02.mp4【570MB】”）。
-            if (!TextUtils.isEmpty(metadata.title)) {
+            // 主标题：剧集/有声书上下文固定显示剧名（不被 metadata 的“第N集”覆盖，
+            // 保证直达与点音频进入显示一致）；纯音乐才用实时 metadata.title 覆盖文件名。
+            if (!isDramaContext() && !TextUtils.isEmpty(metadata.title)) {
                 String realTitle = String.valueOf(metadata.title);
                 if (!realTitle.equals(title)) {
                     title = realTitle;
@@ -387,6 +407,9 @@ public class MusicPlayerActivity extends BaseActivity {
 
     private String url;
     private String title;
+    /** 当前剧集/队列项名称（如「第1集」「HD」）：短剧上下文 title 固定是剧名，
+     *  历史记录要记这个集名而不是剧名。非队列场景为 null，回退用 title。 */
+    private String currentEpisodeName;
     private String artist;
     /** 当前解析出的真实播放直链（与详情页 player().getUrl() 对齐，用于精确取歌词） */
     private String resolvedRealUrl;
@@ -525,6 +548,7 @@ public class MusicPlayerActivity extends BaseActivity {
         isFromBubble = false;
         // 清掉上一首的所有数据，避免残留旧歌状态导致新数据进来后被旧状态干扰
         url = null;
+        currentEpisodeName = null;
         title = intent.getStringExtra("title");
         sourceKey = Objects.toString(intent.getStringExtra("source_key"), "");
         sourceId = Objects.toString(intent.getStringExtra("source_id"), "");
@@ -538,6 +562,8 @@ public class MusicPlayerActivity extends BaseActivity {
         onlineQueue.clear();
         reuseFromDetailOnce = false;
         sHandoffUrl = null; sHandoffTitle = null; sHandoffLrc = null; sHandoffCurrentId = null; sHandoffPos = -1L;
+        sLastHandoffUrl = null; sLastHandoffCurrentId = null;   // 新一轮播放：丢弃上一次交接副本
+        sLastHandoffUrl = null; sLastHandoffCurrentId = null;   // 新一轮播放：丢弃上一次交接副本
         // 丢弃旧播放器：本轮等待会由后台详情页起播后复用共享播放器
         if (player != null) {
             try { player.removeListener(playerListener); } catch (Throwable ignored) { }
@@ -954,11 +980,14 @@ public class MusicPlayerActivity extends BaseActivity {
                 playFlag = flagName;
                 currentId = queue.get(0)[0];
                 url = currentId;
+                // 历史记录记当前集名称（不是剧名）
+                currentEpisodeName = queue.get(0).length > 1 ? queue.get(0)[1] : null;
                 if (TextUtils.isEmpty(title) || title.equals(sourceId)) { title = queue.get(0)[1]; setHeaderTitle(title); }
             } else {
                 // 兜底：无选集时把原始 id 当直链
                 currentId = sourceId;
                 url = sourceId;
+                currentEpisodeName = null;
             }
         } catch (Throwable t) {
             currentId = sourceId;
@@ -1004,9 +1033,53 @@ public class MusicPlayerActivity extends BaseActivity {
                 mBinding.settingsPanel.setVisibility(android.view.View.GONE)).start();
     }
 
+    /** 是否单曲（只有一个播放链接）：在线队列≤1 且本地同目录无其它音乐。
+     *  单曲场景隐藏「下一首」卡片与歌词面板（单个音频通常没有歌词，显示“暂无歌词”没有意义）。 */
+    private boolean isSingleTrack() {
+        java.util.List<java.io.File> local = null;
+        try { local = listQueue(); } catch (Throwable ignored) { }
+        int onlineN = onlineQueue == null ? 0 : onlineQueue.size();
+        int localN = local == null ? 0 : local.size();
+        return onlineN <= 1 && localN <= 1;
+    }
+
+    /** 依据是否单曲刷新「下一首卡片 / 歌词区」可见性。 */
+    private void applySingleTrackUi() {
+        boolean single = isSingleTrack();
+        if (mBinding.nextPreviewCard != null)
+            mBinding.nextPreviewCard.setVisibility(single ? android.view.View.GONE : android.view.View.VISIBLE);
+        if (single) {
+            lyricOn = false;
+            mBinding.lyricPanel.setVisibility(android.view.View.GONE);
+            if (mBinding.lyricList != null) mBinding.lyricList.setVisibility(android.view.View.GONE);
+        }
+    }
+
+    /** 是否剧集/有声书上下文（来自详情页、分类直达、或多选集队列）：
+     *  此时顶部标题固定显示剧名，不被播放器 metadata 的集名或切歌 displayName 覆盖，
+     *  保证「直达」与「点音频进入」两种入口显示一致。 */
+    private boolean isDramaContext() {
+        if (sFromDetailOrigin || sLaunchedFromDetail) return true;
+        if (!TextUtils.isEmpty(sOriginName)) return true;
+        return onlineQueue != null && onlineQueue.size() > 1;
+    }
+
+    /** 无歌词时的默认显示：很多条目是有声书/音频而非歌曲，不再显示"暂无歌词"，
+     *  改为显示当前标题（有意义信息）；标题为空则留空。 */
+    private void setNoLyricText() {
+        String t = TextUtils.isEmpty(title) ? "" : title;
+        mBinding.lyricText.setText(t);
+    }
+
     /** 更新「下一首」预览卡片：在线队列/本地目录下首曲名 */
     private void updateNextPreview() {
         try {
+            if (isSingleTrack()) {
+                mBinding.nextPreviewCard.setVisibility(android.view.View.GONE);
+                return;
+            } else {
+                mBinding.nextPreviewCard.setVisibility(android.view.View.VISIBLE);
+            }
             String nextName = null;
             if (onlineQueue != null && onlineQueue.size() >= 2) {
                 int idx = -1;
@@ -1255,13 +1328,17 @@ public class MusicPlayerActivity extends BaseActivity {
             applyMediaSource(TextUtils.isEmpty(currentId) ? url : currentId, startPosition);
         }
         startPosition = 0;
-        // 播放历史
-        com.fongmi.android.tv.utils.MusicPrefs.addHistory(this, url, title);
+        // 播放历史：短剧上下文记「剧名 + 选集」，普通音乐记歌名
+        com.fongmi.android.tv.utils.MusicPrefs.addHistory(this, url, title, currentEpisodeName);
         // 进入播放页自动打开歌词面板。歌词加载：非复用路径由 applyResolvedMedia 在播放源
         // （含 source 解析出的歌词）就绪后触发；复用路径（悬浮球进入）没有走解析，这里补一次。
-        lyricOn = true;
-        mBinding.lyricPanel.setVisibility(android.view.View.VISIBLE);
-        if (reuse) loadLyric();
+        // 单曲（只有一个音频链接）不显示“暂无歌词”：隐藏歌词面板与下一首卡片
+        applySingleTrackUi();
+        if (!isSingleTrack()) {
+            lyricOn = true;
+            mBinding.lyricPanel.setVisibility(android.view.View.VISIBLE);
+            if (reuse) loadLyric();
+        }
         updateNextPreview();
         syncPlayIconNow();
     }
@@ -1303,11 +1380,15 @@ public class MusicPlayerActivity extends BaseActivity {
                 : R.string.music_repeat_all;
         mBinding.repeatText.setText(res);
         mBinding.repeatIcon.setImageResource(repeatMode == REPEAT_ONE ? R.drawable.ic_music_repeat_one : R.drawable.ic_music_repeat);
-        mBinding.repeatIcon.setColorFilter(repeatMode == REPEAT_OFF ? 0xFFB8B8C2 : themeAccent);
-        mBinding.repeatText.setTextColor(repeatMode == REPEAT_OFF ? 0xFFB8B8C2 : themeAccent);
+        mBinding.repeatIcon.setColorFilter(repeatMode == REPEAT_OFF ? 0xFFFFFFFF : themeAccent);
+        mBinding.repeatText.setTextColor(repeatMode == REPEAT_OFF ? 0xFFFFFFFF : themeAccent);
     }
 
     private void toggleLyric() {
+        if (isSingleTrack()) {  // 单曲无歌词，不切换、不显示“暂无歌词”
+            mBinding.lyricPanel.setVisibility(android.view.View.GONE);
+            return;
+        }
         lyricOn = !lyricOn;
         mBinding.lyricPanel.setVisibility(lyricOn ? android.view.View.VISIBLE : android.view.View.GONE);
         if (lyricOn && lyrics == null) {
@@ -1454,11 +1535,10 @@ public class MusicPlayerActivity extends BaseActivity {
             sb.append("音质：").append(fmt).append("\n");
         }
         sb.append("文件：").append(android.net.Uri.decode(url));
-        new androidx.appcompat.app.AlertDialog.Builder(this, com.fongmi.android.tv.ui.dialog.DialogThemeHelper.getMusicDarkTheme())
-                .setTitle(R.string.music_info)
-                .setMessage(sb.toString())
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        com.fongmi.android.tv.ui.dialog.MusicSettingDialog.create(
+                getString(R.string.music_info), sb.toString(), null)
+                .positive(getString(android.R.string.ok), null)
+                .show(getSupportFragmentManager(), "info");
     }
 
     // ===== 新增：音量弹窗 =====
@@ -1484,11 +1564,10 @@ public class MusicPlayerActivity extends BaseActivity {
             @Override public void onStopTrackingTouch(android.widget.SeekBar sb) { }
         });
         box.addView(bar, new android.widget.LinearLayout.LayoutParams(-1, -2));
-        new androidx.appcompat.app.AlertDialog.Builder(this, com.fongmi.android.tv.ui.dialog.DialogThemeHelper.getMusicDarkTheme())
-                .setTitle(R.string.music_volume)
-                .setView(box)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        com.fongmi.android.tv.ui.dialog.MusicSettingDialog.create(
+                getString(R.string.music_volume), null, box)
+                .positive(getString(android.R.string.ok), null)
+                .show(getSupportFragmentManager(), "volume");
     }
 
     // ===== 新增：头部文字同步 =====
@@ -1748,6 +1827,11 @@ public class MusicPlayerActivity extends BaseActivity {
 
     /** Tap lyric: replace vinyl disc with scrollable full lyrics; keep top/progress/control/bottom bars. */
     private void toggleFullscreenLyric() {
+        if (isSingleTrack()) {  // 单曲无歌词，忽略歌词入口
+            mBinding.lyricPanel.setVisibility(android.view.View.GONE);
+            if (mBinding.lyricList != null) mBinding.lyricList.setVisibility(android.view.View.GONE);
+            return;
+        }
         fullscreenLyric = !fullscreenLyric;
         if (fullscreenLyric && !lyricOn) toggleLyric();
         // Only hide the vinyl disc area; keep topBar, nextPreview, progress, controls and bottomBar.
@@ -1803,12 +1887,12 @@ public class MusicPlayerActivity extends BaseActivity {
     /** 随机播放开关：队列中随机跳下一首 */
     private void toggleShuffle() {
         shuffle = !shuffle;
-        mBinding.shuffleIcon.setColorFilter(shuffle ? themeAccent : 0xFFB8B8C2);
+        mBinding.shuffleIcon.setColorFilter(shuffle ? themeAccent : 0xFFFFFFFF);
     }
 
     /** 刷新收藏图标颜色（红=已收藏） */
     private void updateFavTint() {
-        if (mBinding.favIcon != null) mBinding.favIcon.setColorFilter(isFav() ? 0xFFFF4E6A : 0xFFB8B8C2);
+        if (mBinding.favIcon != null) mBinding.favIcon.setColorFilter(isFav() ? 0xFFFF4E6A : 0xFFFFFFFF);
     }
 
     /** 随机/顺序取下一首索引 */
@@ -1833,12 +1917,12 @@ public class MusicPlayerActivity extends BaseActivity {
                 if (item[0].equals(key)) cur = i;
             }
             final int curIdx = cur;
-            com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create(
+            com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.createGrid(
                     getString(R.string.music_queue), names, curIdx,
                     idx -> {
                         String[] q = onlineQueue.get(idx);
                         switchMusic(q[0], q[1], q.length > 2 ? q[2] : "", q.length > 3 ? q[3] : "");
-                    }, true
+                    }
                     ).show(getSupportFragmentManager(), "queue");
             return;
         }
@@ -1853,9 +1937,9 @@ public class MusicPlayerActivity extends BaseActivity {
             names.add(display);
             if (f.getAbsolutePath().equals(curPath)) cur = names.size() - 1;
         }
-        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create(
+        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.createGrid(
                 getString(R.string.music_queue), names, cur,
-                idx -> switchMusic(queue.get(idx).getAbsolutePath()), true).show(getSupportFragmentManager(), "queue");
+                idx -> switchMusic(queue.get(idx).getAbsolutePath())).show(getSupportFragmentManager(), "queue");
     }
 
     /** 读取音频文件标题（ID3/元数据），读不到则回退去掉扩展名的文件名。 */
@@ -1899,7 +1983,7 @@ public class MusicPlayerActivity extends BaseActivity {
     private void showSpeedDialog() {
         java.util.List<String> opts = new java.util.ArrayList<>();
         for (String label : SPEED_LABELS) opts.add(label);
-        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create(
+        com.fongmi.android.tv.ui.dialog.MusicOptionsAlertDialog.create(
                 getString(R.string.music_speed_title), opts, speedIndex,
                 idx -> { speedIndex = idx; applySpeed(SPEEDS[idx]); }).show(getSupportFragmentManager(), "speed");
     }
@@ -1915,7 +1999,7 @@ public class MusicPlayerActivity extends BaseActivity {
     /** 音效选择面板 */
     private void showEffectDialog() {
         java.util.List<String> opts = java.util.Arrays.asList(EFFECT_NAMES);
-        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create(
+        com.fongmi.android.tv.ui.dialog.MusicOptionsAlertDialog.create(
                 getString(R.string.music_effect), opts, effectIndex,
                 idx -> applyEffect(idx)).show(getSupportFragmentManager(), "effect");
     }
@@ -1925,7 +2009,7 @@ public class MusicPlayerActivity extends BaseActivity {
         java.util.List<String> opts = java.util.Arrays.asList(
                 getString(R.string.music_timer_off), "15 min", "30 min", "60 min");
         int cur = sleepMinutes == 0 ? 0 : sleepMinutes == 15 ? 1 : sleepMinutes == 30 ? 2 : 3;
-        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create(
+        com.fongmi.android.tv.ui.dialog.MusicOptionsAlertDialog.create(
                 getString(R.string.music_timer), opts, cur,
                 idx -> applyTimer(new int[]{0, 15, 30, 60}[idx])).show(getSupportFragmentManager(), "timer");
     }
@@ -2034,18 +2118,11 @@ public class MusicPlayerActivity extends BaseActivity {
         android.widget.LinearLayout box = new android.widget.LinearLayout(this);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
         box.setPadding(pad, (int) dpPx(14f), pad, (int) dpPx(6f));
-        // 不再使用硬编码近黑底：跟随当前弹窗风格取面板底色 + 描边，避免"黑底方块"
-        int panelColor = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.surfaceColor(this);
-        int strokeColor = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.divider(this);
+        // 不在这里画背景：MusicSettingDialog 本身已有弹窗卡片外观，
+        // 再画一层圆角描边就变成"弹窗里套卡片"（图1）。文字色仍从弹窗风格取。
         int primaryTextColor = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.primaryText(this);
         int secondaryTextColor = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.secondaryText(this);
         int accentColor = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.accent(this);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(dpPx(14f));
-        bg.setColor(panelColor);
-        bg.setStroke((int) dpPx(1f), strokeColor);
-        box.setBackground(bg);
 
         // 顶部说明：统一为「小标题 + 灰色说明」样式
         android.widget.TextView subtitle = new android.widget.TextView(this);
@@ -2118,19 +2195,17 @@ public class MusicPlayerActivity extends BaseActivity {
             rows.addView(row);
         }
 
-        new androidx.appcompat.app.AlertDialog.Builder(this, com.fongmi.android.tv.ui.dialog.DialogThemeHelper.getTheme())
-                .setTitle("均衡器")
-                .setView(box)
-                .setNegativeButton("重置", (d, w) -> applyEffect(0))
-                .setPositiveButton("完成", null)
-                .show();
+        com.fongmi.android.tv.ui.dialog.MusicSettingDialog.create("均衡器", null, box)
+                .negative("重置", (d, w) -> applyEffect(0))
+                .positive("完成", null)
+                .show(getSupportFragmentManager(), "equalizer");
     }
 
     /** 歌词字号设置 */
     private void showLyricSizeDialog() {
         java.util.List<String> opts = java.util.Arrays.asList("小", "标准", "大", "特大");
         int cur = getSharedPreferences("music", MODE_PRIVATE).getInt("lyric_size", 1);
-        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create("歌词字号", opts, cur,
+        com.fongmi.android.tv.ui.dialog.MusicOptionsAlertDialog.create("歌词字号", opts, cur,
                 idx -> {
                     getSharedPreferences("music", MODE_PRIVATE).edit().putInt("lyric_size", idx).apply();
                     float[] sizes = {14f, 18f, 22f, 26f};
@@ -2179,7 +2254,7 @@ public class MusicPlayerActivity extends BaseActivity {
         long[] vals = {2000, 1000, 500, 0, -500, -1000, -2000};
         int cur = 3;
         for (int i = 0; i < vals.length; i++) if (vals[i] == lyricOffsetMs) { cur = i; break; }
-        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create("歌词时间校准（当前 " + lyricOffsetMs + "ms）", opts, cur,
+        com.fongmi.android.tv.ui.dialog.MusicOptionsAlertDialog.create("歌词时间校准（当前 " + lyricOffsetMs + "ms）", opts, cur,
                 idx -> {
                     lyricOffsetMs = vals[idx];
                     com.fongmi.android.tv.utils.MusicPrefs.saveLyricOffset(this, lyricSig(), lyricOffsetMs);
@@ -2248,13 +2323,7 @@ public class MusicPlayerActivity extends BaseActivity {
         android.widget.LinearLayout box = new android.widget.LinearLayout(this);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
         box.setPadding(pad, pad, pad, pad);
-        // 深色底，避免白底吞浅色文字
-        android.graphics.drawable.GradientDrawable sbg = new android.graphics.drawable.GradientDrawable();
-        sbg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-        sbg.setCornerRadius(dpPx(12f));
-        sbg.setColor(0xFF171B24);
-        sbg.setStroke((int) dpPx(1f), 0xFF2A3244);
-        box.setBackground(sbg);
+        // 不画自定义背景：MusicSettingDialog 统一提供弹窗卡片外观，避免"弹窗里套卡片"
         // 低音
         box.addView(sliderLabel("低音增强"));
         android.widget.SeekBar bass = new android.widget.SeekBar(this);
@@ -2288,29 +2357,23 @@ public class MusicPlayerActivity extends BaseActivity {
         }));
         box.addView(rev, new android.widget.LinearLayout.LayoutParams(-1, -2));
 
-        new androidx.appcompat.app.AlertDialog.Builder(this, com.fongmi.android.tv.ui.dialog.DialogThemeHelper.getMusicDarkTheme())
-                .setTitle("音效增强")
-                .setView(box)
-                .setPositiveButton("应用", null)
-                .setNeutralButton("重置", (d, w) -> {
+        com.fongmi.android.tv.ui.dialog.MusicSettingDialog.create("音效增强", null, box)
+                .positive("应用", null)
+                .negative("重置", (d, w) -> {
                     try { bassBoost.setStrength((short) 0); virtualizer.setStrength((short) 0); reverb.setPreset(android.media.audiofx.PresetReverb.PRESET_NONE); } catch (Throwable ignored) {}
                 })
-                .show();
+                .show(getSupportFragmentManager(), "soundBoost");
     }
 
     /** 我的收藏 / 播放历史：用现有弹窗做列表，点项直接播放 */
     private void showFavoriteHistoryDialog() {
         java.util.List<String> names = new java.util.ArrayList<>();
         java.util.List<String[]> items = new java.util.ArrayList<>();
-        // 收藏
+        // 只显示收藏
         java.util.Set<String> favs = getSharedPreferences("music", MODE_PRIVATE).getStringSet(FAV_KEY, new java.util.HashSet<>());
-        for (String f : favs) { items.add(new String[]{f, readAudioTitle(f)}); names.add("[收藏] " + readAudioTitle(f)); }
-        // 历史
-        for (String[] h : com.fongmi.android.tv.utils.MusicPrefs.getHistory(this)) {
-            if (!favs.contains(h[0])) { items.add(h); names.add("[历史] " + (TextUtils.isEmpty(h[1]) ? readAudioTitle(h[0]) : h[1])); }
-        }
-        if (items.isEmpty()) { Notify.show("暂无收藏或历史"); return; }
-        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create("我的收藏 / 播放历史", names, -1,
+        for (String f : favs) { items.add(new String[]{f, readAudioTitle(f)}); names.add(readAudioTitle(f)); }
+        if (items.isEmpty()) { Notify.show("暂无收藏"); return; }
+        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create("我的收藏", names, -1,
                 idx -> {
                     String u = items.get(idx)[0];
                     switchMusic(u, null, false);
@@ -2640,15 +2703,24 @@ public class MusicPlayerActivity extends BaseActivity {
         }
         if (isQueueId) currentId = newUrl; else currentId = "";
         url = newUrl;
-        title = TextUtils.isEmpty(displayName) ? readAudioTitle(newUrl) : displayName;
-        setHeaderTitle(title);
+        // 历史记录用集名：队列切歌带上来的 displayName 就是当前集名称（如「第1集」「HD」），
+        // 短剧上下文 title 固定是剧名，历史若用 title 就会记成剧名（用户要求记集名）。
+        currentEpisodeName = (isQueueId && !TextUtils.isEmpty(displayName)) ? displayName : null;
+        // 剧集/有声书：顶部固定剧名，切集不把标题改成集名（灰色副标题/悬浮球才显示集名）
+        if (!isDramaContext() && !TextUtils.isEmpty(displayName)) {
+            title = displayName;
+            setHeaderTitle(title);
+        } else if (TextUtils.isEmpty(title)) {
+            title = readAudioTitle(newUrl);
+            setHeaderTitle(title);
+        }
         lastSavePos = 0;
         // 进度条与时间先归零，避免旧歌进度残留到新歌界面
         try {
             mBinding.position.setText(time(0));
             mBinding.seek.setProgress(0);
         } catch (Throwable ignored) { }
-        com.fongmi.android.tv.utils.MusicPrefs.addHistory(this, url, title);
+        com.fongmi.android.tv.utils.MusicPrefs.addHistory(this, url, title, currentEpisodeName);
         lyrics = null;
         wordLines = null;
         currentLyric = -1;
@@ -2689,7 +2761,12 @@ public class MusicPlayerActivity extends BaseActivity {
         long duration = player.getDuration();
         long position = player.getCurrentPosition();
         mBinding.position.setText(time(position));
-        if (duration > 0) mBinding.seek.setProgress((int) (100 * position / duration));
+        if (duration > 0) {
+            int pct = (int) (100 * position / duration);
+            mBinding.seek.setProgress(pct);
+            // 卡拉OK式波形：随播放进度推进「已播放/未播放」分界
+            if (mBinding.visualizerRing != null) mBinding.visualizerRing.setProgress(position / (float) duration);
+        }
         syncPlayIconNow();   // 图标始终反映真实播放状态（修复复用播放器时图标不同步）
         // 详情页进度与悬浮球进度弧同步（两者共享同一 player）
         try { com.fongmi.android.tv.player.music.MusicBubbleManager.get().refreshProgressNow(); } catch (Throwable ignored) { }
@@ -2796,24 +2873,33 @@ public class MusicPlayerActivity extends BaseActivity {
         try { com.fongmi.android.tv.player.music.MusicBubbleManager.registerSiblingCallback(this, siblingCallback); } catch (Throwable ignored) {}
         // 保险：若本页 player 已被释放/无效，置空后统一走取回逻辑，避免死 player 占位
         if (player != null && !player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) player = null;
-        if (player == null && bubble.hasAnyPlayer() && isFromBubble) {
-            // 仅当用户是【点悬浮球】进来时，才接管悬浮球那一路（否则会覆盖用户刚点击的歌曲）
+        if (player == null && bubble.hasAnyPlayer()) {
+            // ★ 关键修复：本页 player 已被 onStop 交给悬浮球并置 null。此时无论是否
+            //   「点悬浮球」进来（从详情页点进播放页也属于这种），都必须先把悬浮球持有的
+            //   那一路取回续播。旧逻辑只在 isFromBubble 时取回，其他情况走 releaseHeld()
+            //   把唯一在播的播放器销毁 → 无声/暂停（日志 onStart:2879 后 finish pos=-1）。
             String heldU = bubble.getHeldUrl();
             player = bubble.retrieve(heldU);
-            if (player != null) { releaseActivePlayer(player); syncFromBubble(); rebindPlayer(); }
+            if (player != null) {
+                releaseActivePlayer(player);
+                // 从悬浮球恢复：用悬浮球记录的队列/封面/歌词还原本页，再挂监听器。
+                syncFromBubble();
+                rebindPlayer();
+            } else {
+                // 取回失败：至少别让悬浮球继续占着一路无声播放器
+                bubble.releaseHeld();
+            }
         } else if (!isFromBubble && bubble.hasAnyPlayer()) {
-            // ★ 换源/选新音乐进播放页（非点悬浮球）：无论 heldPlayer 是否等于当前 player，
-            //   都必须彻底销毁旧悬浮球数据。共享播放器那一刻还被悬浮球持有(@shared)，
-            //   旧条件 bubble.getHeldPlayer()!=player 不成立会漏清，导致旧短剧封面/队列
-            //   在 syncFromBubble/showBubbleForCurrent 时覆盖新音乐数据。
-            //   播放器本体不 release（共享实例还要用），只清数据字段。
-            if (bubble.getHeldPlayer() != player) bubble.releaseHeld();
-            else bubble.clearHeldData();
-        } else if (bubble.hasAnyPlayer() && bubble.getHeldPlayer() != player) {
-            // 兜底：其他场景释放悬浮球那一路，避免两路声音互相覆盖
-            bubble.releaseHeld();
+            // 本页已有 player（新歌/换源进来的），悬浮球那一路是旧的：
+            // 只清悬浮球数据，避免旧短剧封面/队列覆盖新音乐数据；播放器本体不 release。
+            bubble.clearHeldData();
         }
         if (player != null) player.play();
+        // 关键修复：onStop 里 removeListener 后 listenerAttached 仍为 true，
+        // 从详情页返回时若 player 是复用的同一实例，setupPlayer/rebindPlayer 都不会重跑，
+        // 监听器永久缺失 → onIsPlayingChanged 不再触发 → 实际在播但播放按钮停在 ▶。
+        // 这里无条件重新挂载监听器（幂等：先 remove 再 add），并立即同步图标/动画。
+        if (player != null) rebindPlayer();
         // play() 是异步的，延迟刷新图标确保显示暂停态（正在播放）
         handler.postDelayed(this::syncPlayIconNow, 200);
         // 去重：onStart 可能被多次调用（从悬浮球返回/配置变化），
@@ -2930,10 +3016,9 @@ public class MusicPlayerActivity extends BaseActivity {
     private void showOverlayPermissionDialog() {
         try {
             if (isFinishing() || isDestroyed()) return;
-            new android.app.AlertDialog.Builder(this)
-                    .setTitle("开启悬浮窗权限")
-                    .setMessage("退出后继续后台播放需要悬浮窗权限，是否现在去开启？")
-                    .setPositiveButton("去开启", (d, w) -> {
+            com.fongmi.android.tv.ui.dialog.MusicSettingDialog.create("开启悬浮窗权限",
+                            "退出后继续后台播放需要悬浮窗权限，是否现在去开启？", null)
+                    .positive("去开启", (d, w) -> {
                         try {
                             Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                     android.net.Uri.parse("package:" + getPackageName()));
@@ -2943,8 +3028,8 @@ public class MusicPlayerActivity extends BaseActivity {
                             catch (Throwable ignored) { }
                         }
                     })
-                    .setNegativeButton("取消", null)
-                    .show();
+                    .negative("取消", null)
+                    .show(getSupportFragmentManager(), "overlayPermission");
         } catch (Throwable ignored) { }
     }
 
@@ -3035,6 +3120,8 @@ public class MusicPlayerActivity extends BaseActivity {
         if (player == null) return;
         try { player.removeListener(playerListener); } catch (Throwable ignored) {}
         player.addListener(playerListener);
+        listenerAttached = true;
+        listenerOnPlayer = player;
         try { if (mediaKeys == null) mediaKeys = new com.fongmi.android.tv.utils.MusicMediaKeys(this, player); } catch (Throwable ignored) {}
         mBinding.duration.setText(time(player.getDuration()));
         mBinding.position.setText(time(player.getCurrentPosition()));

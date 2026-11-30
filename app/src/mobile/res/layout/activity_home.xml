@@ -24,14 +24,87 @@
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/navigation"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="66dp"
             android:background="@drawable/bg_nav_capsule"
             app:elevation="0dp"
-            app:itemIconTint="@color/selector_nav"
-            app:itemIconSize="24dp"
-            app:labelVisibilityMode="unlabeled"
+            app:itemIconTint="@android:color/transparent"
+            app:itemIconSize="1dp"
+            app:itemTextColor="@android:color/transparent"
             app:itemRippleColor="@null"
             app:itemHorizontalTranslationEnabled="false"
             app:menu="@menu/menu_nav" />
+        <!-- 自绘底栏：图标在上、文字在下，整体在胶囊内垂直居中；点击透传给下层 navigation -->
+        <LinearLayout
+            android:id="@+id/navOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="66dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clickable="false"
+            android:focusable="false">
+            <LinearLayout
+                android:id="@+id/navItemVod"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+                <ImageView
+                    android:id="@+id/navIconVod"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_nav_vod" />
+                <TextView
+                    android:id="@+id/navLabelVod"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/nav_vod"
+                    android:textSize="11sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/navItemLive"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+                <ImageView
+                    android:id="@+id/navIconLive"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_nav_live" />
+                <TextView
+                    android:id="@+id/navLabelLive"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/nav_live"
+                    android:textSize="11sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/navItemSetting"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+                <ImageView
+                    android:id="@+id/navIconSetting"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_nav_setting" />
+                <TextView
+                    android:id="@+id/navLabelSetting"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/nav_setting"
+                    android:textSize="11sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </LinearLayout>
     </FrameLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

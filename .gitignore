@@ -40,3 +40,8 @@ google-services.json
 
 # 本地备份文件
 *.bak_*
+
+# 本地编译产物与构建脚本
+dist/
+_tools/build.sh
+build_music_player.sh

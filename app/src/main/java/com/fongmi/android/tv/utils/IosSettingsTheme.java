@@ -72,21 +72,11 @@ public final class IosSettingsTheme {
     public static int groupCardColor() { return cardBgForStyle(); }
 
     private static int cardBgForStyle() {
-        int style = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.getStyle();
-        switch (style) {
-            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_SOLID_DARK: return 0xFF2A2E37;
-            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_SOLID_WHITE: return 0xFFFFFFFF;
-            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_BLUE_GLASS: return 0xFF24529C;
-            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_MINIMAL: return 0xE61C1C22;
-            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_CUSTOM: {
-                int c = com.fongmi.android.tv.setting.Setting.getChipCustomBg();
-                return c == -1 ? 0xFF2A2E37 : c;
-            }
-            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_GLASS: return LIGHT_CARD;
-            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_DARK: return DARK_CARD;
-            case com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_FOLLOW:
-            default: return isLight() ? LIGHT_CARD : DARK_CARD;
-        }
+        // 设置页卡片与「胶囊背景」所有档位同源：直接复用 ChipThemeHelper.cardColor()。
+        // 这样极光玻璃/深色沉稳/浅色磨砂/渐变融壁/自定义/跟随弹窗风格等全部档位，
+        // 设置页卡片与其他胶囊（底部导航、详情页线路等）颜色完全一致。
+        return com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(
+                com.fongmi.android.tv.App.get());
     }
 
     /** 是否浅色胶囊背景档（与 ChipThemeHelper 全档位同口径，复用 isChipLight） */
@@ -160,10 +150,9 @@ public final class IosSettingsTheme {
                 break;
             case TAG_SECTION:
                 if (v instanceof TextView) {
-                    // 分组标题跟随「主界面主题色」，颜色解析统一交给 GroupHeaderUtil，
-                    // 保证设置页(ios_section)与增强功能等页(group_header)的取色逻辑完全一致。
-                    int accent = GroupHeaderUtil.themeColor(v.getContext());
-                    ((TextView) v).setTextColor(accent != 0 ? accent : txt(light ? LIGHT_VALUE : DARK_VALUE, 0.7f));
+                    // 用户要求：分组标题默认固定白色、小字号，不跟随主题色。
+                    ((TextView) v).setTextColor(0xFFFFFFFF);
+                    ((TextView) v).setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
                 }
                 break;
             case TAG_TERTIARY:

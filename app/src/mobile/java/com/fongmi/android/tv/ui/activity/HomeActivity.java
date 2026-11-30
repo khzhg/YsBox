@@ -155,60 +155,46 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     @Override
     protected void initEvent() {
         mBinding.navigation.findViewById(R.id.live).setOnLongClickListener(this::addShortcut);
+        // 自绘底栏点击：转发到底层 navigation 的选中逻辑
+        mBinding.navItemVod.setOnClickListener(v -> mBinding.navigation.setSelectedItemId(R.id.vod));
+        mBinding.navItemLive.setOnClickListener(v -> mBinding.navigation.setSelectedItemId(R.id.live));
+        mBinding.navItemSetting.setOnClickListener(v -> mBinding.navigation.setSelectedItemId(R.id.setting));
+    }
+
+    /** 把自绘底栏的图标/文字色、显示隐藏、选中态与当前主题和导航状态同步 */
+    private void syncNavOverlay() {
+        int sel = mBinding.navigation.getSelectedItemId();
+        android.content.res.ColorStateList iconTint = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.navIconTint(this);
+        android.content.res.ColorStateList txtTint = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.navTextColor(this);
+        // 选中色从色状态里取（极光玻璃档会返回品红，其余档返回弹窗强调色）
+        int iconActive = iconTint.getColorForState(new int[]{android.R.attr.state_checked}, 0xFFFFFFFF);
+        int txtActive = txtTint.getColorForState(new int[]{android.R.attr.state_checked}, 0xFFFFFFFF);
+        int iconNormal = iconTint.getColorForState(new int[0], 0xFFFFFFFF);
+        int txtNormal = txtTint.getColorForState(new int[0], 0xFFFFFFFF);
+        boolean vod = sel == R.id.vod, setting = sel == R.id.setting, live = sel == R.id.live;
+        mBinding.navIconVod.setImageTintList(android.content.res.ColorStateList.valueOf(vod ? iconActive : iconNormal));
+        mBinding.navLabelVod.setTextColor(vod ? txtActive : txtNormal);
+        mBinding.navIconSetting.setImageTintList(android.content.res.ColorStateList.valueOf(setting ? iconActive : iconNormal));
+        mBinding.navLabelSetting.setTextColor(setting ? txtActive : txtNormal);
+        mBinding.navIconLive.setImageTintList(android.content.res.ColorStateList.valueOf(live ? iconActive : iconNormal));
+        mBinding.navLabelLive.setTextColor(live ? txtActive : txtNormal);
+        mBinding.navItemLive.setVisibility(LiveConfig.hasUrl() ? View.VISIBLE : View.GONE);
     }
 
     /** 底栏胶囊受「胶囊背景」设置控制：背景/图标色/选中指示器一并刷新 */
     private void applyCapsuleTheme() {
         com.google.android.material.navigation.NavigationBarView nav = mBinding.navigation;
         nav.setBackground(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.background(this, 28f));
-        nav.setItemIconTintList(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.navIconTint(this));
+        // 底层 navigation 的图标/文字保持透明：可见的图标+文字由自绘层 navOverlay 负责，
+        // 若这里再 setItemTextColor/setItemIconTintList 会导致「上下各一份文字」。
+        nav.setItemIconTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+        nav.setItemTextColor(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
         nav.setItemActiveIndicatorEnabled(false);
-        // 兜底：Material 在选中刷新时会重设 item 内容容器 gravity，强制垂直居中
-        forceNavIconsCenter();
-    }
-    private void forceNavIconsCenter() {
-        // M3 在 unlabeled 模式下标签组仍以 INVISIBLE 参与测量，内容容器比图标高，
-        // 因此不能只居中内容容器——要按「图标自身相对 item 的中心」校正。
-        // 每帧先归零再计算，避免位移累积。
-        final ViewGroup nav = mBinding.navigation;
-        nav.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
-            @Override
-            public boolean onPreDraw() {
-                try {
-                    View first = nav.getChildCount() > 0 ? nav.getChildAt(0) : null;
-                    if (!(first instanceof ViewGroup)) return true;
-                    ViewGroup menu = (ViewGroup) first;
-                    for (int i = 0; i < menu.getChildCount(); i++) {
-                        View item = menu.getChildAt(i);
-                        if (item instanceof com.google.android.material.navigation.NavigationBarItemView) {
-                            com.google.android.material.navigation.NavigationBarItemView nb =
-                                    (com.google.android.material.navigation.NavigationBarItemView) item;
-                            nb.setItemPaddingTop(0);
-                            nb.setItemPaddingBottom(0);
-                        }
-                        View icon = item.findViewById(com.google.android.material.R.id.navigation_bar_item_icon_view);
-                        if (icon == null) continue;
-                        // 找出要平移的容器：item 下、图标之上的最外层祖先
-                        View target = icon;
-                        while (target.getParent() != null && target.getParent() != item)
-                            target = (View) target.getParent();
-                        if (item.getHeight() <= 0) continue;
-                        target.setTranslationY(0f);
-                        int top = 0;
-                        View v = icon;
-                        while (v != item) {
-                            top += v.getTop();
-                            v = (View) v.getParent();
-                        }
-                        float iconCenter = top + icon.getHeight() / 2f;
-                        float want = item.getHeight() / 2f - iconCenter; want += dp(5);
-                        if (Math.abs(want) > 0.5f) target.setTranslationY(want);
-                    }
-                } catch (Exception ignored) {
-                }
-                return true;
-            }
-        });
+        // 用代码强制 labeled，避免 XML 属性被主题/Builder 覆盖导致文字不显示
+        nav.setLabelVisibilityMode(com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED);
+        // labeled 模式由 Material 自己排布「图标+文字」居中，旧的 forceNavIconsCenter
+        // 是 unlabeled 时代的图标强制居中逻辑，会压住文字，已移除。
+        syncNavOverlay();
     }
 
     private float dp(int v) {
@@ -288,6 +274,11 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(true);
         mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(true);
         mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl());
+        // item 可见性变化后 Material 会重建 item 视图，这里再强制一次 labeled，
+        // 否则部分机型上 XML/初始化时的 labelVisibilityMode 会丢失导致只显示图标。
+        mBinding.navigation.setLabelVisibilityMode(
+                com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED);
+        syncNavOverlay();
     }
 
     private boolean openLive() {
@@ -347,6 +338,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         showNav();
         if (position < 2) mBinding.navigation.setSelectedItemId(position == 0 ? R.id.vod : R.id.setting);
         else mManager.change(position);
+        syncNavOverlay();
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)

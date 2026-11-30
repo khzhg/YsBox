@@ -36,7 +36,7 @@ public class HkDialogs extends AlertDialog.Builder {
     private static int getDialogStyleTheme() {
         switch (com.fongmi.android.tv.setting.Setting.getDialogStyle()) {
             case 1: return R.style.ThemeOverlay_FongMi_Dialog_White;
-            case 2: return R.style.ThemeOverlay_FongMi_Dialog_Amoled;
+            case 2: return R.style.ThemeOverlay_FongMi_Dialog_Frost;
             case 3: return R.style.ThemeOverlay_FongMi_Dialog_IOS;
             case 4: return R.style.ThemeOverlay_FongMi_Dialog_Neon;
             case 5: return R.style.ThemeOverlay_FongMi_Dialog_Original;
@@ -80,7 +80,7 @@ public class HkDialogs extends AlertDialog.Builder {
     private static int getDialogBackgroundRes(int style) {
         switch (style) {
             case 1: return R.drawable.bg_dialog_white;
-            case 2: return R.drawable.bg_dialog_dark_amoled;
+            case 2: return R.drawable.bg_dialog_translucent_frost;
             case 3: return R.drawable.bg_dialog_ios;
             case 4: return R.drawable.bg_dialog_neon;
             case 5: return 0;

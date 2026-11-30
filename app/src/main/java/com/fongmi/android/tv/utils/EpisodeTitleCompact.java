@@ -100,6 +100,9 @@ public final class EpisodeTitleCompact {
         for (int i = 0; i < episodes.size(); i++) episodes.get(i).setDisplayName(displayNames.get(i));
     }
 
+    /** 供播放队列等非 Episode 场景复用：去掉公共前缀/后缀，只留差异部分（与详情页选集同一套紧凑规则）。 */
+    public static List<String> compactNames(List<String> rawNames) { return compact(rawNames); }
+
     static List<String> compact(List<String> rawNames) {
         if (rawNames == null || rawNames.isEmpty()) return new ArrayList<>();
         List<String> names = new ArrayList<>();

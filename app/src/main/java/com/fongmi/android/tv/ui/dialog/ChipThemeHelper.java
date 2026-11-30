@@ -28,8 +28,16 @@ public final class ChipThemeHelper {
     public static final int STYLE_MINIMAL = 6;      // 极简描边（透明底）
     /** 自定义颜色档：用户用调色盘自选背景色/文字色 */
     public static final int STYLE_CUSTOM = 7;
+    /** 极光玻璃：半透明白底 + 亮描边 + 品红渐变选中（设计稿方案 A，推荐） */
+    public static final int STYLE_AURORA = 8;
+    /** 深色沉稳：浅色常态 + 深蓝实底选中 + 品红描边（设计稿方案 C） */
+    public static final int STYLE_DEEP = 9;
+    /** 浅色磨砂：浅色磨砂常态 + 更浓磨砂选中 + 品红描边（设计稿方案 D） */
+    public static final int STYLE_FROST = 10;
+    /** 渐变融壁：半透明渐变常态 + 品红渐变选中（设计稿方案 E） */
+    public static final int STYLE_GRADIENT = 11;
     /** 胶囊背景档位总数，选择器据此遍历 */
-    public static final int STYLE_COUNT = 8;
+    public static final int STYLE_COUNT = 12;
     /** 胶囊内边距按弧度档位（与原版 drawable 的 <padding> 一致） */
     private static final int[] PADDING_28 = {14, 8};   // selector_chip_glass / shape_item_round
     private static final int[] PADDING_16 = {14, 8};   // selector_detail_chip_glass
@@ -38,31 +46,75 @@ public final class ChipThemeHelper {
     private static final int TEXT_NORMAL = 0xFFFFFFFF;
     private static final int TEXT_DARK = 0xFF101216;
     /** 胶囊文字色必须跟随自身底色：浅底用深色字，深底用白字。 */
+    /** 带 Context 的文字色：跟随档直接用弹窗主文字色（不再黑白二选一） */
+    public static int textNormal(Context ctx) {
+        if (getStyle() == STYLE_FOLLOW && ctx != null) return DialogThemeHelper.primaryText(ctx);
+        return textNormal();
+    }
+
     public static int textNormal() {
-        if (getStyle() == STYLE_CUSTOM) {
+        if (getStyle() == STYLE_FOLLOW) return DialogThemeHelper.primaryText(com.fongmi.android.tv.App.get());
+        int style = getStyle();
+        int customText = com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "text");
+        if (customText != -1) return customText;
+        if (style == STYLE_CUSTOM) {
             int custom = com.fongmi.android.tv.setting.Setting.getChipCustomText();
             if (custom != -1) return custom;
         }
+        if (style == STYLE_AURORA) return AURORA_TEXT;
+        if (style == STYLE_DEEP) return DEEP_TEXT;
+        if (style == STYLE_FROST) return FROST_TEXT;
+        if (style == STYLE_GRADIENT) return GRAD_TEXT;
         return chipIsLight() ? TEXT_DARK : TEXT_NORMAL;
     }
     /** 详情卡片与线路胶囊同源：同一底色 + 同一描边，保证「胶囊背景」设置同时控制两者。 */
+    /** 胶囊底色：跟随档返回当前弹窗风格的实际背景色（9 种风格各不同），其余档固定色。 */
     public static int cardColor() {
-        switch (getStyle()) {
+        return cardColor(com.fongmi.android.tv.App.get());
+    }
+    /** 带 Context 的版本：STYLE_FOLLOW 时用当前弹窗风格背景色，无 Context 时回退明暗二值。 */
+    public static int cardColor(Context ctx) {
+        int style = getStyle();
+        // 任何档位都允许自定义背景色：优先读用户覆盖值
+        int custom = com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "bg");
+        if (custom != -1) return custom;
+        switch (style) {
             case STYLE_SOLID_DARK: return SOLID_DARK_BG;
             case STYLE_SOLID_WHITE: return SOLID_WHITE_BG;
             case STYLE_BLUE_GLASS: return BLUE_GLASS_BG;
             case STYLE_MINIMAL: return MINIMAL_BG;
             case STYLE_CUSTOM: return customBg();
+            case STYLE_AURORA: return AURORA_BG;
+            case STYLE_DEEP: return DEEP_BG;
+            case STYLE_FROST: return FROST_BG;
+            case STYLE_GRADIENT: return GRAD_BG;
+            case STYLE_FOLLOW:
+                if (ctx != null) return DialogThemeHelper.surfaceColor(ctx);
+                return chipIsLight() ? GLASS_NORMAL : DARK_NORMAL;
             default: return chipIsLight() ? GLASS_NORMAL : DARK_NORMAL;
         }
     }
+    /** 胶囊描边：跟随档用当前弹窗强调色，其余档固定色。 */
     public static int cardStroke() {
-        switch (getStyle()) {
+        return cardStroke(com.fongmi.android.tv.App.get());
+    }
+    public static int cardStroke(Context ctx) {
+        int style = getStyle();
+        int custom = com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "stroke");
+        if (custom != -1) return custom;
+        switch (style) {
             case STYLE_SOLID_DARK: return SOLID_DARK_STROKE;
             case STYLE_SOLID_WHITE: return SOLID_WHITE_STROKE;
             case STYLE_BLUE_GLASS: return BLUE_GLASS_STROKE;
             case STYLE_MINIMAL: return MINIMAL_STROKE;
             case STYLE_CUSTOM: return customStroke();
+            case STYLE_AURORA: return AURORA_STROKE;
+            case STYLE_DEEP: return 0x00000000;
+            case STYLE_FROST: return FROST_STROKE;
+            case STYLE_GRADIENT: return GRAD_STROKE;
+            case STYLE_FOLLOW:
+                if (ctx != null) return DialogThemeHelper.accent(ctx);
+                return chipIsLight() ? GLASS_STROKE_NORMAL : DARK_STROKE_NORMAL;
             default: return chipIsLight() ? GLASS_STROKE_NORMAL : DARK_STROKE_NORMAL;
         }
     }
@@ -92,7 +144,12 @@ public final class ChipThemeHelper {
         switch (style) {
             case STYLE_GLASS:
             case STYLE_SOLID_WHITE:
+            case STYLE_FROST:
+            case STYLE_GRADIENT:
+            case STYLE_AURORA:  // 白浅磨砂底，深字
                 return true;
+            case STYLE_DEEP:
+                return false;
             case STYLE_DARK:
             case STYLE_SOLID_DARK:
             case STYLE_BLUE_GLASS:
@@ -101,11 +158,12 @@ public final class ChipThemeHelper {
             case STYLE_CUSTOM:
                 return isLight(customBg());
             case STYLE_FOLLOW:
+                return DialogThemeHelper.isLightSurface(com.fongmi.android.tv.App.get());
             default:
                 return DialogThemeHelper.isLightStyle();
         }
     }
-    private static final int DARK_NORMAL = 0x8014181F;
+    private static final int DARK_NORMAL = 0xF022262F;
     private static final int DARK_STROKE_NORMAL = 0x26FFFFFF;
     private static final int GLASS_NORMAL = 0x40FFFFFF;
     private static final int GLASS_SELECTED = 0xB3FFFFFF;
@@ -119,6 +177,28 @@ public final class ChipThemeHelper {
     private static final int BLUE_GLASS_STROKE = 0x804A9EFF;
     private static final int MINIMAL_BG = 0x00000000;
     private static final int MINIMAL_STROKE = 0x70FFFFFF;
+    // ── 简洁协调配色：统一低饱和蓝色主色，去掉品红/糖果色，选中态同色系更深 ──
+    // 极光玻璃：柔和雾霾蓝 + 亮蓝描边 + 深蓝字，选中=深蓝实底
+    private static final int AURORA_BG = 0xFFF2F7FD;
+    private static final int AURORA_STROKE = 0x60B0D4FF;
+    private static final int AURORA_ACCENT = 0xFF2979FF;
+    private static final int AURORA_TEXT = 0xFF1A3A6B;
+    private static final int AURORA_SEL_BG = 0xFF2979FF;  // 蓝色填充（与预览一致）
+    // 深色沉稳：石板蓝 + 同色描边 + 白字，选中=更深石板
+    private static final int DEEP_BG = 0xFF3F536E;
+    private static final int DEEP_TEXT = 0xFFFFFFFF;
+    private static final int DEEP_SEL_BG = 0xFF2A3B52;
+    // 浅色磨砂：暖灰白 + 暖灰描边 + 深棕灰字，选中=暖棕灰实底白字
+    private static final int FROST_BG = 0xD9E8E2D5;
+    private static final int FROST_STROKE = 0xFFCDC3AE;
+    private static final int FROST_TEXT = 0xFF4A4136;
+    private static final int FROST_SEL_BG = 0xFF8A7D68;
+    // 渐变融壁：淡雅紫 + 柔紫描边 + 深紫字，选中=同色系深紫
+    private static final int GRAD_BG = 0xD0A99BC9;
+    private static final int GRAD_STROKE = 0xFFC7BADD;
+    private static final int GRAD_TEXT = 0xFF2E2542;
+    private static final int GRAD_SEL_A = 0xFF7E6BA8;
+    private static final int GRAD_SEL_B = 0xFF6E5B98;
     // ── 弹窗「内部」胶囊专用：面板是纯黑/纯白，半透明玻璃色会与面板同化，
     //    因此这里用不透明的实心底 + 明显描边，保证在纯色面板上也能看清胶囊边界。
     //    这些常量只被 applyDialog() 使用，主界面线路胶囊仍用上面的 GLASS_/DARK_ 玻璃色。
@@ -154,8 +234,12 @@ public final class ChipThemeHelper {
             case STYLE_BLUE_GLASS: return "蓝色玻璃";
             case STYLE_MINIMAL: return "极简描边";
             case STYLE_CUSTOM: return "自定义";
-            case STYLE_DARK:
-            default: return "半透明深灰黑";
+            case STYLE_AURORA: return "蓝色磨砂";
+            case STYLE_DEEP: return "深色沉稳";
+            case STYLE_FROST: return "磨砂玻璃";
+            case STYLE_GRADIENT: return "渐变融壁";
+            case STYLE_DARK: return "深灰磨砂";
+            default: return "深灰磨砂";
         }
     }
     /** 按原版弧度档位取内边距 */
@@ -173,8 +257,8 @@ public final class ChipThemeHelper {
         bg.setShape(GradientDrawable.RECTANGLE);
         float density = ctx.getResources().getDisplayMetrics().density;
         bg.setCornerRadius(radiusDp * density);
-        bg.setColor(cardColor());
-        bg.setStroke(Math.round(1 * density), cardStroke());
+        bg.setColor(cardColor(ctx));
+        bg.setStroke(Math.round(1 * density), cardStroke(ctx));
         return bg;
     }
 
@@ -318,15 +402,28 @@ public final class ChipThemeHelper {
         bg.setShape(GradientDrawable.RECTANGLE);
         float density = ctx.getResources().getDisplayMetrics().density;
         bg.setCornerRadius(radiusDp * density);
-        bg.setColor(chipIsLight() ? NAV_LIGHT : NAV_DARK);
-        bg.setStroke(Math.round(1 * density), chipIsLight() ? NAV_LIGHT_STROKE : NAV_DARK_STROKE);
+        if (isDesignStyle(getStyle())) {
+            bg.setColor(cardColor(ctx));
+            bg.setStroke(Math.round(1 * density), cardStroke(ctx));
+        } else {
+            bg.setColor(chipIsLight() ? NAV_LIGHT : NAV_DARK);
+            bg.setStroke(Math.round(1 * density), chipIsLight() ? NAV_LIGHT_STROKE : NAV_DARK_STROKE);
+        }
         return bg;
     }
 
+    /** 底栏文字色：跟随胶囊明暗，浅底深字、深底白字；选中态用强调色 */
+    public static ColorStateList navTextColor(Context ctx) {
+        int accent = designAccent(ctx, getStyle());
+        int normal = customTextOr(textNormal(ctx), 1f);
+        return new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{accent, normal});
+    }
     /** 底栏图标色：跟随胶囊底色做对比，避免浅色胶囊上出现白图标看不见 */
     public static ColorStateList navIconTint(Context ctx) {
-        int accent = DialogThemeHelper.accent(ctx);
-        int normal = customTextOr(chipIsLight() ? TEXT_DARK : TEXT_NORMAL, 1f);
+        int accent = designAccent(ctx, getStyle());
+        int normal = customTextOr(textNormal(ctx), 1f);
         return new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{accent, normal});
@@ -345,11 +442,12 @@ public final class ChipThemeHelper {
     public static void apply(TextView view, float radiusDp) {
         Context ctx = view.getContext();
         float density = ctx.getResources().getDisplayMetrics().density;
-        int accent = DialogThemeHelper.accent(ctx);
+        int accent = designAccent(ctx, getStyle());
         boolean light = chipIsLight();
-        int normal = cardColor();
-        int selectedBg = light ? GLASS_SELECTED : Color.argb(0xCC, 0x14, 0x18, 0x1F);
-        int strokeNormal = cardStroke();
+        int normal = cardColor(ctx);
+        int selCustom = customSelectedBg(getStyle());
+        int selectedBg = selCustom != -1 ? selCustom : (light ? GLASS_SELECTED : Color.argb(0xCC, 0x14, 0x18, 0x1F));
+        int strokeNormal = cardStroke(ctx);
         GradientDrawable normalBg = new GradientDrawable();
         normalBg.setShape(GradientDrawable.RECTANGLE);
         normalBg.setCornerRadius(radiusDp * density);
@@ -358,8 +456,23 @@ public final class ChipThemeHelper {
         GradientDrawable selectedBg2 = new GradientDrawable();
         selectedBg2.setShape(GradientDrawable.RECTANGLE);
         selectedBg2.setCornerRadius(radiusDp * density);
-        selectedBg2.setColor(selectedBg);
-        selectedBg2.setStroke(Math.round(1.5f * density), accent);
+        if (isDesignStyle(getStyle())) {
+            applyDesignSelectedBg(selectedBg2, density, radiusDp, getStyle());
+        } else if (getStyle() == STYLE_FOLLOW) {
+            // 跟随档：背景=面板背景色、文字=面板文字色、描边统一1dp；
+            // 选中态可用自定义 sel_bg 覆盖（复用外层 selCustom），否则用强调色半透明底
+            if (selCustom != -1) {
+                selectedBg2.setColor(selCustom);
+            } else {
+                int a = Color.argb(Math.round(Color.alpha(accent) * 0.32f),
+                        Color.red(accent), Color.green(accent), Color.blue(accent));
+                selectedBg2.setColor(a);
+            }
+            selectedBg2.setStroke(Math.round(density), accent);
+        } else {
+            selectedBg2.setColor(selectedBg);
+            selectedBg2.setStroke(Math.round(density), accent);
+        }
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_activated}, selectedBg2);
         states.addState(new int[]{android.R.attr.state_focused}, selectedBg2);
@@ -372,17 +485,22 @@ public final class ChipThemeHelper {
                         {android.R.attr.state_activated},
                         {android.R.attr.state_focused},
                         {}},
-                new int[]{accent, accent, textNormal()}));
+                new int[]{designSelectedText(getStyle()),
+                          designSelectedText(getStyle()), textNormal(ctx)}));
         int[] pad = paddingFor(radiusDp);
         int px = Math.round(pad[0] * density), py = Math.round(pad[1] * density);
         view.setPadding(px, py, px, py);
-        view.setSingleLine();
-        view.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-        view.setMarqueeRepeatLimit(-1);
-        view.setHorizontalFadingEdgeEnabled(true);
-        if (view.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) {
-            view.setTag(com.fongmi.android.tv.R.id.tag_chip_applied, Boolean.TRUE);
-            installAutoMarquee(view);
+        if (!(view instanceof com.google.android.material.chip.Chip)) {
+            try {
+                view.setSingleLine();
+                view.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+                view.setMarqueeRepeatLimit(-1);
+            } catch (Throwable ignored) { }
+            view.setHorizontalFadingEdgeEnabled(true);
+            if (view.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) {
+                view.setTag(com.fongmi.android.tv.R.id.tag_chip_applied, Boolean.TRUE);
+                installAutoMarquee(view);
+            }
         }
         updateMarquee(view);
     }
@@ -423,7 +541,7 @@ public final class ChipThemeHelper {
             view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), states, null));
             view.setTextColor(new ColorStateList(
                     new int[][]{{android.R.attr.state_activated}, {android.R.attr.state_focused}, {}},
-                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0x99FFFFFF}));
+                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF}));
         } catch (Throwable ignored) {
         }
     }
@@ -441,49 +559,64 @@ public final class ChipThemeHelper {
         // light=true，胶囊拿到深色文字 0xFF101216，黑面板里就成了黑字（看不清）。
         // 正确做法：只看 surface —— 黑面板出白字，白面板出黑字。
         boolean light = isLight(surface);
-        // 底色/描边用「弹窗专用」的不透明实心底+明显描边：
-        // 面板是纯黑/纯白，若沿用主界面的半透明玻璃色（GLASS_NORMAL / DARK_NORMAL），
-        // 胶囊会与面板同化、边界消失（用户反馈「胶囊背景都看不清了」）。
-        int normalBg = light ? DIALOG_CHIP_LIGHT_BG : DIALOG_CHIP_DARK_BG;
-        int normalStroke = light ? DIALOG_CHIP_LIGHT_STROKE : DIALOG_CHIP_DARK_STROKE;
-        // 深色面板上的未选中文案必须是浅色。原先写成 0xE6101216（近似黑），
-        // 在「黑色胶囊背景」+ 暗色弹窗风格下文字与底几乎同色，胶囊内容看不见。
-        int normalTx = light ? 0xFF101216 : 0xE6FFFFFF;
+        // ★ 统一弹窗风格：胶囊的底色/描边/文字全部走 DialogThemeHelper 语义色，
+        //   与弹窗外框、标题同源。不再使用写死的 DIALOG_CHIP_* 二选一配色。
+        // 底色：在当前弹窗 surface 上做轻微区分（浅面板压暗一档、深面板提亮一档），
+        //       保证胶囊边界可见，同时颜色跟随风格（霓虹/紫/iOS 等各自不同）。
+        // 弹窗内胶囊归「弹窗风格」控制，不受「胶囊背景」设置影响：
+        // 底色=面板色明暗变体、文字=面板文字色、描边与选中态=面板强调色，描边1dp。
+        int normalBg = light ? darken(surface, 0.94f) : lighten(surface, 0.10f);
+        int normalStroke = accent;
+        int normalTx = DialogThemeHelper.primaryText(ctx);
         int selTx = isLight(accent) ? 0xFF101216 : 0xFFFFFFFF;
         GradientDrawable nb = new GradientDrawable();
         nb.setShape(GradientDrawable.RECTANGLE);
         nb.setCornerRadius(radiusDp * density);
         nb.setColor(normalBg);
-        nb.setStroke(Math.round(1.5f * density), normalStroke);
+        // 弹窗「内部」胶囊描边固定 1.0dp；外层大卡片单独用 1.5dp（见 dialogSurface）。
+        nb.setStroke(Math.max(1, Math.round(density * 1.0f)), normalStroke);
         GradientDrawable sb = new GradientDrawable();
         sb.setShape(GradientDrawable.RECTANGLE);
         sb.setCornerRadius(radiusDp * density);
         sb.setColor(accent);
         StateListDrawable states = new StateListDrawable();
+        // ★ 选中态只用 activated/focused，绝不认 state_selected：
+        //   selected 已被 updateMarquee 用作「文字超长跑马灯」开关，长文本项会被设为
+        //   selected=true，若这里也认 selected，就会把一堆未选中的长文本项染成强调色
+        //   （图3「这么多选中」的根因）。ControlDialog 老控件已在 setScale() 里改走
+        //   setActivated 语义，不再依赖 selected 表达选中。
+        states.addState(new int[]{android.R.attr.state_checked}, sb);
         states.addState(new int[]{android.R.attr.state_activated}, sb);
-        // 兼容老控件（如 ControlDialog 的「原始/16:9」）用 setSelected() 表达选中，
-        // 只认 state_activated 会让它们点了不变色。
-        states.addState(new int[]{android.R.attr.state_selected}, sb);
         states.addState(new int[]{android.R.attr.state_focused}, sb);
         states.addState(new int[]{}, nb);
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33808080), states, null));
         view.setTextColor(new ColorStateList(
                 new int[][]{
+                        {android.R.attr.state_checked},
                         {android.R.attr.state_activated},
-                        {android.R.attr.state_selected},
                         {android.R.attr.state_focused},
                         {}},
                 new int[]{selTx, selTx, selTx, normalTx}));
         int px = Math.round(12 * density), py = Math.round(6 * density);
         view.setPadding(px, py, px, py);
-        view.setSingleLine();
-        view.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-        view.setMarqueeRepeatLimit(-1);
-        if (view.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) {
-            view.setTag(com.fongmi.android.tv.R.id.tag_chip_applied, Boolean.TRUE);
-            installAutoMarquee(view);
+        // MaterialChip 明确禁止 setEllipsize/setSingleLine（Chip.setEllipsize 会抛
+        // UnsupportedOperationException: Text within a chip are not allowed to scroll），
+        // 外观布局的 BottomSheet 递归遍历会把 Chip 当 TextView 传进来，必须跳过跑马灯设置。
+        boolean isChip = view instanceof com.google.android.material.chip.Chip;
+        if (!isChip) {
+            try {
+                view.setSingleLine();
+                view.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+                view.setMarqueeRepeatLimit(-1);
+            } catch (Throwable ignored) {
+                // 其他自定义 TextView 子类也可能不支持跑马灯，忽略即可，不影响样式
+            }
+            if (view.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) {
+                view.setTag(com.fongmi.android.tv.R.id.tag_chip_applied, Boolean.TRUE);
+                installAutoMarquee(view);
+            }
+            updateMarquee(view);
         }
-        updateMarquee(view);
     }
     /**
      * 批量把一组选项 TextView 统一成「线路胶囊」同款外观（含 1dp 描边）。
@@ -502,8 +635,89 @@ public final class ChipThemeHelper {
         }
     }
 
+    /** 是否设计稿方案档位（选中态有自定义配色） */
+    public static boolean isDesignStyle(int style) {
+        return style == STYLE_AURORA || style == STYLE_DEEP
+                || style == STYLE_FROST || style == STYLE_GRADIENT;
+    }
+
+    /** 设计稿方案的强调色：选中态用各自配色，其余档跟随弹窗 */
+    public static int designAccent(Context ctx, int style) {
+        int custom = com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "accent");
+        if (custom != -1) return custom;
+        switch (style) {
+            case STYLE_AURORA: return AURORA_ACCENT;
+            case STYLE_DEEP: return DEEP_SEL_BG;
+            case STYLE_FROST: return FROST_SEL_BG;
+            case STYLE_GRADIENT: return GRAD_SEL_A;
+            default: return DialogThemeHelper.accent(ctx);
+        }
+    }
+
+    /** 选中态背景色：优先读自定义 sel_bg，未设置返回 -1 由调用方走原逻辑 */
+    public static int customSelectedBg(int style) {
+        return com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "sel_bg");
+    }
+    /** 选中态文字色：优先读自定义 sel_text，未设置返回 -1 */
+    public static int customSelectedText(int style) {
+        return com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "sel_text");
+    }
+    /** 设计稿方案选中态背景（供选择器预览复用） */
+    public static void applyDesignSelectedBg(GradientDrawable d, float density, float radiusDp, int style) {
+        d.setShape(GradientDrawable.RECTANGLE);
+        d.setCornerRadius(radiusDp * density);
+        int selBg = customSelectedBg(style);
+        if (selBg != -1) {
+            d.setColor(selBg);
+            d.setStroke(Math.max(1, Math.round(density)), designAccent(com.fongmi.android.tv.App.get(), style));
+            return;
+        }
+        switch (style) {
+            case STYLE_DEEP:
+                d.setColor(DEEP_SEL_BG);
+                d.setStroke(Math.max(1, Math.round(density)), DEEP_BG);
+                break;
+            case STYLE_FROST:
+                d.setColor(FROST_SEL_BG);
+                d.setStroke(Math.max(1, Math.round(density)), FROST_SEL_BG);
+                break;
+            case STYLE_GRADIENT:
+                d.setOrientation(GradientDrawable.Orientation.TL_BR);
+                d.setColors(new int[]{GRAD_SEL_A, GRAD_SEL_B});
+                d.setStroke(Math.max(1, Math.round(density)), GRAD_SEL_A);
+                break;
+            case STYLE_AURORA:
+            default:
+                d.setColor(AURORA_SEL_BG);
+                d.setStroke(Math.max(1, Math.round(density)), AURORA_ACCENT);
+                break;
+        }
+    }
+
+    /** 设计稿方案选中态文字色 */
+    public static int designSelectedText(int style) {
+        int custom = customSelectedText(style);
+        if (custom != -1) return custom;
+        // 选中态统一深底，文字一律白字，保证清晰
+        return 0xFFFFFFFF;
+    }
+
     private static boolean isLight(int c) {
         return 0.299 * android.graphics.Color.red(c) + 0.587 * android.graphics.Color.green(c) + 0.114 * android.graphics.Color.blue(c) > 160;
+    }
+    /** 在保留 alpha 的前提下按比例压暗颜色（浅面板胶囊底） */
+    private static int darken(int c, float factor) {
+        return android.graphics.Color.argb(android.graphics.Color.alpha(c),
+                Math.round(android.graphics.Color.red(c) * factor),
+                Math.round(android.graphics.Color.green(c) * factor),
+                Math.round(android.graphics.Color.blue(c) * factor));
+    }
+    /** 在保留 alpha 的前提下向白色提亮（深面板胶囊底，amount=0..1） */
+    private static int lighten(int c, float amount) {
+        return android.graphics.Color.argb(android.graphics.Color.alpha(c),
+                Math.round(android.graphics.Color.red(c) + (255 - android.graphics.Color.red(c)) * amount),
+                Math.round(android.graphics.Color.green(c) + (255 - android.graphics.Color.green(c)) * amount),
+                Math.round(android.graphics.Color.blue(c) + (255 - android.graphics.Color.blue(c)) * amount));
     }
     /** 选中态开关：只联动背景(activated)；跑马灯由 installAutoMarquee 按文字是否溢出自动决定 */
     public static void select(TextView view, boolean on) {
@@ -511,7 +725,10 @@ public final class ChipThemeHelper {
         updateMarquee(view);
     }
 
-    /** 文字变化/布局后调用：只有文字宽度超过胶囊可用宽度(显示不全)时才 selected 跑马灯 */
+    /** 文字变化/布局后调用：只有文字宽度超过胶囊可用宽度(显示不全)时才跑马灯。
+     *  ★ selected 现在只服务跑马灯，不再表达选中态——所有弹窗胶囊的选中统一用
+     *    activated（ChipThemeHelper.select / setActivated），state list 也只认 activated。
+     *    这样长文本项即使 selected=true 也不会被误染成强调色（图3「这么多选中」的根因）。 */
     public static void updateMarquee(TextView v) {
         if (v == null || v.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) return;
         CharSequence text = v.getText();

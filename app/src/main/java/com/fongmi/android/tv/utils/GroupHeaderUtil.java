@@ -28,7 +28,8 @@ public final class GroupHeaderUtil {
     public static void apply(View root) {
         View first = first(root);
         if (first != null) remove(first);
-        applyColor(root, resolveThemeColor(root));
+        // 用户要求：分组标题默认固定白色、小字号，不跟随主题色。
+        applyColor(root, 0xFFFFFFFF);
     }
 
     /**
@@ -151,7 +152,7 @@ public final class GroupHeaderUtil {
             // 这里统一为：14sp + 常规字重，不再加粗。
             if (TAG.equals(tag) || TAG_SECTION.equals(tag)) {
                 text.setTextColor(color);
-                text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
+                text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
                 // 注意：不能写 setTypeface(getTypeface(), NORMAL)。
                 // XML textStyle="bold" 会让 getTypeface() 返回 Bold 字体对象，
                 // Typeface.create(bold, NORMAL) 在多数 ROM 上仍返回 Bold，

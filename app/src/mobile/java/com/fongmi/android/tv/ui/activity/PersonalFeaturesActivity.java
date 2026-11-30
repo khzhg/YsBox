@@ -55,6 +55,7 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.dramaDetailPage.setOnClickListener(this::setDramaDetailPage);
         mBinding.musicDetailPage.setOnClickListener(this::setMusicDetailPage);
         mBinding.musicDetect.setOnClickListener(view -> editMusicDetectKeywords());
+        mBinding.musicExt.setOnClickListener(view -> editMusicExtensions());
         mBinding.dramaDetect.setOnClickListener(view -> editDramaDetectKeywords());
     }
 
@@ -74,45 +75,28 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.dramaDetailPageText.setText(Setting.getSwitch(Setting.isDramaReturnDetail()));
         mBinding.musicDetailPageText.setText(Setting.getSwitch(Setting.isMusicReturnDetail()));
         mBinding.musicDetectText.setText(com.fongmi.android.tv.utils.MusicDetectSetting.getKeywords());
+        mBinding.musicExtText.setText(com.fongmi.android.tv.utils.MusicDetectSetting.getExtensions());
         mBinding.dramaDetectText.setText(com.fongmi.android.tv.utils.ShortDramaDetectSetting.getKeywords());
     }
-
-    /** 编辑音乐识别关键词：逗号/空格分隔，标题或文件名命中即进音乐播放器。 */
+    /** 编辑音乐识别关键词：BaseAlertDialog 弹窗，带重置。 */
     private void editMusicDetectKeywords() {
-        final android.widget.EditText input = new android.widget.EditText(this);
-        input.setSingleLine(true);
-        input.setText(com.fongmi.android.tv.utils.MusicDetectSetting.getKeywords());
-        input.setSelection(input.getText().length());
-        input.setHint(com.fongmi.android.tv.utils.MusicDetectSetting.getDefaultKeywords());
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.setting_music_detect)
-                .setMessage(R.string.setting_music_detect_hint)
-                .setView(input)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, which) -> {
-                    com.fongmi.android.tv.utils.MusicDetectSetting.putKeywords(input.getText().toString());
-                    refresh();
-                })
-                .show();
+        com.fongmi.android.tv.ui.dialog.DetectKeywordsDialog.create(
+                com.fongmi.android.tv.ui.dialog.DetectKeywordsDialog.MODE_MUSIC_KEYWORDS,
+                this::refresh).show(this);
     }
 
-    /** 编辑短剧识别关键词：逗号/空格分隔，标题或文件名命中即进短剧播放器。 */
+    /** 编辑音乐后缀名：BaseAlertDialog 弹窗，带重置。 */
+    private void editMusicExtensions() {
+        com.fongmi.android.tv.ui.dialog.DetectKeywordsDialog.create(
+                com.fongmi.android.tv.ui.dialog.DetectKeywordsDialog.MODE_MUSIC_EXTENSIONS,
+                this::refresh).show(this);
+    }
+
+    /** 编辑短剧识别关键词：BaseAlertDialog 弹窗，带重置。 */
     private void editDramaDetectKeywords() {
-        final android.widget.EditText input = new android.widget.EditText(this);
-        input.setSingleLine(true);
-        input.setText(com.fongmi.android.tv.utils.ShortDramaDetectSetting.getKeywords());
-        input.setSelection(input.getText().length());
-        input.setHint(com.fongmi.android.tv.utils.ShortDramaDetectSetting.getDefaultKeywords());
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.setting_drama_detect)
-                .setMessage(R.string.setting_drama_detect_hint)
-                .setView(input)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, which) -> {
-                    com.fongmi.android.tv.utils.ShortDramaDetectSetting.putKeywords(input.getText().toString());
-                    refresh();
-                })
-                .show();
+        com.fongmi.android.tv.ui.dialog.DetectKeywordsDialog.create(
+                com.fongmi.android.tv.ui.dialog.DetectKeywordsDialog.MODE_DRAMA_KEYWORDS,
+                this::refresh).show(this);
     }
 
     private void setIncognito(View view) {

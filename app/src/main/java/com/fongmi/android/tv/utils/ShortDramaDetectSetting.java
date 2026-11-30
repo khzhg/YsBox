@@ -28,6 +28,11 @@ public final class ShortDramaDetectSetting {
         return DEFAULT_KEYWORDS;
     }
 
+    /** 重置关键词为默认值 */
+    public static void reset() {
+        Prefers.put(KEY_KEYWORDS, DEFAULT_KEYWORDS);
+    }
+
     /** 名称是否命中短剧关键词（逗号/空格分隔，不区分大小写） */
     public static boolean matches(String name) {
         if (name == null || name.isEmpty()) return false;

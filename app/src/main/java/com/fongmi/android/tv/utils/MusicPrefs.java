@@ -27,29 +27,55 @@ public final class MusicPrefs {
     public static long getLyricOffset(Context c, String sig) { return sig == null ? 0 : sp(c).getLong(offKey(sig), 0); }
 
     public static final String HISTORY = "music_history";
+    /** 兼容旧调用：只记标题（无集名） */
     public static void addHistory(Context c, String url, String title) {
+        addHistory(c, url, title, null);
+    }
+    /**
+     * 记历史：url + 剧名 + 选集名。
+     * 短剧/有声书场景同时有剧名(title)和集名(episode)，历史项显示「剧名 + 选集」；
+     * 普通音乐没有集名，episode 传 null，回退回只显示歌名。
+     * 存储三段用 \t 分隔，兼容只有两段的旧数据（getHistory 读时集名补空）。
+     */
+    public static void addHistory(Context c, String url, String title, String episode) {
         if (url == null) return;
-        java.util.LinkedHashMap<String, String> map = new java.util.LinkedHashMap<>();
+        java.util.LinkedHashMap<String, String[]> map = new java.util.LinkedHashMap<>();
         for (String line : sp(c).getString(HISTORY, "").split("\n")) {
-            int t = line.indexOf('\t');
-            if (t > 0) map.put(line.substring(0, t), line.substring(t + 1));
+            String[] parts = line.split("\t", -1);
+            if (parts.length >= 2) map.put(parts[0], new String[]{parts[1], parts.length >= 3 ? parts[2] : ""});
         }
         map.remove(url);
-        java.util.LinkedHashMap<String, String> out = new java.util.LinkedHashMap<>();
-        out.put(url, title == null ? "" : title);
+        java.util.LinkedHashMap<String, String[]> out = new java.util.LinkedHashMap<>();
+        out.put(url, new String[]{title == null ? "" : title, episode == null ? "" : episode});
         int n = 0;
-        for (java.util.Map.Entry<String, String> e : map.entrySet()) { if (n++ >= 99) break; out.put(e.getKey(), e.getValue()); }
+        for (java.util.Map.Entry<String, String[]> e : map.entrySet()) { if (n++ >= 99) break; out.put(e.getKey(), e.getValue()); }
         StringBuilder sb = new StringBuilder();
-        for (java.util.Map.Entry<String, String> e : out.entrySet()) sb.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        for (java.util.Map.Entry<String, String[]> e : out.entrySet())
+            sb.append(e.getKey()).append('\t').append(e.getValue()[0]).append('\t').append(e.getValue()[1]).append('\n');
         sp(c).edit().putString(HISTORY, sb.toString()).apply();
     }
+    /** 兼容返回三元数组 {url, 剧名/歌名, 选集名}；旧数据只有两段时选集名为空串。 */
     public static java.util.List<String[]> getHistory(Context c) {
         java.util.List<String[]> list = new java.util.ArrayList<>();
         for (String line : sp(c).getString(HISTORY, "").split("\n")) {
-            int t = line.indexOf('\t');
-            if (t > 0) list.add(new String[]{line.substring(0, t), line.substring(t + 1)});
+            String[] parts = line.split("\t", -1);
+            if (parts.length >= 2) list.add(new String[]{parts[0], parts[1], parts.length >= 3 ? parts[2] : ""});
         }
         return list;
+    }
+    /**
+     * 历史项显示文本：剧名 + 选集。剧名过长时省略中间，保证末尾选集名完整可见。
+     * 例：「这是一个非常非常长的连续剧名字」+「第12集」→「这是一个非常…的连续剧名字 第12集」
+     */
+    public static String historyLabel(String title, String episode, int max) {
+        if (episode == null || episode.isEmpty()) return title == null ? "" : title;
+        if (title == null || title.isEmpty()) return episode;
+        String full = title + " " + episode;
+        if (full.length() <= max) return full;
+        int budget = max - episode.length() - 2; // 预留空格 + 省略号
+        if (budget < 4) return "…" + episode;
+        int head = budget * 2 / 3, tail = budget - head;
+        return title.substring(0, head) + "…" + title.substring(title.length() - tail) + " " + episode;
     }
     public static void clearHistory(Context c) { sp(c).edit().remove(HISTORY).apply(); }
 

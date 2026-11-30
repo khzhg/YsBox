@@ -30,8 +30,8 @@
                 android:layout_marginTop="16dp"
                 android:tag="group_header"
                 android:text="@string/appearance_group_theme"
-                android:textColor="@color/white_60"
-                android:textSize="14sp" />
+                android:textColor="@color/white"
+                android:textSize="13sp" />
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/language"
                 android:layout_width="match_parent"
@@ -158,8 +158,8 @@
                 android:layout_marginTop="24dp"
                 android:tag="group_header"
                 android:text="@string/appearance_group_wall"
-                android:textColor="@color/white_60"
-                android:textSize="14sp" />
+                android:textColor="@color/white"
+                android:textSize="13sp" />
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/wallBlur"
                 android:layout_width="match_parent"
@@ -266,8 +266,8 @@
                 android:layout_marginTop="24dp"
                 android:tag="group_header"
                 android:text="@string/appearance_group_cover"
-                android:textColor="@color/white_60"
-                android:textSize="14sp" />
+                android:textColor="@color/white"
+                android:textSize="13sp" />
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/cover"
                 android:layout_width="match_parent"

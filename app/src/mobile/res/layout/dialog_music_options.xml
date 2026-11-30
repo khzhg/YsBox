@@ -11,7 +11,6 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:paddingBottom="14dp"
-        android:textColor="#FFFFFFFF"
         android:textSize="16sp"
         android:textStyle="bold" />
 
@@ -23,8 +22,6 @@
         android:hint="搜索"
         android:padding="10dp"
         android:singleLine="true"
-        android:textColor="#FFFFFFFF"
-        android:textColorHint="#8CFFFFFF"
         android:textSize="14sp"
         android:visibility="gone" />
     <androidx.recyclerview.widget.RecyclerView

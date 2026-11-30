@@ -48,6 +48,18 @@ public class TimerDialog extends BaseBottomSheetDialog implements Timer.Callback
         onTick(Timer.get().getTick());
         binding.list.setVisibility(Timer.get().isRunning() ? View.GONE : View.VISIBLE);
         binding.timer.setVisibility(Timer.get().isRunning() ? View.VISIBLE : View.GONE);
+        // 定时选项统一走弹窗胶囊样式（1dp 描边 + 风格色），与分类/筛选/播放队列一致，
+        // 不再用无描边的 shape_accent（图1「没有边框」的根因）。
+        com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(binding.time1);
+        com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(binding.time2);
+        com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(binding.time3);
+        com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(binding.time4);
+    }
+
+    /** 与分类/筛选/播放器设置一致：屏高 50% 上限（内容少时 BaseBottomSheet 自适应收缩） */
+    @Override
+    protected int getMaxHeight() {
+        return com.fongmi.android.tv.utils.ResUtil.getScreenHeight() / 2;
     }
 
     @Override

@@ -382,7 +382,7 @@
     
     <string name="music_prev">上一首</string>
     
-    <string name="music_next">下一首</string>
+    <string name="music_next">下一个</string>
     
     <string name="music_song_info">歌曲信息</string>
     
@@ -773,7 +773,7 @@
     
     <string name="home_no_recent">还没有播放记录</string>
     
-    <string name="home_next">下一首</string>
+    <string name="home_next">下一个</string>
     
     <string name="home_play">播放或暂停</string>
 

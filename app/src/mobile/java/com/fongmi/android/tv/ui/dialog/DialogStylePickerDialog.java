@@ -26,16 +26,16 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
  */
 public final class DialogStylePickerDialog {
 
-    /** 与 Setting.getDialogStyle() 的 0~8 一一对应 */
-    private static final String[] NAMES = {"经典深色", "纯白 Material", "暗色模式", "iOS 风格", "霓虹渐变", "原始", "毛玻璃", "紫夜", "M3 深色", "自定义"};
+    /** 与 Setting.getDialogStyle() 的 0~9 一一对应（删掉相似色，替换为差异化的新设计） */
+    private static final String[] NAMES = {"浅白磨砂", "纯白 Material", "半透明磨砂", "iOS 风格", "霓虹渐变", "原始", "毛玻璃", "紫夜星尘", "薄荷青柠", "自定义"};
     // surface, primary, secondary, accent, card(按钮底), radius
-    private static final int[] SURFACE = {0xFF1A1D24, 0xFFFFFFFF, 0xFF0A0A0A, 0xFFF2F2F7, 0xFF101A33, 0xFFFFFBFE, 0xFF1E2633, 0xFF1A1428, 0xFF1C1B1F, 0xFF1A1D24};
-    private static final int[] PRIMARY = {0xFFF2F4F8, 0xFF101216, 0xFFF0F0F0, 0xFF1C1C1E, 0xFFFFFFFF, 0xFF1C1B1F, 0xFFF2F6FC, 0xFFF4F0FF, 0xFFE6E1E5, 0xFFFFFFFF};
-    private static final int[] SECONDARY = {0xFFA8B0C0, 0xFF5F6368, 0xFF888888, 0xFF8E8E93, 0xFFAAAAFF, 0xFF49454F, 0xFFAEB9C9, 0xFFBDADD9, 0xFFCAC4D0, 0xFFB3B3B3};
-    private static final int[] ACCENT = {0xFFD9A420, 0xFF6750A4, 0xFF4A9EFF, 0xFF007AFF, 0xFFFF006E, 0xFF6750A4, 0xFF8AB4F8, 0xFFB79CFF, 0xFFD0BCFF, 0xFF4A9EFF};
+    private static final int[] SURFACE = {0xFFE6FFFF, 0xFFFFFFFF, 0xFF1A1D24, 0xFFF2F2F7, 0xFF101A33, 0xFFFFFBFE, 0xFF1E2633, 0xFF1A1428, 0xFF0E2422, 0xFF1A1D24};
+    private static final int[] PRIMARY = {0xFF101216, 0xFF101216, 0xFFF2F6FC, 0xFF1C1C1E, 0xFFFFFFFF, 0xFF1C1B1F, 0xFFF2F6FC, 0xFFF4F0FF, 0xFFE0FFF6, 0xFFFFFFFF};
+    private static final int[] SECONDARY = {0xFF5F6368, 0xFF5F6368, 0xFFAEB9C9, 0xFF8E8E93, 0xFFAAAAFF, 0xFF49454F, 0xFFAEB9C9, 0xFFBDADD9, 0xFF8FC9BB, 0xFFB3B3B3};
+    private static final int[] ACCENT = {0xFF6750A4, 0xFF6750A4, 0xFF8AB4F8, 0xFF007AFF, 0xFFFF006E, 0xFF6750A4, 0xFF8AB4F8, 0xFFC08CFF, 0xFF2FD6A0, 0xFF4A9EFF};
     private static final int[] RADIUS = {20, 20, 20, 20, 20, 20, 20, 20, 20, 20};
     // 卡片/弹窗边框色：比 surface 明显一点，保证「有边框」肉眼可见
-    private static final int[] BORDER = {0xFFD9A420, 0xFFC9CFDA, 0xFF2F5A8A, 0xFFC7C7CC, 0xFFFFFFFF, 0x00000000, 0xFF8AB4F8, 0xFFB79CFF, 0x00000000, 0xFF4A9EFF};
+    private static final int[] BORDER = {0xFFD8DCE3, 0xFFC9CFDA, 0x66FFFFFF, 0xFFC7C7CC, 0xFFFFFFFF, 0x00000000, 0xFF8AB4F8, 0xFFC08CFF, 0xFF2FD6A0, 0xFF4A9EFF};
 
     /** 霓虹三色（与 bg_dialog_neon.xml 完全一致） */
     private static final int[] NEON = {0xFF00D4FF, 0xFF7B61FF, 0xFFFF006E};
@@ -43,8 +43,8 @@ public final class DialogStylePickerDialog {
     private static final int ORIGINAL_INDEX = 5;
     private static final int ORIGINAL_DARK_INDEX = 8;
     private static final int CUSTOM_INDEX = 9;
-    /** 显示顺序：自定义置顶，其后是原 9 档（值是数组索引/style 值） */
-    private static final int[] ORDER = {9, 0, 1, 2, 3, 4, 5, 6, 7, 8};
+    /** 显示顺序：自定义置顶；白色系只保留「纯白 Material」(1)，删掉 iOS(3)/原始(5) */
+    private static final int[] ORDER = {9, 0, 1, 2, 4, 6, 7, 8};
     private static final int BTN_RADIUS = 14;
 
     public interface Listener {
@@ -168,33 +168,10 @@ public final class DialogStylePickerDialog {
 
             cell.setOnClickListener(v -> {
                 if (style == CUSTOM_INDEX) {
-                    int dbg = Setting.getDialogCustomBg();
-                    int dtext = Setting.getDialogCustomText();
-                    int dborder = Setting.getDialogCustomBorder();
-                    int daccent = Setting.getDialogCustomAccent();
-                    int cbg = Setting.getChipCustomBg();
-                    int ctext = Setting.getChipCustomText();
-                    int[] init = {
-                            dborder == -1 ? 0xFF4A9EFF : dborder,
-                            dbg == -1 ? 0xFF1A1D24 : dbg,
-                            dtext == -1 ? 0xFFFFFFFF : dtext,
-                            daccent == -1 ? 0xFF4A9EFF : daccent,
-                            cbg == -1 ? 0xFF2A2E37 : cbg,
-                            ctext == -1 ? 0xFFFFFFFF : ctext
-                    };
-                    String[] labels = {"弹窗边框", "弹窗背景", "弹窗文字", "强调色", "胶囊背景", "胶囊文字"};
-                    CustomColorPickerDialog.showMulti(activity, "自定义弹窗配色", init, labels, picked -> {
-                        Setting.putDialogCustomBorder(picked[0]);
-                        Setting.putDialogCustomBg(picked[1]);
-                        Setting.putDialogCustomText(picked[2]);
-                        Setting.putDialogCustomAccent(picked[3]);
-                        Setting.putChipCustomBg(picked[4]);
-                        Setting.putChipCustomText(picked[5]);
-                        Setting.putDialogStyle(DialogThemeHelper.STYLE_CUSTOM);
-                        try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) {}
-                        if (listener != null) listener.onPick(DialogThemeHelper.STYLE_CUSTOM);
-                        RefreshEvent.theme();
-                    });
+                    Setting.putDialogStyle(DialogThemeHelper.STYLE_CUSTOM);
+                    try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) {}
+                    com.fongmi.android.tv.ui.fragment.SettingAppearanceFragment.editDialogColors(activity,
+                            () -> { if (listener != null) listener.onPick(DialogThemeHelper.STYLE_CUSTOM); });
                 } else {
                     Setting.putDialogStyle(style);
                     try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) {}
@@ -211,16 +188,64 @@ public final class DialogStylePickerDialog {
         ref[0] = DialogThemeHelper.builder(activity)
                 .setTitle("弹窗风格")
                 .setView(scroll)
-                
+                .setNeutralButton(R.string.theme_export, (d, w) ->
+                        com.fongmi.android.tv.utils.ThemeShareUtil.copyToClipboard(activity))
+                .setPositiveButton(R.string.theme_import, (d, w) -> showImportDialog(activity, listener))
                 .show();
     }
 
-    /** 卡片背景：无边框，只留底色和圆角，边框由 ringBackground 统一提供 */
+    /** 导入配色：弹出输入框，默认填入剪贴板里的配色码，用户可粘贴他人的码 */
+    private static void showImportDialog(Activity activity, Listener listener) {
+        android.widget.EditText input = new android.widget.EditText(activity);
+        input.setSingleLine(true);
+        input.setHint(R.string.theme_import_hint);
+        input.setTextSize(14);
+        input.setTextColor(DialogThemeHelper.primaryText(activity));
+        input.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        // 优先带出剪贴板内容，方便直接粘贴
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence clip = cm.getPrimaryClip().getItemAt(0).coerceToText(activity);
+                if (clip != null && clip.toString().trim().startsWith("FMTHEME1|")) input.setText(clip.toString().trim());
+            }
+        } catch (Throwable ignored) {
+        }
+        int pad = dp(activity, 20);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(activity);
+        box.setPadding(pad, dp(activity, 8), pad, 0);
+        box.addView(input, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
+        DialogThemeHelper.builder(activity)
+                .setTitle(R.string.theme_import)
+                .setView(box)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    boolean ok = com.fongmi.android.tv.utils.ThemeShareUtil.importCode(input.getText().toString());
+                    android.widget.Toast.makeText(activity,
+                            ok ? R.string.theme_import_done : R.string.theme_import_bad,
+                            android.widget.Toast.LENGTH_SHORT).show();
+                    if (ok && listener != null) {
+                        listener.onPick(Setting.getDialogStyle());
+                        RefreshEvent.theme();
+                    }
+                })
+                .show();
+    }
+
+    /** 卡片背景：底色 + 顶部磨砂高光渐变（玻璃质感，减少整块死黑），边框由 ring 提供 */
     private static Drawable cardBackground(float density, int i, boolean neon) {
-        GradientDrawable inner = new GradientDrawable();
-        inner.setColor(SURFACE[i]);
-        inner.setCornerRadius(dp(density, RADIUS[i]));
-        return inner;
+        GradientDrawable solid = new GradientDrawable();
+        solid.setColor(SURFACE[i]);
+        solid.setCornerRadius(dp(density, RADIUS[i]));
+        // 磨砂高光：顶部一层淡淡的白光，向下渐隐，模拟磨砂玻璃反光
+        int hi = DialogThemeHelper.isLight(SURFACE[i]) ? 0x18FFFFFF : 0x14FFFFFF;
+        GradientDrawable gloss = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{hi, 0x00FFFFFF});
+        gloss.setCornerRadius(dp(density, RADIUS[i]));
+        return new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{solid, gloss});
     }
 
     /** 按钮常态：透明底 + 边框（霓虹主钮为渐变边框） */
@@ -304,7 +329,7 @@ public final class DialogStylePickerDialog {
     }
 
     private static int clamp(int v) {
-        return v < 0 || v >= NAMES.length ? 3 : v;
+        return v < 0 || v >= NAMES.length ? 1 : v;
     }
 
     private static int blend(int a, int b, float f) {

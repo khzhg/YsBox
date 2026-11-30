@@ -191,10 +191,18 @@ public class Setting {
     }
 
     public static int getDialogStyle() {
-        return Math.clamp(Prefers.getInt("dialog_style", 3), MIN_DIALOG_STYLE, MAX_DIALOG_STYLE);
+        int s = Prefers.getInt("dialog_style", 1);
+        // 白色系只保留「纯白 Material」(1)：旧的 iOS(3)/原始(5) 迁移到 1
+        if (s == 3 || s == 5) {
+            s = 1;
+            Prefers.put("dialog_style", s);
+        }
+        return Math.clamp(s, MIN_DIALOG_STYLE, MAX_DIALOG_STYLE);
     }
 
     public static void putDialogStyle(int style) {
+        // 防止外部再写入已删除的白色系档位
+        if (style == 3 || style == 5) style = 1;
         Prefers.put("dialog_style", style);
     }
 
@@ -212,7 +220,7 @@ public class Setting {
     public static int getDialogCustomAccent() { return Prefers.getInt("dialog_custom_accent", -1); }
     public static void putDialogCustomAccent(int c) { Prefers.put("dialog_custom_accent", c); }
     public static int getChipStyle() {
-        return Prefers.getInt("chip_style", 1);
+        return Prefers.getInt("chip_style", 8);
     }
     public static void putChipStyle(int style) {
         Prefers.put("chip_style", style);
@@ -232,6 +240,20 @@ public class Setting {
     }
     public static void putChipCustomText(int color) {
         Prefers.put("chip_custom_text", color);
+    }
+    // ── 每个胶囊档位都可自定义颜色（不写死任何颜色）──
+    // which: bg=背景, text=文字, stroke=描边, accent=强调/选中
+    /** 读取某胶囊档位的自定义颜色；-1 表示未设置（回退内置默认）。 */
+    public static int getChipStyleColor(int style, String which) {
+        return Prefers.getInt("chip_style_" + style + "_" + which, -1);
+    }
+    public static void putChipStyleColor(int style, String which, int color) {
+        Prefers.put("chip_style_" + style + "_" + which, color);
+    }
+    /** 清除某档位所有自定义颜色。 */
+    public static void clearChipStyleColors(int style) {
+        String[] keys = {"bg", "text", "stroke", "accent", "sel_bg", "sel_text"};
+        for (String k : keys) Prefers.put("chip_style_" + style + "_" + k, -1);
     }
 
     public static Context wrapLocale(Context context) {

@@ -37,8 +37,8 @@
                 android:layout_marginBottom="6dp"
                 android:paddingStart="12dp"
                 android:text="@string/setting_group_content"
-                android:textColor="@color/ios_secondary_label"
-                android:textSize="13sp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -85,7 +85,7 @@
                             android:ellipsize="middle"
                             android:gravity="end"
                             android:singleLine="true"
-                            android:textColor="@color/ios_secondary_label"
+                            android:textColor="#FFFFFFFF"
                             android:textSize="14sp"
                             tools:text="file://YsBox/优雅.json" />
 
@@ -165,7 +165,7 @@
                             android:ellipsize="middle"
                             android:gravity="end"
                             android:singleLine="true"
-                            android:textColor="@color/ios_secondary_label"
+                            android:textColor="#FFFFFFFF"
                             android:textSize="14sp"
                             tools:text="file://YsBox/优雅.json" />
 
@@ -245,7 +245,7 @@
                             android:ellipsize="middle"
                             android:gravity="end"
                             android:singleLine="true"
-                            android:textColor="@color/ios_secondary_label"
+                            android:textColor="#FFFFFFFF"
                             android:textSize="14sp"
                             tools:text="https://api...img/bing/" />
 
@@ -291,8 +291,8 @@
                 android:layout_marginBottom="6dp"
                 android:paddingStart="12dp"
                 android:text="@string/setting_group_network"
-                android:textColor="@color/ios_secondary_label"
-                android:textSize="13sp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -377,8 +377,8 @@
                 android:layout_marginBottom="6dp"
                 android:paddingStart="12dp"
                 android:text="@string/setting_group_playback"
-                android:textColor="@color/ios_secondary_label"
-                android:textSize="13sp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -560,7 +560,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
-                        android:textColor="@color/ios_secondary_label"
+                        android:textColor="#FFFFFFFF"
                         android:textSize="15sp"
                         tools:text="系统" />
 
@@ -610,7 +610,7 @@
                         android:ellipsize="middle"
                         android:gravity="end"
                         android:singleLine="true"
-                        android:textColor="@color/ios_secondary_label"
+                        android:textColor="#FFFFFFFF"
                         android:textSize="14sp"
                         tools:text="未设置" />
 
@@ -656,7 +656,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
-                        android:textColor="@color/ios_secondary_label"
+                        android:textColor="#FFFFFFFF"
                         android:textSize="15sp"
                         tools:text="1.0 MB" />
 
@@ -677,8 +677,8 @@
                 android:layout_marginBottom="6dp"
                 android:paddingStart="12dp"
                 android:text="@string/setting_group_data"
-                android:textColor="@color/ios_secondary_label"
-                android:textSize="13sp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -762,7 +762,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
-                        android:textColor="@color/ios_secondary_label"
+                        android:textColor="#FFFFFFFF"
                         android:textSize="15sp"
                         tools:text="手机" />
 
@@ -836,7 +836,7 @@
                         android:id="@+id/versionText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/ios_secondary_label"
+                        android:textColor="#FFFFFFFF"
                         android:textSize="15sp"
                         tools:text="1.2.1" />
 

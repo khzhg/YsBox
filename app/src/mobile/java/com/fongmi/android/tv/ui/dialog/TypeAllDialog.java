@@ -106,25 +106,16 @@ public class TypeAllDialog extends BaseBottomSheetDialog {
      * 从而「尽量不出现滚动」，同时满行仍然左右两端对齐。
      */
     private int computeChipWidth(int avail) {
+        if (items == null || items.isEmpty()) return 0;
         MaterialTextView sample = new MaterialTextView(requireContext());
         sample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
-        ChipThemeHelper.applyDialog(sample, 8f);
-        android.text.TextPaint paint = new android.text.TextPaint(sample.getPaint());
-        int maxText = 0;
-        if (items != null) for (TypeAllBean b : items) {
-            String nm = (b == null || b.getName() == null) ? "" : b.getName();
-            maxText = Math.max(maxText, (int) Math.ceil(paint.measureText(nm)));
-        }
+        com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(sample);
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (TypeAllBean b : items) names.add(b == null || b.getName() == null ? "" : b.getName());
         int padH = sample.getPaddingLeft() + sample.getPaddingRight();
-        int minChip = ResUtil.dp2px(44);
-        int margin = ResUtil.dp2px(4) * 2;
-        if (avail <= 0) return Math.max(minChip, maxText + padH);
-        // 基准宽 = 最宽文字 + 内边距（保证文字放得下，不触发滚动）
-        int baseChip = Math.max(minChip, maxText + padH);
-        // 一行最多放几个：由屏幕宽度决定，上限 8
-        int n = Math.max(1, Math.min(8, avail / Math.max(1, baseChip + margin)));
-        // 拉伸铺满：n 个胶囊 + n 份间距 = 整行宽，满行两端对齐
-        return Math.max(minChip, (avail / n) - margin);
+        // 与筛选/选集/播放队列共用同一套等宽铺满算法（减少重复造轮）
+        return ChipWidthHelper.uniform(names, new android.text.TextPaint(sample.getPaint()), padH,
+                avail, ResUtil.dp2px(4) * 2, ResUtil.dp2px(44), 8, ResUtil.dp2px(40));
     }
 
     private class ChipAdapter extends RecyclerView.Adapter<VH> {
@@ -132,9 +123,10 @@ public class TypeAllDialog extends BaseBottomSheetDialog {
         @Override
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             MaterialTextView chip = (MaterialTextView) LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_value, parent, false);
-            ChipThemeHelper.applyDialog(chip, 8f);
-            // 文字规格对齐设置页分组标题「播放行为」：14sp + 常规字重 + 60% 白
-            ChipThemeHelper.applyGroupHeaderTextStyle(chip);
+            // 统一弹窗风格：与筛选/播放队列胶囊走同一套 applyDialog（语义色），
+            // 去掉原先的 applyGroupHeaderTextStyle 二次覆盖（固定深色 scrim + 60% 白字，
+            // 导致分类胶囊脱离弹窗风格，颜色/边框与筛选胶囊不一致）。
+            com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(chip);
             return new VH(chip);
         }
 

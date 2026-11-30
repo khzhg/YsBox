@@ -25,6 +25,7 @@ import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ColorPickerDialog;
+import com.fongmi.android.tv.ui.dialog.CustomColorPickerDialog;
 import com.fongmi.android.tv.ui.dialog.DialogStylePickerDialog;
 import com.fongmi.android.tv.ui.dialog.ChipThemeHelper;
 import com.fongmi.android.tv.ui.dialog.WallPickerDialog;
@@ -221,6 +222,58 @@ public class SettingAppearanceFragment extends BaseFragment {
                 .show();
     }
 
+    /** 胶囊配色自定义（共用）：编辑当前胶囊档位的 6 种颜色；任何颜色都可自定义。 */
+    public static void editChipColors(android.app.Activity activity, Runnable onDone) {
+        int style = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_CUSTOM;
+        final String[] which = {"bg", "text", "stroke", "accent", "sel_bg", "sel_text"};
+        String[] labels = {"背景色", "文字色", "描边色", "强调色", "选中背景", "选中文字"};
+        int[] init = new int[6];
+        int[] def = new int[]{
+                ChipThemeHelper.cardColor(activity),
+                ChipThemeHelper.textNormal(),
+                ChipThemeHelper.cardStroke(activity),
+                ChipThemeHelper.designAccent(activity, style),
+                ChipThemeHelper.cardColor(activity),
+                ChipThemeHelper.designSelectedText(style)
+        };
+        for (int i = 0; i < 6; i++) {
+            int c = Setting.getChipStyleColor(style, which[i]);
+            init[i] = c != -1 ? c : def[i];
+        }
+        CustomColorPickerDialog.showMulti(activity, ChipStylePickerDialog.nameOf(style) + "配色", init, labels, picked -> {
+            for (int i = 0; i < 6; i++) Setting.putChipStyleColor(style, which[i], picked[i]);
+            RefreshEvent.theme();
+            if (onDone != null) onDone.run();
+        });
+    }
+    /** 弹窗配色自定义（共用）：编辑当前弹窗档位的 6 种颜色。 */
+    public static void editDialogColors(android.app.Activity activity, Runnable onDone) {
+        int dbg = Setting.getDialogCustomBg();
+        int dtext = Setting.getDialogCustomText();
+        int dborder = Setting.getDialogCustomBorder();
+        int daccent = Setting.getDialogCustomAccent();
+        int cbg = Setting.getChipCustomBg();
+        int ctext = Setting.getChipCustomText();
+        int[] init = {
+                dborder == -1 ? 0xFF4A9EFF : dborder,
+                dbg == -1 ? 0xFF1A1D24 : dbg,
+                dtext == -1 ? 0xFFFFFFFF : dtext,
+                daccent == -1 ? 0xFF4A9EFF : daccent,
+                cbg == -1 ? 0xFF2A2E37 : cbg,
+                ctext == -1 ? 0xFFFFFFFF : ctext
+        };
+        String[] labels = {"弹窗边框", "弹窗背景", "弹窗文字", "强调色", "胶囊背景", "胶囊文字"};
+        CustomColorPickerDialog.showMulti(activity, DialogStylePickerDialog.nameOf(Setting.getDialogStyle()) + "配色", init, labels, picked -> {
+            Setting.putDialogCustomBorder(picked[0]);
+            Setting.putDialogCustomBg(picked[1]);
+            Setting.putDialogCustomText(picked[2]);
+            Setting.putDialogCustomAccent(picked[3]);
+            Setting.putChipCustomBg(picked[4]);
+            Setting.putChipCustomText(picked[5]);
+            RefreshEvent.theme();
+            if (onDone != null) onDone.run();
+        });
+    }
     private void setChipStyle(View view) {
         ChipStylePickerDialog.show(requireActivity(), style ->
                 mBinding.chipStyleText.setText(ChipStylePickerDialog.nameOf(Setting.getChipStyle())));

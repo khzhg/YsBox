@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 浅白透明磨砂：半透明白底 + 浅灰描边 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#E6FFFFFF" />
+    <corners android:radius="20dp" />
+    <stroke android:width="1.5dp" android:color="#FFD8DCE3" />
+</shape>

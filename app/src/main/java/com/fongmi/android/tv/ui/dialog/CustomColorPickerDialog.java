@@ -21,10 +21,14 @@ public final class CustomColorPickerDialog {
     private static final int TAG_ROW = 0x7F010101;
 
     private static final int[] PRESETS = {
-            0xFF000000, 0xFFFFFFFF, 0xFF1C1C1E, 0xFF8A8A8A,
-            0xFFFF5252, 0xFFFF8800, 0xFFFFD600, 0xFF4CAF50,
-            0xFF00BCD4, 0xFF4A9EFF, 0xFF6750A4, 0xFFE91E63,
-            0xFF2A2E37, 0xFF424242, 0xFF00ACC1, 0xFF795548
+            // 中性基础（干净耐看）
+            0xFF1A1D24, 0xFF2B303B, 0xFF6B7280, 0xFFFFFFFF,
+            // 蓝色系（沉稳主色）
+            0xFF3E6A9E, 0xFF4A7BB8, 0xFF5C8CC8, 0xFF7FA8D4,
+            // 暖色系（低饱和）
+            0xFFB08D57, 0xFF8A7D68, 0xFFC08552, 0xFF9C6B5A,
+            // 绿色 / 紫色（柔和）
+            0xFF5C8A72, 0xFF7A8B6F, 0xFF7E6BA8, 0xFFA99BC9
     };
 
     private CustomColorPickerDialog() {
@@ -70,6 +74,10 @@ public final class CustomColorPickerDialog {
         boolean updating = false;
         final View[] swatches;
         TextView valueText;
+        /** 综合预览图：模拟一个弹窗（边框+背景+标题文字+胶囊），随颜色编辑实时更新 */
+        LinearLayout previewCard;
+        TextView previewTitle;
+        TextView previewChip;
         SeekBar hue, sat, val, alp;
         final float[] hsv = new float[3];
 
@@ -83,9 +91,23 @@ public final class CustomColorPickerDialog {
 
         void buildView(String title) {
             int pad = dp(a, 20);
+            // 根布局包 ScrollView：6 色弹窗内容多（预览+6色块+4滑杆+预设），
+            // 小屏上不再把「预设颜色」挤出可视区。
+            android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+            scroll.setVerticalScrollBarEnabled(true);
+            // 明确高度上限（屏幕 62%），内容超出时真正可滚动，预览/预设不再被挤出
+            int maxH = Math.round(a.getResources().getDisplayMetrics().heightPixels * 0.62f);
             LinearLayout root = new LinearLayout(a);
             root.setOrientation(LinearLayout.VERTICAL);
             root.setPadding(pad, dp(a, 12), pad, dp(a, 8));
+            scroll.addView(root, new android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
+            scroll.setLayoutParams(new android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, maxH));
+
+            // 综合预览图：模拟弹窗实际观感（边框/背景/标题文字/强调色/胶囊/胶囊文字）
+            buildPreview(root);
 
             // 顶部色块：点色块切换当前编辑目标（每行最多3个，自动换行）
             android.widget.GridLayout swatchRow = new android.widget.GridLayout(a);
@@ -159,14 +181,48 @@ public final class CustomColorPickerDialog {
             val.setOnSeekBarChangeListener(listener);
             alp.setOnSeekBarChangeListener(listener);
 
+            // ── 推荐配色方案：一键套用一整套协调色（仅 6 色弹窗/胶囊调色盘显示）──
+            if (colors.length >= 6) {
+                TextView schemeLabel = new TextView(a);
+                schemeLabel.setText("推荐配色方案（一键套用）");
+                schemeLabel.setTextColor(DialogThemeHelper.secondaryText(a));
+                schemeLabel.setTextSize(12);
+                schemeLabel.setPadding(0, dp(a, 12), 0, dp(a, 6));
+                root.addView(schemeLabel);
+                android.widget.LinearLayout schemeRow = new android.widget.LinearLayout(a);
+                schemeRow.setOrientation(LinearLayout.HORIZONTAL);
+                String[] schemeNames = {"深蓝", "石墨", "暖棕", "青绿"};
+                for (int si = 0; si < schemeNames.length; si++) {
+                    final int sc = si;
+                    TextView chip = new TextView(a);
+                    chip.setText(schemeNames[si]);
+                    chip.setTextSize(12);
+                    chip.setGravity(Gravity.CENTER);
+                    chip.setPadding(dp(a, 12), dp(a, 7), dp(a, 12), dp(a, 7));
+                    GradientDrawable cd = new GradientDrawable();
+                    cd.setCornerRadius(dp(a, 14));
+                    cd.setColor(0xFF2B303B);
+                    cd.setStroke(Math.max(1, Math.round(dp(a, 1))), 0x55FFFFFF);
+                    chip.setBackground(cd);
+                    chip.setTextColor(0xFFE8ECF2);
+                    android.widget.LinearLayout.LayoutParams clp = new android.widget.LinearLayout.LayoutParams(
+                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                    clp.setMargins(si == 0 ? 0 : dp(a, 6), 0, 0, 0);
+                    chip.setLayoutParams(clp);
+                    chip.setOnClickListener(v -> applyScheme(sc));
+                    schemeRow.addView(chip);
+                }
+                root.addView(schemeRow);
+            }
             TextView presetLabel = new TextView(a);
             presetLabel.setText("预设颜色");
             presetLabel.setTextColor(DialogThemeHelper.secondaryText(a));
             presetLabel.setTextSize(12);
             presetLabel.setPadding(0, dp(a, 12), 0, dp(a, 6));
             root.addView(presetLabel);
-            LinearLayout presets = new LinearLayout(a);
-            presets.setOrientation(LinearLayout.HORIZONTAL);
+            android.widget.GridLayout presets = new android.widget.GridLayout(a);
+            presets.setColumnCount(6);
+            presets.setUseDefaultMargins(false);
             for (int color : PRESETS) {
                 View dot = new View(a);
                 GradientDrawable d = new GradientDrawable();
@@ -174,8 +230,11 @@ public final class CustomColorPickerDialog {
                 d.setColor(color);
                 d.setStroke(dp(a, 1), 0x33000000);
                 dot.setBackground(d);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(a, 32), dp(a, 32));
-                lp.setMargins(0, 0, dp(a, 8), 0);
+                android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams();
+                lp.width = dp(a, 34);
+                lp.height = dp(a, 34);
+                lp.columnSpec = android.widget.GridLayout.spec(java.lang.Integer.MIN_VALUE);
+                lp.setMargins(dp(a, 3), 0, dp(a, 3), dp(a, 6));
                 dot.setLayoutParams(lp);
                 final int c = color;
                 dot.setOnClickListener(v -> {
@@ -192,10 +251,76 @@ public final class CustomColorPickerDialog {
 
             DialogThemeHelper.builder(a)
                     .setTitle(title)
-                    .setView(root)
+                    .setView(scroll)
                     .setPositiveButton(android.R.string.ok, (d, w) -> onPick.accept(colors.clone()))
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
+        }
+
+        /** 构建综合预览图：一个模拟弹窗卡片，内含标题 + 选中/未选中胶囊 */
+        void buildPreview(LinearLayout root) {
+            previewCard = new LinearLayout(a);
+            previewCard.setOrientation(LinearLayout.VERTICAL);
+            previewCard.setGravity(Gravity.CENTER_HORIZONTAL);
+            previewCard.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
+            LinearLayout.LayoutParams cpl = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cpl.bottomMargin = dp(a, 12);
+            previewCard.setLayoutParams(cpl);
+
+            previewTitle = new TextView(a);
+            previewTitle.setText("预览 · 弹窗标题");
+            previewTitle.setTextSize(15);
+            previewTitle.setGravity(Gravity.CENTER);
+            previewCard.addView(previewTitle);
+
+            LinearLayout chipRow = new LinearLayout(a);
+            chipRow.setOrientation(LinearLayout.HORIZONTAL);
+            chipRow.setGravity(Gravity.CENTER);
+            chipRow.setPadding(0, dp(a, 12), 0, 0);
+            previewChip = new TextView(a);
+            previewChip.setText("选中的胶囊");
+            previewChip.setTextSize(13);
+            previewChip.setPadding(dp(a, 16), dp(a, 8), dp(a, 16), dp(a, 8));
+            previewChip.setBackground(new GradientDrawable());
+            chipRow.addView(previewChip);
+            previewCard.addView(chipRow);
+
+            root.addView(previewCard);
+        }
+
+        /** 预览随当前编辑色实时刷新：按 labels 顺序的颜色映射渲染弹窗/胶囊 */
+        void refreshPreview() {
+            if (previewCard == null) return;
+            // 双色调色盘（仅胶囊背景/文字）：用主题语义色画预览框，只让胶囊跟随编辑色
+            boolean dual = colors.length < 6;
+            int border = dual ? DialogThemeHelper.accent(a) : colorAt("弹窗边框", 0);
+            int bg = dual ? DialogThemeHelper.surfaceColor(a) : colorAt("弹窗背景", 1);
+            int text = dual ? DialogThemeHelper.primaryText(a) : colorAt("弹窗文字", 2);
+            int accent = dual ? DialogThemeHelper.accent(a) : colorAt("强调色", 3);
+            int chipBg = dual ? colors[0] : colorAt("胶囊背景", 4);
+            int chipText = dual ? colors[1] : colorAt("胶囊文字", 5);
+            GradientDrawable cardBg = new GradientDrawable();
+            cardBg.setCornerRadius(dp(a, 14));
+            cardBg.setColor(bg);
+            cardBg.setStroke(Math.max(1, Math.round(a.getResources().getDisplayMetrics().density * 1.5f)), border);
+            previewCard.setBackground(cardBg);
+            previewTitle.setTextColor(text);
+            if (previewChip.getBackground() instanceof GradientDrawable) {
+                GradientDrawable gd = (GradientDrawable) previewChip.getBackground();
+                gd.setCornerRadius(dp(a, 10));
+                gd.setColor(chipBg);
+                gd.setStroke(dp(a, 1), accent);
+            }
+            previewChip.setTextColor(chipText);
+        }
+
+        /** 按标签关键字在 colors 中找对应颜色，找不到按索引兜底 */
+        int colorAt(String keyword, int fallbackIndex) {
+            for (int i = 0; i < labels.length; i++) {
+                if (labels[i] != null && labels[i].contains(keyword)) return colors[i];
+            }
+            return colors[Math.min(fallbackIndex, colors.length - 1)];
         }
 
         void syncFromResult() {
@@ -210,7 +335,33 @@ public final class CustomColorPickerDialog {
             valueText.setText(String.format("#%08X", c));
         }
 
-        void refreshSwatches() {
+        /** 一键套用推荐配色：按当前调色盘类型，把一整套协调色写入所有槽位。 */
+        void applyScheme(int scheme) {
+            // 方案表：{主色, 深色底, 浅色字, 强调色, 次底, 选中字}
+            int[][] schemes = {
+                {0xFF4A7BB8, 0xFF141B2A, 0xFFE8ECF2, 0xFF5C8CC8, 0xFF3E6A9E, 0xFFFFFFFF}, // 深蓝
+                {0xFF5A6270, 0xFF1C2028, 0xFFEDEFF2, 0xFF8B95A5, 0xFF2B303B, 0xFFFFFFFF}, // 石墨
+                {0xFFB08D57, 0xFF221D18, 0xFFF1E9DB, 0xFFC08552, 0xFF8A7D68, 0xFFFFFFFF}, // 暖棕
+                {0xFF5C8A72, 0xFF12221C, 0xFFE4F0E9, 0xFF6FA388, 0xFF3F6B58, 0xFFFFFFFF}  // 青绿
+            };
+            int[] set = schemes[Math.min(scheme, schemes.length - 1)];
+            // 胶囊配色标签：背景色/文字色/描边色/强调色/选中背景/选中文字
+            if (labels.length >= 6 && labels[0] != null && labels[0].contains("背景色")) {
+                colors[0] = set[1]; // 背景=深色底
+                colors[1] = set[2]; // 文字=浅色字
+                colors[2] = set[0]; // 描边=主色
+                colors[3] = set[3]; // 强调色
+                colors[4] = set[4]; // 选中背景=次底
+                colors[5] = set[5]; // 选中文字
+            } else {
+                // 弹窗配色标签：弹窗边框/弹窗背景/弹窗文字/强调色/胶囊背景/胶囊文字
+                for (int i = 0; i < Math.min(6, colors.length); i++) colors[i] = set[i];
+            }
+            active = 0;
+            syncFromResult();
+            refreshSwatches();
+        }
+                void refreshSwatches() {
             for (int i = 0; i < swatches.length; i++) {
                 GradientDrawable gd = new GradientDrawable();
                 gd.setCornerRadius(dp(a, 10));
@@ -219,6 +370,7 @@ public final class CustomColorPickerDialog {
                         i == active ? DialogThemeHelper.accent(a) : 0x33000000);
                 swatches[i].setBackground(gd);
             }
+            refreshPreview();
         }
     }
 
@@ -234,6 +386,19 @@ public final class CustomColorPickerDialog {
         SeekBar sb = new SeekBar(a);
         sb.setMax(max);
         sb.setProgress(progress);
+        // 拖动滑杆时禁止【所有】父层（尤其外层 ScrollView）抢触摸，否则滑杆"拖不动"。
+        // 之前只拦直接父 LinearLayout，真正会 intercept 的 ScrollView 没拦到，故无效。
+        sb.setOnTouchListener((v, ev) -> {
+            int action = ev.getActionMasked();
+            boolean disallow = action != android.view.MotionEvent.ACTION_UP
+                    && action != android.view.MotionEvent.ACTION_CANCEL;
+            android.view.ViewParent p = v.getParent();
+            while (p instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) p).requestDisallowInterceptTouchEvent(disallow);
+                p = p.getParent();
+            }
+            return false;
+        });
         row.addView(sb, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         sb.setTag(TAG_ROW, row);

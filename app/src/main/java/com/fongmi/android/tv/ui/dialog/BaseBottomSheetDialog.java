@@ -70,6 +70,30 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
         setupBackDispatcher();
         initView();
         initEvent();
+        // 有些子类（如 MusicOptionsDialog）自己完全接管了 item 胶囊样式，
+        // 基类的自动套壳会把它们的描边背景覆盖掉，这里允许跳过。
+        if (!skipAutoChipStyling()) applyDialogChips(view);
+    }
+    /** 子类自行管理所有胶囊样式时返回 true，跳过基类自动 applyDialogChips（避免覆盖自定义描边）。 */
+    protected boolean skipAutoChipStyling() { return false; }
+    /** Single entry for dialog chip styling. All dialog option views must go through here. */
+    public static void applyChip(android.widget.TextView v) {
+        if (v != null) ChipThemeHelper.applyDialog(v, 8f);
+    }
+    /** Batch entry: all dialog chip groups go through the same styling entry. */
+    public static void applyChips(java.util.List<? extends android.widget.TextView> views, float radiusDp) {
+        if (views == null) return;
+        for (android.widget.TextView v : views) if (v != null) ChipThemeHelper.applyDialog(v, radiusDp);
+    }
+    private void applyDialogChips(View v) {
+        if (v instanceof android.widget.TextView && v.getId() == com.fongmi.android.tv.R.id.text) {
+            applyChip((android.widget.TextView) v);
+        } else if (v instanceof com.google.android.material.chip.Chip) {
+            applyChip((android.widget.TextView) v);
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) applyDialogChips(g.getChildAt(i));
+        }
     }
 
     protected void initView() {
@@ -129,7 +153,23 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
                 TypedValue tv = new TypedValue();
                 if (requireContext().getTheme().resolveAttribute(R.attr.dialogSurface, tv, true)) {
                     android.graphics.drawable.Drawable surface = androidx.core.content.ContextCompat.getDrawable(requireContext(), tv.resourceId != 0 ? tv.resourceId : tv.data);
-                    if (surface != null) sheet.setBackground(surface);
+                    if (surface != null) {
+                        // 面板外侧统一加 1.5dp 描边（强调色），保证所有风格（含霓虹/原始无描边档）
+                        // 的贴底弹窗都有清晰边界；内层 surface 保持各自底色/渐变/圆角不变。
+                        float density = getResources().getDisplayMetrics().density;
+                        int sw = Math.max(1, Math.round(1.5f * density));
+                        int border = DialogThemeHelper.accent(requireContext());
+                        android.graphics.drawable.GradientDrawable stroke = new android.graphics.drawable.GradientDrawable();
+                        stroke.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+                        stroke.setCornerRadius(20f * density);
+                        stroke.setColor(android.graphics.Color.TRANSPARENT);
+                        stroke.setStroke(sw, border);
+                        android.graphics.drawable.Drawable[] layers = new android.graphics.drawable.Drawable[]{
+                                surface, stroke
+                        };
+                        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(layers);
+                        sheet.setBackground(ld);
+                    }
                 }
             } catch (Exception e) {
                 // 兜底：主题缺 attr 时保持 getTheme() 的 bottomSheetStyle 底色，不出透明弹窗
@@ -150,9 +190,21 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
 
     private void setHeight(FrameLayout sheet, int maxHeight) {
         if (maxHeight <= 0) return;
-        ViewGroup.LayoutParams params = sheet.getLayoutParams();
-        params.height = maxHeight;
-        sheet.setLayoutParams(params);
+        // sync measure and clamp (max 50%). Set height BEFORE Behavior EXPANDED,
+        // otherwise the expanded offset is computed from stale height -> sheet sticks to top.
+        int contentH = measureContentHeight(sheet);
+        int h = Math.min(contentH, maxHeight);
+        ViewGroup.LayoutParams lp = sheet.getLayoutParams();
+        lp.height = h;
+        sheet.setLayoutParams(lp);
+    }
+    /** 测量 sheet 内容自然高度（含 padding），用于「自适应但封顶」 */
+    private int measureContentHeight(FrameLayout sheet) {
+        int w = sheet.getWidth() > 0 ? sheet.getWidth() : getResources().getDisplayMetrics().widthPixels;
+        int ws = View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY);
+        int us = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        sheet.measure(ws, us);
+        return sheet.getMeasuredHeight();
     }
 
     private void applySheetBehavior(FrameLayout sheet) {

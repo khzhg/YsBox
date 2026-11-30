@@ -88,8 +88,8 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         binding.decode.setText(parent.control.action.decode.getText());
         binding.ending.setText(parent.control.action.ending.getText());
         binding.opening.setText(parent.control.action.opening.getText());
-        binding.repeat.setSelected(parent.control.action.repeat.isSelected());
-        binding.timer.setSelected(Timer.get().isRunning());
+        binding.repeat.setActivated(parent.control.action.repeat.isSelected());
+        binding.timer.setActivated(Timer.get().isRunning());
         SpeedSetting.setup(binding.speed);
         setMediaOptionVisible();
         setTrackVisible();
@@ -112,8 +112,8 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         // 覆盖 dialog_control.xml 中所有 background=@drawable/shape_accent 的控件。
         // 必须与 XML 一一对应：漏掉任何一个，那个胶囊就会保留旧的 shape_accent 描边色，
         // 与相邻胶囊不一致（曾经漏掉 danmaku / osdReset，展开后能明显看出「弹幕」边框异色）。
-        ChipThemeHelper.applyDialogChips(scales, radius);
-        ChipThemeHelper.applyDialogChips(Arrays.asList(
+        BaseBottomSheetDialog.applyChips(scales, radius);
+        BaseBottomSheetDialog.applyChips(Arrays.asList(
                 // 播放
                 binding.player, binding.decode, binding.opening, binding.ending,
                 binding.edition, binding.chapter,
@@ -207,8 +207,8 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
     }
 
     private void setOsdChecked(TextView view, boolean checked) {
-        view.setSelected(checked);
-        // 选中态由 selector_control / shape_accent 表达，未选中项不再降透明度
+        view.setActivated(checked);
+        // 选中态由 activated + applyDialog 的 state list 表达，未选中项不再降透明度
         view.setAlpha(1f);
     }
 
@@ -225,7 +225,7 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
     private void setScaleText() {
         for (int i = 0; i < scales.size(); i++) {
             scales.get(i).setText(scale[i]);
-            scales.get(i).setSelected(scales.get(i).getText().equals(parent.control.action.scale.getText()));
+            scales.get(i).setActivated(scales.get(i).getText().equals(parent.control.action.scale.getText()));
         }
     }
 
@@ -238,14 +238,14 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
     }
 
     private void setScale(View view) {
-        for (TextView textView : scales) textView.setSelected(false);
+        for (TextView textView : scales) textView.setActivated(false);
         ((Listener) requireActivity()).onScale(Integer.parseInt(view.getTag().toString()));
-        view.setSelected(true);
+        view.setActivated(true);
     }
 
     private void active(View view, TextView target) {
         target.performClick();
-        view.setSelected(target.isSelected());
+        view.setActivated(target.isActivated());
     }
 
     private void click(TextView view, TextView target) {

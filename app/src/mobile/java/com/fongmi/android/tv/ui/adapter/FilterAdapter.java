@@ -3,6 +3,8 @@ package com.fongmi.android.tv.ui.adapter;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
+import android.util.Log;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -61,32 +63,40 @@ public class FilterAdapter extends RecyclerView.Adapter<FilterAdapter.ViewHolder
         holder.binding.recycler.setAdapter(new ValueAdapter(listener, item, dialogMode, chipW));
     }
 
-    /** 由最宽文字 + 可用宽度算出统一胶囊宽：每组等宽左右对齐 */
+    /** 由最宽文字 + 可用宽度算出统一胶囊宽：每组等宽左右对齐。
+     *  ★ 用真实屏宽 + 原生密度计算可用宽度，与 paint.measureText 同处一个像素空间，
+     *    避免密度混用导致 avail 偏小、fit 算成 1（年份只排一列）。
+     *  ★ 尝试日志输出实际值，直接观察 fit 计算。 */
     private int computeChipWidth(Filter item, ViewHolder holder) {
         android.content.Context ctx = holder.itemView.getContext();
         MaterialTextView sample = new MaterialTextView(ctx);
         sample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
-        ChipThemeHelper.applyDialog(sample, 8f);
+        com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(sample);
+        java.util.List<String> names = new java.util.ArrayList<>();
+        var vals = item.getValue();
+        if (vals != null) for (var v : vals) names.add(v == null || v.getN() == null ? "" : v.getN());
+        int padH = sample.getPaddingLeft() + sample.getPaddingRight();
         android.text.TextPaint paint = new android.text.TextPaint(sample.getPaint());
         int maxText = 0;
-        var vals = item.getValue();
-        if (vals != null) for (var v : vals) {
-            String nm = (v == null || v.getN() == null) ? "" : v.getN();
-            maxText = Math.max(maxText, (int) Math.ceil(paint.measureText(nm)));
-        }
-        int padH = sample.getPaddingLeft() + sample.getPaddingRight();
-        int minChip = ResUtil.dp2px(44);
+        for (String nm : names) maxText = Math.max(maxText, (int) Math.ceil(paint.measureText(nm)));
+        float natDen = ctx.getResources().getDisplayMetrics().density;
+        int avail = (int) (ResUtil.getScreenWidth() - (46 + 40) * natDen);
         int margin = ResUtil.dp2px(4) * 2;
-        // 可用宽度 = 屏幕宽 - 弹窗外边距(20dp*2) - 标签列(40dp + 6dp 右边距)
-        int avail = ResUtil.getScreenWidth() - ResUtil.dp2px(40) - ResUtil.dp2px(46);
-        if (avail <= 0) return Math.max(minChip, maxText + padH);
-        // 与选集胶囊同一套：基准宽 = 最宽文字 + 内边距，据此反推每行能放几个，
-        // 再拉伸铺满。列数随内容自适应，尽量避免文字滚动，满行两端仍然对齐。
-        int baseChip = Math.max(minChip, maxText + padH);
-        int n = Math.max(1, Math.min(8, avail / Math.max(1, baseChip + margin)));
-        return Math.max(minChip, (avail / n) - margin);
+        int minChip = ResUtil.dp2px(44);
+        // 长文本组(如年份 2020-2016)只按 1 列封顶会让 cap=avail-margin 顶到整行、fit 恒为 1。
+        // 项数多且文字较宽的组强制至少 2 列，cap 减半从而铺 2 列；短文本组(地区/类型)不受影响。
+        String group = item.getName() == null ? "" : item.getName();
+        boolean forceTwo = group.contains("年") || group.contains("年代") || group.contains("年份");
+        boolean hasLongName = false;
+        for (String nm : names) if (nm != null && (nm.length() > 5 || nm.indexOf('-') >= 0)) { hasLongName = true; break; }
+        int minCols = (forceTwo || hasLongName) ? 2 : 1;
+        Log.d("FilterDialog", "chipW name=" + item.getName()
+                + " screenW=" + ResUtil.getScreenWidth() + " natDen=" + natDen
+                + " avail=" + avail + " maxText=" + maxText + " padH=" + padH
+                + " margin=" + margin + " minChip=" + minChip + " minCols=" + minCols);
+        return com.fongmi.android.tv.ui.dialog.ChipWidthHelper.uniform(
+                names, paint, padH, avail, margin, minChip, 8, ResUtil.dp2px(40), minCols);
     }
-
     public class ViewHolder extends RecyclerView.ViewHolder {
 
         private final AdapterFilterBinding binding;

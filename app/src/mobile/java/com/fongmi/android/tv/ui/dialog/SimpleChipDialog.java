@@ -98,7 +98,7 @@ public class SimpleChipDialog extends BaseBottomSheetDialog {
         try {
             android.widget.TextView sample = new android.widget.TextView(requireContext());
             sample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
-            ChipThemeHelper.applyDialog(sample, 8f);
+            com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(sample);
             padH = sample.getPaddingLeft() + sample.getPaddingRight();
             android.text.TextPaint paint = new android.text.TextPaint(sample.getPaint());
             for (Item it : items) {
@@ -122,7 +122,7 @@ public class SimpleChipDialog extends BaseBottomSheetDialog {
         @Override
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             TextView tv = new TextView(parent.getContext());
-            ChipThemeHelper.applyDialog(tv, 8f);
+            com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(tv);
             // FlexboxLayoutManager 要求 item 的 LayoutParams 实现 FlexItem，
             // 必须用 FlexboxLayoutManager.LayoutParams（LinearLayout.LayoutParams 会 ClassCastException）
             FlexboxLayoutManager.LayoutParams lp = new FlexboxLayoutManager.LayoutParams(
@@ -138,7 +138,7 @@ public class SimpleChipDialog extends BaseBottomSheetDialog {
         public void onBindViewHolder(@NonNull VH holder, int position) {
             Item item = items.get(position);
             holder.tv.setText(item.name);
-            holder.tv.setSelected(item.selected);
+            holder.tv.setActivated(item.selected);
             holder.tv.setOnClickListener(v -> {
                 int pos = holder.getBindingAdapterPosition();
                 if (pos == RecyclerView.NO_POSITION) return;

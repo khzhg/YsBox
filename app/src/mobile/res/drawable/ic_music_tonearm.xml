@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 黑胶唱针：支点圆盘 + 细臂 + 菱形唱头 + 蓝尖 -->
+<!-- 黑胶唱针：支点圆盘 + 细臂 + 菱形唱头 + 蓝尖。
+     所有坐标严格收进 viewport(100x130)，圆盘圆心 80,14 半径 11 -> x 最大 91，不会被裁。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="100dp"
     android:height="130dp"
     android:viewportWidth="100"
     android:viewportHeight="130">
-    <!-- 支点圆盘 -->
-    <path android:fillColor="#FFDCE1EA" android:pathData="M82,16 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0" />
-    <path android:fillColor="#FF8A93A6" android:pathData="M82,16 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
-    <!-- 唱臂 -->
-    <path android:fillColor="#FF9DA5B8" android:pathData="M78,18 L30,92 L26,88 L74,14 Z" />
-    <path android:fillColor="#FFCFD4E0" android:pathData="M79,17 L32,91 L28,87 L75,13 Z" />
+    <!-- 支点圆盘（圆心 80,14，半径 11，右缘 91 < 100） -->
+    <path android:fillColor="#FFDCE1EA" android:pathData="M80,14 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+    <path android:fillColor="#FF8A93A6" android:pathData="M80,14 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+    <!-- 唱臂：从支点(76,18)斜向左下到唱头(28,92) -->
+    <path android:fillColor="#FF9DA5B8" android:pathData="M76,16 L30,92 L25,88 L71,12 Z" />
+    <path android:fillColor="#FFCFD4E0" android:pathData="M77,15 L32,91 L28,87 L73,11 Z" />
     <!-- 唱头（菱形） -->
-    <path android:fillColor="#FF2A2E3A" android:pathData="M24,88 L32,92 L28,104 L18,98 Z" />
+    <path android:fillColor="#FF2A2E3A" android:pathData="M23,88 L31,92 L27,104 L17,98 Z" />
     <!-- 唱针尖（蓝） -->
-    <path android:fillColor="#FF4E9FFF" android:pathData="M22,95 L26,97 L24,101 L20,99 Z" />
+    <path android:fillColor="#FF4E9FFF" android:pathData="M21,95 L25,97 L23,101 L19,99 Z" />
 </vector>

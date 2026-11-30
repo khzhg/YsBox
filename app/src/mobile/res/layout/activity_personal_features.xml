@@ -250,6 +250,39 @@
                     tools:text="开" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
+            <!-- 音乐后缀名：可自定义，含这些后缀即进音乐播放器 -->
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/musicExt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_music_ext"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/musicExtText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:maxWidth="180dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    tools:text=".mp3,.flac" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
             <!-- 音乐识别关键词：标题/文件名含关键词即进音乐播放器 -->
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/musicDetect"

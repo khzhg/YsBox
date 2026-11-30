@@ -129,23 +129,19 @@
                 </FrameLayout>
 
 
-                <com.fongmi.android.tv.ui.custom.MusicVisualizerView
-                    android:id="@+id/visualizerRing"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_gravity="center" />
+                <!-- 频谱环已改为底部横向波形条（见 progressArea 内的 visualizerRing） -->
                 <!-- 唱针：播放落下、暂停抬起（pivot 在右上角支点） -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/tonearm"
-                    android:layout_width="100dp"
-                    android:layout_height="130dp"
+                    android:layout_width="88dp"
+                    android:layout_height="114dp"
                     android:layout_gravity="top|end"
-                    android:layout_marginTop="-10dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="10dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_music_tonearm"
-                    android:transformPivotX="82dp"
-                    android:transformPivotY="16dp"
+                    android:transformPivotX="70dp"
+                    android:transformPivotY="12dp"
                     android:rotation="-26" />
             </FrameLayout>
         </FrameLayout>
@@ -312,6 +308,13 @@
             android:paddingStart="8dp"
             android:paddingEnd="8dp">
 
+            <!-- 横向波形条：替代原黑胶外圈频谱环，位于进度条上方 -->
+            <com.fongmi.android.tv.ui.custom.MusicVisualizerView
+                android:id="@+id/visualizerRing"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:layout_marginBottom="2dp" />
+
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
@@ -473,12 +476,12 @@
                     android:layout_height="22dp"
                     android:contentDescription="@string/music_shuffle"
                     android:src="@drawable/ic_music_shuffle"
-                    app:tint="#8CFFFFFF" />
+                    app:tint="#FFFFFFFF" />
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/music_mode_shuffle"
-                    android:textColor="#8CFFFFFF"
+                    android:textColor="#FFFFFFFF"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -495,12 +498,12 @@
                     android:layout_height="22dp"
                     android:contentDescription="@string/music_lyric"
                     android:src="@drawable/ic_music_lyric"
-                    app:tint="#8CFFFFFF" />
+                    app:tint="#FFFFFFFF" />
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="歌词"
-                    android:textColor="#8CFFFFFF"
+                    android:textColor="#FFFFFFFF"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -518,12 +521,12 @@
                     android:layout_height="22dp"
                     android:contentDescription="@string/music_fav"
                     android:src="@drawable/ic_music_fav"
-                    app:tint="#8CFFFFFF" />
+                    app:tint="#FFFFFFFF" />
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/music_favorite"
-                    android:textColor="#8CFFFFFF"
+                    android:textColor="#FFFFFFFF"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -541,12 +544,12 @@
                     android:layout_height="22dp"
                     android:contentDescription="@string/music_queue"
                     android:src="@drawable/ic_music_queue"
-                    app:tint="#8CFFFFFF" />
+                    app:tint="#FFFFFFFF" />
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/music_queue"
-                    android:textColor="#8CFFFFFF"
+                    android:textColor="#FFFFFFFF"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -563,12 +566,12 @@
                     android:layout_height="22dp"
                     android:contentDescription="@string/music_setting"
                     android:src="@drawable/ic_music_settings_gear"
-                    app:tint="#8CFFFFFF" />
+                    app:tint="#FFFFFFFF" />
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/music_setting"
-                    android:textColor="#8CFFFFFF"
+                    android:textColor="#FFFFFFFF"
                     android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>

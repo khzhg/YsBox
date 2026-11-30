@@ -139,11 +139,25 @@ public class MusicBubbleManager {
     private final Runnable progressTask = new Runnable() {
         @Override
         public void run() {
-            if (showing && !expanded) refreshProgressArc();
+            if (showing && !expanded) {
+                refreshProgressArc();
+                // 折叠态封面也要像唱片一样转：refreshSeekBar 只在展开态调用，
+                // 原先折叠态从不触发 updateCoverSpin，导致封面永远不转。
+                updateCoverSpin(isPlayingNow());
+            }
             if (showing && expanded) refreshSeekBar();
             handler.postDelayed(this, 500);
         }
     };
+
+    /** 当前播放源是否正在播放（externalControl 优先，其次悬浮球自带 player） */
+    private boolean isPlayingNow() {
+        try {
+            PlaybackControl ctrl = externalControl;
+            if (ctrl != null) return ctrl.isPlaying();
+            return heldPlayer != null && heldPlayer.isPlaying();
+        } catch (Throwable ignored) { return false; }
+    }
 
     private MusicBubbleManager() {
         appContext = App.get();
@@ -524,6 +538,7 @@ heldLrc = null;
 
             collapse();
             refreshProgressArc();
+            updateCoverSpin(isPlayingNow());   // 显示即可让封面转起来，不必等 1 秒后的 tick
             handler.removeCallbacks(progressTask);
             handler.postDelayed(progressTask, 1000);
         } catch (Throwable ignored) { }
@@ -540,6 +555,7 @@ heldLrc = null;
         if (!force && sticky) return;   // 常驻：非强制隐藏一律忽略
         handler.removeCallbacks(collapseTask);
         handler.removeCallbacks(progressTask);
+        if (coverSpin != null) { coverSpin.cancel(); coverSpin = null; }
         if (!showing || bubbleView == null) return;
         try { windowManager.removeView(bubbleView); } catch (Throwable ignored) { }
         showing = false;
@@ -864,7 +880,7 @@ heldLrc = null;
 
     /** 长按快捷菜单 */
     private void showQuickMenu() {
-        String[] items = new String[]{"打开播放器", "暂停 / 继续", "下一首", "隐藏悬浮球"};
+        String[] items = new String[]{"打开播放器", "暂停 / 继续", "下一个", "隐藏悬浮球"};
         // 用系统 AlertDialog：appContext 无 AppCompat 主题，用 AppCompat Builder 会解析到 0x0 布局而崩溃
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(appContext, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setItems(items, (d, which) -> {
@@ -966,7 +982,8 @@ heldLrc = null;
                 heldCurrentId = newId;
                 // ★ 标题保持剧名不变（不随切集改成选集名）；只更新蓝色选集行。
                 heldLrc = TextUtils.isEmpty(newLrc) ? heldLrc : newLrc;
-                // 选集行：用队列里 newId 的位置算“第 N 集 · 共 M 集”
+                // 选集行 + 灰色副标题：用同一个 newId 位置算，保证两行始终一致、不错位。
+                // 蓝色行“第 N 集 · 共 M 集”，灰色行显示该集名称。
                 try {
                     if (heldQueueJson != null && !TextUtils.isEmpty(newId)) {
                         org.json.JSONArray epArr = new org.json.JSONArray(heldQueueJson);
@@ -974,13 +991,14 @@ heldLrc = null;
                             org.json.JSONObject o = epArr.getJSONObject(i);
                             if (newId.equals(o.optString("url"))) {
                                 heldEpisode = "第 " + (i + 1) + " 集 · 共 " + epArr.length() + " 集";
+                                String epName = o.optString("name");
+                                heldArtist = TextUtils.isEmpty(epName) ? null : epName;
                                 break;
                             }
                         }
                     }
                 } catch (Throwable ignored) { }
                 if (showing) applyExpandedText();
-                if (artistText != null) artistText.setText("");
                 // 封面：异步加载
                 if (!TextUtils.isEmpty(newPic)) {
                     try {
@@ -1140,6 +1158,7 @@ heldLrc = null;
         if (ringView != null) ringView.setVisibility(View.VISIBLE);
         handler.removeCallbacks(collapseTask);
         refreshProgressArc();
+        updateCoverSpin(isPlayingNow());   // 回到折叠态：封面重新按播放状态转/停
     }
 
     private void scheduleCollapse() {
@@ -1161,11 +1180,30 @@ heldLrc = null;
         scheduleCollapse();
     }
 
+    private android.animation.ObjectAnimator coverSpin;
+    /** 封面像唱片一样旋转：播放开始/继续，暂停时停在当前角度 */
+    private void updateCoverSpin(boolean playing) {
+        if (coverSmall == null) return;
+        if (playing) {
+            if (coverSpin == null) {
+                coverSpin = android.animation.ObjectAnimator.ofFloat(coverSmall, "rotation", 0f, 360f);
+                coverSpin.setDuration(12000L);
+                coverSpin.setInterpolator(new android.view.animation.LinearInterpolator());
+                coverSpin.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            }
+            if (!coverSpin.isStarted()) coverSpin.start();
+            else if (coverSpin.isPaused()) coverSpin.resume();
+        } else {
+            if (coverSpin != null && coverSpin.isRunning()) coverSpin.pause();
+        }
+    }
+
     private void updatePlayIcon() {
         if (playBtn == null) return;
         boolean playing = false;
         try { playing = externalControl != null ? externalControl.isPlaying() : (heldPlayer != null && heldPlayer.isPlaying()); } catch (Throwable ignored) { }
         playBtn.setImageResource(playing ? R.drawable.ic_music_pause : R.drawable.ic_music_play);
+        updateCoverSpin(playing);
     }
 
     private void openPlayer() {

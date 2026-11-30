@@ -34,6 +34,17 @@ public abstract class BaseAlertDialog extends DialogFragment {
         return DialogThemeHelper.builder(requireActivity());
     }
 
+    /** 统一入口：弹窗内所有胶囊/选项视图的样式都必须走这里（与 BaseBottomSheetDialog 同源）。 */
+    public static void applyChip(android.widget.TextView v) {
+        if (v != null) ChipThemeHelper.applyDialog(v, 8f);
+    }
+
+    /** 批量入口：Chip 组 / 选项组统一走这里。 */
+    public static void applyChips(java.util.List<? extends android.widget.TextView> views, float radiusDp) {
+        if (views == null) return;
+        for (android.widget.TextView v : views) if (v != null) ChipThemeHelper.applyDialog(v, radiusDp);
+    }
+
     protected void initView() {
     }
 

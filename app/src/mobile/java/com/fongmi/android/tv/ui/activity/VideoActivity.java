@@ -580,6 +580,50 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.hero.setStrokeColor(stroke);
         mBinding.hero.setStrokeWidth(px);
         mBinding.funcBar.setBackground(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.background(this, 16f));
+        // 剧名下的站点胶囊（影探sv2 | APP）：背景与线路胶囊同源（胶囊底色+描边），
+        // 文字用当前弹窗强调色，不再写死 ?attr/colorSurface 白底。
+        if (mBinding.siteChip != null && mBinding.siteChip.getBackground() != null) {
+            android.graphics.drawable.GradientDrawable siteBg = new android.graphics.drawable.GradientDrawable();
+            siteBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            siteBg.setCornerRadius(20 * getResources().getDisplayMetrics().density);
+            siteBg.setColor(normal);
+            siteBg.setStroke(px, stroke);
+            mBinding.siteChip.setBackground(siteBg);
+        }
+        setTextColorIfFound(R.id.site, com.fongmi.android.tv.ui.dialog.DialogThemeHelper.accent(this));
+        // 文字/图标色由「胶囊文字色」统一控制（跟随档/自定义档/各胶囊档各自取色），
+        // 保证详情页卡片与功能栏文字跟线路胶囊同源，不再写死深/白。
+        int chipText = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.textNormal(this);
+        tintFuncBar(mBinding.funcBar, chipText, chipText);
+        setTextColorIfFound(R.id.name, chipText);
+        setTextColorIfFound(R.id.remark, chipText);
+        setTextColorIfFound(R.id.other, chipText);
+        setTextColorIfFound(R.id.director, chipText);
+        setTextColorIfFound(R.id.actor, chipText);
+        setTextColorIfFound(R.id.content, chipText);
+    }
+
+    /** 递归给功能栏的图标与文字染色（浅底深、深底白）；图标用 colorFilter 统一着色。 */
+    /** funcBar 图标颜色：与胶囊文字色同源，切收藏/弹幕图标后重新染色用。 */
+    private int funcIconColor() {
+        return com.fongmi.android.tv.ui.dialog.ChipThemeHelper.textNormal(this);
+    }
+
+    private void tintFuncBar(View v, int iconColor, int textColor) {
+        if (v == null) return;
+        if (v instanceof android.widget.ImageView) {
+            ((android.widget.ImageView) v).setColorFilter(iconColor, android.graphics.PorterDuff.Mode.SRC_IN);
+        } else if (v instanceof android.widget.TextView) {
+            ((android.widget.TextView) v).setTextColor(textColor);
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) tintFuncBar(g.getChildAt(i), iconColor, textColor);
+        }
+    }
+
+    private void setTextColorIfFound(int id, int color) {
+        View v = findViewById(id);
+        if (v instanceof android.widget.TextView) ((android.widget.TextView) v).setTextColor(color);
     }
 
     @Override
@@ -1775,16 +1819,33 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void showBubbleForCurrent() {
+        // 从音乐页返回：详情页 player.getUrl()/选集激活态可能还停留在旧集（共享 ExoPlayer 已在播交接曲，
+        // 但 PlayerManager 的 url 字段没同步），导致悬浮球显示成上一首。用交接的 currentId 校准当前曲。
+        com.fongmi.android.tv.bean.Episode handoffEp = null;
+        if (returningFromMusic && !TextUtils.isEmpty(com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sLastHandoffCurrentId)) {
+            String hid = com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sLastHandoffCurrentId;
+            try {
+                if (mEpisodeAdapter != null) {
+                    for (com.fongmi.android.tv.bean.Episode e : mEpisodeAdapter.getItems())
+                        if (e != null && (hid.equals(e.getUrl()) || hid.equals(e.getName()))) { handoffEp = e; break; }
+                }
+            } catch (Throwable ignored) { }
+        }
         try {
             com.fongmi.android.tv.player.PlayerManager pm = player();
             String url = pm == null ? null : pm.getUrl();
             // Returning from the music page the detail playback layer may have no url yet
             // (the playback request is de-duplicated), so fall back to the bubble held track.
             if (TextUtils.isEmpty(url)) url = com.fongmi.android.tv.player.music.MusicBubbleManager.get().getHeldUrl();
+            // 交接曲优先：用真实在播的那一集直链覆盖详情页缓存的旧 url
+            if (handoffEp != null && !TextUtils.isEmpty(handoffEp.getUrl())) url = handoffEp.getUrl();
             if (TextUtils.isEmpty(url)) return;
             String name = getVodName();
             try {
-                if (mEpisodeAdapter != null) {
+                if (handoffEp != null && !TextUtils.isEmpty(handoffEp.getName())) {
+                    // 从音乐页返回：标题用交接曲那一集
+                    name = handoffEp.getName();
+                } else if (mEpisodeAdapter != null) {
                     com.fongmi.android.tv.bean.Episode ep = mEpisodeAdapter.getActivated();
                     if (ep != null && !TextUtils.isEmpty(ep.getName())) name = ep.getName();
                 }
@@ -1816,8 +1877,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                         arr.put(o);
                     }
                     queueJson = arr.toString();
-                    com.fongmi.android.tv.bean.Episode act = mEpisodeAdapter.getActivated();
-                    if (act != null) currentId = act.getUrl();
+                    // 从音乐页返回：队列定位也用交接曲，保证悬浮球下一首从正确位置开始
+                    if (handoffEp != null) currentId = handoffEp.getUrl();
+                    else {
+                        com.fongmi.android.tv.bean.Episode act = mEpisodeAdapter.getActivated();
+                        if (act != null) currentId = act.getUrl();
+                    }
                 }
                 if (mFlagAdapter != null) {
                     com.fongmi.android.tv.bean.Flag f = mFlagAdapter.getActivated();
@@ -1860,7 +1925,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             if (!TextUtils.isEmpty(vodName)) mgr.setTitle(vodName);
             if (act != null && total > 0 && pos >= 0) {
                 mgr.setEpisode("第 " + (pos + 1) + " 集 · 共 " + total + " 集");
-                // 灰色副标题：显示当前集名（如音乐文件名/演唱），切集时跟着变
+                // 灰色副标题显示当前集名（如“第4集”），切集时实时更新
                 if (!TextUtils.isEmpty(act.getName())) mgr.setArtist(act.getName());
             }
         } catch (Throwable ignored) { }
@@ -2537,7 +2602,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void onDownload() {
-        String url = service() != null && isOwner() ? player().getUrl() : null;
+        String url = service() != null && isOwner() && player() != null ? player().getUrl() : null;
         if (TextUtils.isEmpty(url)) {
             Notify.show(R.string.detail_download_play_first);
             return;
@@ -2571,7 +2636,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 "下载本集", "画面比例",
                 com.fongmi.android.tv.setting.DanmakuSetting.isShow() ? "关闭弹幕" : "开启弹幕",
                 "弹幕设置", "视频信息", "切换解码", "重置播放", "复制播放地址");
-        com.fongmi.android.tv.ui.dialog.MusicOptionsDialog.create("更多功能", items, -1, which -> {
+        com.fongmi.android.tv.ui.dialog.MusicOptionsAlertDialog.create("更多功能", items, -1, which -> {
             switch (which) {
                 case 0: onDownload(); break;
                 case 1: onScale(); break;
@@ -2629,7 +2694,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void onInfo() {
-        if (player() == null) { onNoData(); return; }
+        // 与其他功能图标一致：无播放器或无播放链接时提示暂无，不再弹空详情/崩溃
+        if (player() == null || android.text.TextUtils.isEmpty(player().getUrl())) { onNoData(); return; }
         InfoDialog.create(player()).show(this);
     }
 
@@ -2824,6 +2890,7 @@ if (player() == null) { onNoData(); return; }
     }
 
     private void onDanmaku() {
+        if (player() == null) { onNoData(); return; }
         DanmakuDialog.create().player(player()).show(this);
         hideControl();
     }
@@ -3162,6 +3229,7 @@ if (player() == null) { onNoData(); return; }
         // funcBar（浅色底）用深色版图标；短剧 mSdKeep（深色底）用原白色图标
         int icon = Keep.find(getHistoryKey()) == null ? R.drawable.ic_func_keep_off_w : R.drawable.ic_func_keep_on_w;
         mBinding.keepImg.setImageResource(icon);
+        mBinding.keepImg.setColorFilter(funcIconColor(), android.graphics.PorterDuff.Mode.SRC_IN);
         if (mSdKeepIcon != null) mSdKeepIcon.setImageResource(Keep.find(getHistoryKey()) == null ? R.drawable.ic_control_keep_off : R.drawable.ic_control_keep_on);
     }
 
@@ -3171,6 +3239,7 @@ if (player() == null) { onNoData(); return; }
 
     private void checkDanmakuImg() {
         mBinding.danmakuToggleImg.setImageResource(DanmakuSetting.isShow() ? R.drawable.ic_func_danmaku_on_w : R.drawable.ic_func_danmaku_off_w);
+        mBinding.danmakuToggleImg.setColorFilter(funcIconColor(), android.graphics.PorterDuff.Mode.SRC_IN);
     }
 
     private void createKeep() {
@@ -3803,6 +3872,12 @@ justReturnedFromDrama = true;
             }, 2000);
         }
         boolean sessionActive = com.fongmi.android.tv.ui.activity.MusicPlayerActivity.sMusicSessionActive;
+        // 静态标志 sMusicSessionActive 可能因进程/时序被重置，但悬浮球还持有活跃播放器并在显示，
+        // 这也是一个真实存在的音乐会话。用事实来源兜底，避免误关正在播放的音乐悬浮球。
+        try {
+            com.fongmi.android.tv.player.music.MusicBubbleManager mgr = com.fongmi.android.tv.player.music.MusicBubbleManager.get();
+            if (!sessionActive && (mgr.hasAnyPlayer() || mgr.isShowing())) sessionActive = true;
+        } catch (Throwable ignored) {}
         // 只有真正「从音乐播放器返回原详情页」才算 returningFromMusic。
         // 不能把「有悬浮球(sMusicSessionActive)」也算进来：那样在悬浮球播放期间新打开的音乐
         // 详情页会被误判为返回态，禁用音乐检测 listener，导致音乐内容不跳音乐播放页、

@@ -6,24 +6,14 @@ import java.util.Locale;
 /** 音乐格式识别：文件扩展名 + MIME 双口径。命中即路由到音乐播放器。 */
 public final class MusicFormat {
 
-    private static final String[] EXTENSIONS = {
-            ".mp3", ".flac", ".wav", ".ape", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wma", ".aiff", ".aif", ".mid", ".midi", ".dsf", ".dff"
-    };
-
     private MusicFormat() {
     }
 
-    /** URL / 路径 / 文件名是否是音乐格式（去掉 ?query 和 #fragment 后按扩展名匹配） */
+    /** URL / 路径 / 文件名是否是音乐格式（自定义后缀 + 自定义关键词） */
     public static boolean isMusic(String value) {
         if (value == null) return false;
-        String token = value.toLowerCase(Locale.US);
-        int query = token.indexOf('?');
-        int fragment = token.indexOf('#');
-        int end = token.length();
-        if (query >= 0) end = Math.min(end, query);
-        if (fragment >= 0) end = Math.min(end, fragment);
-        token = token.substring(0, end);
-        for (String extension : EXTENSIONS) if (token.endsWith(extension)) return true;
+        // 自定义后缀判断（后缀不固定，用户可在设置页编辑）
+        if (MusicDetectSetting.matchesExtension(value)) return true;
         // 自定义关键词判断：文件名/标题含关键词（如 [听]、音乐）也算音乐
         if (matchesKeyword(value)) return true;
         return false;

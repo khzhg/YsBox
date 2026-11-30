@@ -42,6 +42,44 @@
         <item name="textColorAlertDialogListItem">?attr/dialogTextPrimary</item>
 </style>
 
+    <!-- 浅白透明磨砂（索引 0）：半透明白底 + 深色文字，复用白色 overlay -->
+    <style name="Theme.App.DialogWhiteFrost" parent="Theme.App">
+        <item name="alertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.White</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.White</item>
+        <item name="dialogSurface">@drawable/bg_dialog_white_frost</item>
+        <item name="dialogSurfaceColor">#E6FFFFFF</item>
+        <item name="dialogTextPrimary">#101216</item>
+        <item name="dialogTextSecondary">#5F6368</item>
+        <item name="dialogTextHint">#9AA0A6</item>
+        <item name="dialogAccent">#6750A4</item>
+        <item name="colorControlActivated">#6750A4</item>
+        <item name="colorAccent">#6750A4</item>
+        <item name="android:colorAccent">#6750A4</item>
+        <item name="dialogInputSurface">@drawable/bg_dialog_input_white</item>
+        <item name="dialogDivider">#1F000000</item>
+        <item name="dialogCardSurface">@drawable/dialog_option_card_light</item>
+        <item name="textColorAlertDialogListItem">?attr/dialogTextPrimary</item>
+    </style>
+
+    <!-- 半透明磨砂（索引 2）：半透明深色玻璃 + 白色文字，复用 Frost overlay -->
+    <style name="Theme.App.DialogTranslucentFrost" parent="Theme.App">
+        <item name="alertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Frost</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Frost</item>
+        <item name="dialogSurface">@drawable/bg_dialog_translucent_frost</item>
+        <item name="dialogSurfaceColor">#1A1D24</item>
+        <item name="dialogTextPrimary">#F2F6FC</item>
+        <item name="dialogTextSecondary">#AEB9C9</item>
+        <item name="dialogTextHint">#7D8899</item>
+        <item name="dialogAccent">#8AB4F8</item>
+        <item name="colorControlActivated">#8AB4F8</item>
+        <item name="colorAccent">#8AB4F8</item>
+        <item name="android:colorAccent">#8AB4F8</item>
+        <item name="dialogInputSurface">@drawable/bg_dialog_input_amoled</item>
+        <item name="dialogDivider">#33FFFFFF</item>
+        <item name="dialogCardSurface">@drawable/dialog_option_card_dark</item>
+        <item name="textColorAlertDialogListItem">?attr/dialogTextPrimary</item>
+    </style>
+
     <style name="Theme.App.DialogWhite" parent="Theme.App">
         <item name="alertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.White</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.White</item>
@@ -160,6 +198,26 @@
     </style>
 
     <!-- 毛玻璃：磨砂深蓝 + 淡蓝强调色 -->
+    <!-- 薄荷青柠（style 8）：墨绿底 + 薄荷绿强调，与弹窗风格选择器预览一致 -->
+    <style name="Theme.App.DialogMint" parent="Theme.App">
+        <item name="alertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Mint</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Mint</item>
+        <item name="dialogCornerRadius">20dp</item>
+        <item name="dialogSurface">@drawable/bg_dialog_mint</item>
+        <item name="dialogSurfaceColor">#0E2422</item>
+        <item name="dialogTextPrimary">#E0FFF6</item>
+        <item name="dialogTextSecondary">#8FC9BB</item>
+        <item name="dialogTextHint">#6A9E92</item>
+        <item name="dialogAccent">#2FD6A0</item>
+        <item name="colorControlActivated">#2FD6A0</item>
+        <item name="colorAccent">#2FD6A0</item>
+        <item name="android:colorAccent">#2FD6A0</item>
+        <item name="dialogInputSurface">@drawable/bg_dialog_input_amoled</item>
+        <item name="dialogDivider">#332FD6A0</item>
+        <item name="dialogCardSurface">@drawable/dialog_option_card_dark</item>
+        <item name="textColorAlertDialogListItem">?attr/dialogTextPrimary</item>
+    </style>
+
     <style name="Theme.App.DialogFrost" parent="Theme.App">
         <item name="alertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Frost</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Frost</item>
@@ -229,6 +287,13 @@
         <item name="android:textSize">20sp</item>
         <item name="android:textColor">@color/white</item>
         <item name="titleTextColor">@color/white</item>
+    </style>
+
+    <!-- 底部悬浮导航的文字标签：小号、单行 -->
+    <style name="NavLabelText" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
     </style>
 
     <style name="HongguoCommentRightAnim">
@@ -773,7 +838,33 @@
         <item name="android:padding">12dp</item>
     </style>
 
-    <style name="ThemeOverlay.FongMi.Dialog.Frost" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <!-- 薄荷青柠 overlay：与 Theme.App.DialogMint 同色 -->
+    <style name="ThemeOverlay.FongMi.Dialog.Mint" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="dialogCornerRadius">20dp</item>
+        <item name="android:windowBackground">@drawable/bg_dialog_mint</item>
+        <item name="dialogSurface">@drawable/bg_dialog_mint</item>
+        <item name="dialogSurfaceColor">#0E2422</item>
+        <item name="dialogTextPrimary">#E0FFF6</item>
+        <item name="dialogTextSecondary">#8FC9BB</item>
+        <item name="dialogTextHint">#6A9E92</item>
+        <item name="dialogAccent">#2FD6A0</item>
+        <item name="colorControlActivated">#2FD6A0</item>
+        <item name="colorAccent">#2FD6A0</item>
+        <item name="android:colorAccent">#2FD6A0</item>
+        <item name="dialogInputSurface">@drawable/bg_dialog_input_amoled</item>
+        <item name="dialogDivider">#332FD6A0</item>
+        <item name="dialogCardSurface">@drawable/dialog_option_card_dark</item>
+        <item name="textColorAlertDialogListItem">?attr/dialogTextPrimary</item>
+        <item name="colorOnSurface">#E0FFF6</item>
+        <item name="colorOnSurfaceVariant">#8FC9BB</item>
+        <item name="colorSurface">#0E2422</item>
+        <item name="colorSurfaceVariant">#1C3A34</item>
+        <item name="colorSurfaceContainerHigh">#1C3A34</item>
+        <item name="colorPrimary">#2FD6A0</item>
+        <item name="colorOnPrimary">#0E2422</item>
+        <item name="colorAccent">#2FD6A0</item>
+    </style>
+    <style name="ThemeOverlay.FongMi.Dialog.Frost" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="dialogCornerRadius">20dp</item>
         <item name="android:windowBackground">@drawable/bg_dialog_frost</item>
         <item name="android:textColor">#F2F6FC</item>
@@ -969,6 +1060,16 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
     </style>
+    <style name="Theme.App.DialogWhiteFrost.Translucent" parent="Theme.App.DialogWhiteFrost">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
+    <style name="Theme.App.DialogTranslucentFrost.Translucent" parent="Theme.App.DialogTranslucentFrost">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
     <style name="Theme.App.DialogWhite.Translucent" parent="Theme.App.DialogWhite">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -985,6 +1086,11 @@
         <item name="android:backgroundDimEnabled">true</item>
     </style>
     <style name="Theme.App.DialogNeon.Translucent" parent="Theme.App.DialogNeon">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
+    <style name="Theme.App.DialogMint.Translucent" parent="Theme.App.DialogMint">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
