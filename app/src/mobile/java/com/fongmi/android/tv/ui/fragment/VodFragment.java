@@ -195,49 +195,19 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     }
 
     private void onLogo(View view) {
-        // 短按：切换线路（首页配置线路列表）。线路多/URL 长时在弹窗内滚动
-        List<Config> configs = Config.getAll(0);
+        // 短按：切换线路（胶囊样式 + 搜索/删除图标，图标颜色跟随胶囊选中态）
+        final List<Config> configs = Config.getAll(0);
         if (configs.isEmpty()) return;
         final int current = indexOfCurrent(configs);
         android.content.Context ctx = DialogThemeHelper.wrap(requireActivity());
         int pad = ResUtil.dp2px(12);
         android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
-        androidx.appcompat.app.AlertDialog[] ref = new androidx.appcompat.app.AlertDialog[1];
-        android.widget.RadioGroup group = new android.widget.RadioGroup(ctx);
-        group.setOrientation(android.widget.RadioGroup.VERTICAL);
-        group.setPadding(pad, pad / 2, pad, pad / 2);
-        int textColor = DialogThemeHelper.primaryText(requireActivity());
-        for (int i = 0; i < configs.size(); i++) {
-            Config config = configs.get(i);
-            android.widget.RadioButton rb = new android.widget.RadioButton(ctx);
-            String label = TextUtils.isEmpty(config.getName()) ? config.getUrl() : config.getName();
-            int sameName = 0;
-            for (Config c : configs) if (label.equals(TextUtils.isEmpty(c.getName()) ? c.getUrl() : c.getName())) sameName++;
-            if (sameName > 1 && !TextUtils.isEmpty(config.getUrl()))
-                label = label + "  ·  " + com.fongmi.android.tv.utils.UrlUtil.host(config.getUrl());
-            rb.setText(label);
-            rb.setTextColor(textColor);
-            rb.setTextSize(14);
-            // 行间距：RadioButton 默认内边距太小，排起来很挤
-            rb.setPadding(pad, ResUtil.dp2px(10), pad, ResUtil.dp2px(10));
-            // 单行显示，超长 URL 用走马灯横向滚动，避免撑成多行
-            rb.setSingleLine(true);
-            rb.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-            rb.setMarqueeRepeatLimit(-1);
-            rb.setSelected(true);
-            rb.setId(i + 1);
-            rb.setChecked(i == current);
-            final int index = i;
-            rb.setOnClickListener(v -> {
-                if (ref[0] != null) ref[0].dismiss();
-                if (index == current) return;
-                setConfig(configs.get(index));
-            });
-            group.addView(rb, new android.widget.RadioGroup.LayoutParams(
-                    android.widget.RadioGroup.LayoutParams.MATCH_PARENT,
-                    android.widget.RadioGroup.LayoutParams.WRAP_CONTENT));
-        }
-        scroll.addView(group);
+        android.widget.LinearLayout container = new android.widget.LinearLayout(ctx);
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, pad / 2);
+        final androidx.appcompat.app.AlertDialog[] ref = new androidx.appcompat.app.AlertDialog[1];
+        buildConfigRows(ctx, configs, current, container, ref);
+        scroll.addView(container);
         if (configs.size() > 3) {
             int maxH = Math.round(ResUtil.getScreenHeight() * 0.55f);
             scroll.setLayoutParams(new android.view.ViewGroup.LayoutParams(
@@ -248,7 +218,110 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
                 .setView(scroll)
                 .show();
     }
+    /** 构建线路行：图1胶囊样式(左侧选中圆点+URL)，右侧内嵌搜索/删除图标；当前线路不可删除 */
+    private void buildConfigRows(final android.content.Context ctx, final List<Config> configs, final int current,
+                                 final android.widget.LinearLayout container,
+                                 final androidx.appcompat.app.AlertDialog[] ref) {
+        container.removeAllViews();
+        int accent = DialogThemeHelper.accent(ctx);
+        int primary = DialogThemeHelper.primaryText(ctx);
+        for (int i = 0; i < configs.size(); i++) {
+            final Config config = configs.get(i);
+            final boolean selected = i == current;
+            // 胶囊容器：圆角描边，和站点弹窗卡片一致
+            android.widget.LinearLayout pill = new android.widget.LinearLayout(ctx);
+            pill.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            pill.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            int stroke = selected ? accent : DialogThemeHelper.divider(ctx);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(ResUtil.dp2px(24));
+            bg.setStroke(ResUtil.dp2px(selected ? 2 : 1), stroke);
+            bg.setColor(DialogThemeHelper.cardSurfaceRes(ctx) != 0
+                    ? androidx.core.content.ContextCompat.getColor(ctx, DialogThemeHelper.cardSurfaceRes(ctx))
+                    : 0x00000000);
+            pill.setBackground(bg);
+            pill.setPadding(ResUtil.dp2px(16), ResUtil.dp2px(10), ResUtil.dp2px(8), ResUtil.dp2px(10));
+            // 左侧：选中圆点（图1 的 ◉ 效果）
+            android.widget.TextView radio = new android.widget.TextView(ctx);
+            radio.setText(selected ? "●" : "○");
+            radio.setTextSize(14);
+            radio.setTextColor(android.content.res.ColorStateList.valueOf(selected ? accent : DialogThemeHelper.secondaryText(ctx)));
+            radio.setGravity(android.view.Gravity.CENTER);
+            pill.addView(radio, new android.widget.LinearLayout.LayoutParams(ResUtil.dp2px(28), ResUtil.dp2px(28)));
+            // 中间：线路名 / URL（同名时附加 host 区分）
+            android.widget.TextView label = new android.widget.TextView(ctx);
+            String text = TextUtils.isEmpty(config.getName()) ? config.getUrl() : config.getName();
+            int sameName = 0;
+            for (Config c : configs) if (text.equals(TextUtils.isEmpty(c.getName()) ? c.getUrl() : c.getName())) sameName++;
+            if (sameName > 1 && !TextUtils.isEmpty(config.getUrl()))
+                text = text + "  ·  " + com.fongmi.android.tv.utils.UrlUtil.host(config.getUrl());
+            label.setText(text);
+            label.setTextSize(14);
+            label.setSingleLine(true);
+            label.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+            label.setMarqueeRepeatLimit(-1);
+            label.setSelected(true);
+            label.setTextColor(android.content.res.ColorStateList.valueOf(selected ? accent : primary));
+            label.setOnClickListener(v -> {
+                if (ref[0] != null) ref[0].dismiss();
+                if (selected) return;
+                setConfig(config);
+            });
+            pill.addView(label, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            // 右侧：搜索图标（搜索该线路）
+            int tint = selected ? accent : DialogThemeHelper.secondaryText(ctx);
+            androidx.appcompat.widget.AppCompatImageView searchIcon = new androidx.appcompat.widget.AppCompatImageView(ctx);
+            searchIcon.setImageResource(R.drawable.ic_action_search);
+            androidx.core.widget.ImageViewCompat.setImageTintList(searchIcon, android.content.res.ColorStateList.valueOf(tint));
+            searchIcon.setBackgroundResource(resolveSelectableBg(ctx));
+            searchIcon.setPadding(ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6));
+            android.widget.LinearLayout.LayoutParams sp = new android.widget.LinearLayout.LayoutParams(ResUtil.dp2px(34), ResUtil.dp2px(34));
+            sp.setMarginStart(ResUtil.dp2px(4));
+            searchIcon.setOnClickListener(v -> {
+                if (ref[0] != null) ref[0].dismiss();
+                if (!selected) setConfig(config);
+                SearchActivity.start(requireActivity());
+            });
+            pill.addView(searchIcon, sp);
+            // 右侧：删除图标（所有线路都显示；当前线路点击不执行删除）
+            androidx.appcompat.widget.AppCompatImageView deleteIcon = new androidx.appcompat.widget.AppCompatImageView(ctx);
+            deleteIcon.setImageResource(R.drawable.ic_action_delete);
+            androidx.core.widget.ImageViewCompat.setImageTintList(deleteIcon, android.content.res.ColorStateList.valueOf(tint));
+            deleteIcon.setBackgroundResource(resolveSelectableBg(ctx));
+            deleteIcon.setPadding(ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6));
+            android.widget.LinearLayout.LayoutParams dp = new android.widget.LinearLayout.LayoutParams(ResUtil.dp2px(34), ResUtil.dp2px(34));
+            dp.setMarginStart(ResUtil.dp2px(2));
+            deleteIcon.setOnClickListener(v -> {
+                if (selected) return; // 当前线路不允许删除
+                Config.delete(config.getUrl(), 0);
+                configs.remove(config);
+                if (configs.isEmpty()) {
+                    if (ref[0] != null) ref[0].dismiss();
+                    return;
+                }
+                buildConfigRows(ctx, configs, current, container, ref);
+            });
+            pill.addView(deleteIcon, dp);
+            android.widget.LinearLayout.LayoutParams pillParams = new android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+            pillParams.bottomMargin = ResUtil.dp2px(10);
+            pill.setOnClickListener(v -> {
+                if (ref[0] != null) ref[0].dismiss();
+                if (selected) return;
+                setConfig(config);
+            });
+            container.addView(pill, pillParams);
+        }
+    }
 
+    /** 解析 selectableItemBackgroundBorderless 属性为真实 drawable 资源 ID（不能直接把 attr ID 传给 setBackgroundResource） */
+    private static int resolveSelectableBg(android.content.Context ctx) {
+        android.util.TypedValue tv = new android.util.TypedValue();
+        if (ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) return tv.resourceId;
+        return 0;
+    }
     private int indexOfCurrent(List<Config> configs) {
         int cid = VodConfig.getCid();
         for (int i = 0; i < configs.size(); i++) if (configs.get(i).getId() == cid) return i;
@@ -256,7 +329,7 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     }
 
     private boolean onLogoRefresh(View view) {
-        // 长按：刷新首页内容
+        // 长按：仅刷新首页内容（自检只在站点弹窗里手动触发）
         RefreshEvent.home();
         return true;
     }

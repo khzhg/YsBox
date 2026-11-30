@@ -163,7 +163,10 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
 
     /** 把自绘底栏的图标/文字色、显示隐藏、选中态与当前主题和导航状态同步 */
     private void syncNavOverlay() {
-        int sel = mBinding.navigation.getSelectedItemId();
+        // 以实际显示的页面为准（而非 getSelectedItemId），避免选中态与实际页面错位
+        boolean vod = mManager != null && mManager.isVisible(0);
+        boolean setting = mManager != null && mManager.isVisible(1);
+        boolean live = false;
         android.content.res.ColorStateList iconTint = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.navIconTint(this);
         android.content.res.ColorStateList txtTint = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.navTextColor(this);
         // 选中色从色状态里取（极光玻璃档会返回品红，其余档返回弹窗强调色）
@@ -171,7 +174,6 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         int txtActive = txtTint.getColorForState(new int[]{android.R.attr.state_checked}, 0xFFFFFFFF);
         int iconNormal = iconTint.getColorForState(new int[0], 0xFFFFFFFF);
         int txtNormal = txtTint.getColorForState(new int[0], 0xFFFFFFFF);
-        boolean vod = sel == R.id.vod, setting = sel == R.id.setting, live = sel == R.id.live;
         mBinding.navIconVod.setImageTintList(android.content.res.ColorStateList.valueOf(vod ? iconActive : iconNormal));
         mBinding.navLabelVod.setTextColor(vod ? txtActive : txtNormal);
         mBinding.navIconSetting.setImageTintList(android.content.res.ColorStateList.valueOf(setting ? iconActive : iconNormal));
@@ -369,10 +371,13 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
 
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.setting) return mManager.change(1);
-        if (item.getItemId() == R.id.vod) return mManager.change(0);
-        if (item.getItemId() == R.id.live) return openLive();
-        return false;
+        boolean result;
+        if (item.getItemId() == R.id.setting) result = mManager.change(1);
+        else if (item.getItemId() == R.id.vod) result = mManager.change(0);
+        else if (item.getItemId() == R.id.live) result = openLive();
+        else return false;
+        syncNavOverlay();
+        return result;
     }
 
     @Override

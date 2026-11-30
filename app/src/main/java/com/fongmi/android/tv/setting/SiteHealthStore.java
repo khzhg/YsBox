@@ -31,8 +31,109 @@ public class SiteHealthStore {
     private static final Runnable SAVE = () -> Task.execute(SiteHealthStore::saveNow);
 
     private static final Map<String, Health> items = new LinkedHashMap<>();
+    /** 正在自检的站点 key 集合（仅内存，用于 UI 显示"检测中"） */
+    private static final java.util.Set<String> checking = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
     private static boolean loaded;
     private static boolean dirty;
+
+    /** home 首屏检测：无数据直接判 BAD，后续步骤不再进行 */
+    public static void recordHome(Site site, boolean success, long cost) {
+        if (skip(site)) return;
+        synchronized (SiteHealthStore.class) {
+            Health health = get(site.getKey());
+            health.updatedAt = System.currentTimeMillis();
+            health.lastHomeOk = success;
+            health.lastHomeTime = health.updatedAt;
+            health.lastHomeCost = Math.max(0, cost);
+            if (success) {
+                health.homeSuccess++;
+                health.lastHomeSuccessAt = health.updatedAt;
+            } else {
+                health.homeFail++;
+                health.lastHomeFailAt = health.updatedAt;
+            }
+            markDirty();
+        }
+    }
+
+    /** homeVod：home 有数据后的轮播/视频列表检测 */
+    public static void recordHomeVod(Site site, boolean success, long cost) {
+        if (skip(site)) return;
+        synchronized (SiteHealthStore.class) {
+            Health health = get(site.getKey());
+            health.updatedAt = System.currentTimeMillis();
+            health.lastHomeVodOk = success;
+            health.lastHomeVodTime = health.updatedAt;
+            health.lastHomeVodCost = Math.max(0, cost);
+            if (success) {
+                health.homeVodSuccess++;
+                health.lastHomeVodSuccessAt = health.updatedAt;
+            } else {
+                health.homeVodFail++;
+                health.lastHomeVodFailAt = health.updatedAt;
+            }
+            markDirty();
+        }
+    }
+
+    /** 标记/查询站点是否正在自检 */
+    public static void setChecking(String key, boolean value) {
+        if (TextUtils.isEmpty(key)) return;
+        if (value) checking.add(key);
+        else checking.remove(key);
+    }
+
+    public static boolean isChecking(Site site) {
+        return site != null && checking.contains(site.getKey());
+    }
+
+    /** 自检缓存是否有效（1 天内视为有效，无需重复自检） */
+    private static final long CHECK_CACHE_MS = java.util.concurrent.TimeUnit.DAYS.toMillis(1);
+
+    public static boolean isCheckFresh(Site site) {
+        if (skip(site)) return false;
+        synchronized (SiteHealthStore.class) {
+            Health h = find(site.getKey());
+            return h != null && h.lastCheckTime > 0 && System.currentTimeMillis() - h.lastCheckTime < CHECK_CACHE_MS;
+        }
+    }
+
+    /** 自检每一步完成：更新最近一次自检时间与各步骤结果（仅自检调用，普通搜索不计入） */
+    public static void markCheckStep(String key, String step, boolean success) {
+        if (TextUtils.isEmpty(key)) return;
+        synchronized (SiteHealthStore.class) {
+            Health h = get(key);
+            h.lastCheckTime = System.currentTimeMillis();
+            h.updatedAt = h.lastCheckTime;
+            switch (step) {
+                case "home": h.lastHomeOk = success; break;
+                case "homeVod": h.lastHomeVodOk = success; break;
+                case "detail": h.lastDetailOk = success; break;
+                case "search": h.lastSearchOk = success; break;
+                case "play": h.lastPlayOk = success; break;
+                default: break;
+            }
+            markDirty();
+        }
+    }
+
+    /** 最近一次自检的完整状态文本，用于 UI 提示 */
+    public static String getStatusText(Site site) {
+        if (skip(site)) return "";
+        synchronized (SiteHealthStore.class) {
+            Health h = find(site.getKey());
+            if (h == null || h.lastCheckTime <= 0) return "";
+            StringBuilder sb = new StringBuilder();
+            sb.append(h.lastHomeOk ? "首页✓" : "首页✗");
+            if (h.lastHomeOk) {
+                sb.append(" · ").append(h.lastHomeVodOk ? "轮播✓" : "轮播✗")
+                  .append(" · ").append(h.lastDetailOk ? "详情✓" : "详情✗")
+                  .append(" · ").append(h.lastSearchOk ? "搜索✓" : "搜索✗")
+                  .append(" · ").append(h.lastPlayOk ? "播放✓" : "播放✗");
+            }
+            return sb.toString();
+        }
+    }
 
     public static void recordSearch(Site site, boolean success, int count, long cost, String error) {
         if (skip(site)) return;
@@ -131,11 +232,23 @@ public class SiteHealthStore {
     private static Status getStatus(Site site) {
         if (skip(site)) return Status.UNKNOWN;
         synchronized (SiteHealthStore.class) {
-            Health health = find(site.getKey());
-            if (health == null || health.total() == 0) return Status.UNKNOWN;
-            double score = health.score();
-            if (health.lastPlayFailAt > health.lastPlaySuccessAt && health.playFail >= 3 && score < 0) return Status.BAD;
-            if (score >= 20 || health.lastPlaySuccessAt >= health.lastPlayFailAt && health.playSuccess > 0) return Status.GOOD;
+            Health h = find(site.getKey());
+            if (h == null) return Status.UNKNOWN;
+            // 优先使用自检结果：分级判定，home 是必要条件
+            if (h.lastCheckTime > 0) {
+                if (!h.lastHomeOk) return Status.BAD;          // home 无数据，整站判坏
+                if (h.lastPlayOk) return Status.GOOD;           // 全链路通过
+                int passed = 0;
+                if (h.lastHomeVodOk) passed++;
+                if (h.lastDetailOk) passed++;
+                if (h.lastSearchOk) passed++;
+                if (passed >= 2) return Status.GOOD;
+                return Status.WARN;                             // home 正常但后续多项失败
+            }
+            // 兼容没有自检数据的旧记录：沿用历史搜索统计
+            if (h.total() == 0) return Status.UNKNOWN;
+            double score = h.score();
+            if (score >= 20) return Status.GOOD;
             if (score <= -20) return Status.BAD;
             return Status.WARN;
         }
@@ -231,6 +344,27 @@ public class SiteHealthStore {
         private long lastPlaySuccessAt;
         private long lastPlayFailAt;
         private long updatedAt;
+
+        // ---- 自检分级结果（最近一次） ----
+        private long lastCheckTime;
+        private boolean lastHomeOk;
+        private boolean lastHomeVodOk;
+        private boolean lastDetailOk;
+        private boolean lastSearchOk;
+        private boolean lastPlayOk;
+        private long lastHomeCost;
+        private long lastHomeVodCost;
+        private long lastHomeTime;
+        private long lastHomeVodTime;
+        private int homeSuccess;
+        private int homeFail;
+        private int homeVodSuccess;
+        private int homeVodFail;
+        private long lastHomeSuccessAt;
+        private long lastHomeFailAt;
+        private long lastHomeVodSuccessAt;
+        private long lastHomeVodFailAt;
+
         private String lastSearchError;
         private String lastDetailError;
         private String lastPlayError;

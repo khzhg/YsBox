@@ -164,12 +164,15 @@ public class SiteAdapter extends RecyclerView.Adapter<SiteAdapter.ViewHolder> {
         boolean on = block || !search || change;
         boolean singleColumn = column == 1;
         holder.binding.text.setText(item.getName());
+        String statusText = SiteHealthStore.getStatusText(item);
+        holder.binding.text.setTooltipText(SiteHealthStore.isChecking(item) ? "检测中…" : (TextUtils.isEmpty(statusText) ? item.getName() : statusText));
         holder.binding.health.setBackgroundTintList(ColorStateList.valueOf(SiteHealthStore.getColor(item)));
+        // 检测中的站点圆点半透明闪烁提示
+        holder.binding.health.setAlpha(SiteHealthStore.isChecking(item) ? 0.45f : (block && blocked ? 0.55f : 1.0f));
         holder.binding.text.setEnabled(on);
         holder.binding.text.setFocusable(on);
         holder.binding.text.setSelected(block ? blocked : on && item.isSelected());
         holder.binding.text.setAlpha(block && blocked ? 0.55f : 1.0f);
-        holder.binding.health.setAlpha(block && blocked ? 0.55f : 1.0f);
         holder.binding.search.setImageResource(getSearchIcon(item));
         holder.binding.change.setImageResource(getChangeIcon(item));
         holder.binding.search.setVisibility(!block && search && singleColumn ? View.VISIBLE : View.GONE);

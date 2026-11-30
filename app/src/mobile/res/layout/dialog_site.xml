@@ -7,53 +7,65 @@
     android:orientation="vertical"
     android:padding="24dp">
 
+    <!-- 第一行：搜索框独占整行，输入区最大化 -->
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/keyword"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="?attr/dialogInputSurface"
+        android:drawablePadding="12dp"
+        android:gravity="center_vertical"
+        android:hint="@string/site_search_hint"
+        android:imeOptions="actionSearch"
+        android:inputType="textCapWords|textAutoCorrect|textAutoComplete"
+        android:maxLength="255"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:singleLine="true"
+        android:textColor="?attr/dialogTextPrimary"
+        android:textColorHint="?attr/dialogTextHint"
+        android:textSize="16sp"
+        app:drawableStartCompat="@drawable/ic_site_search"
+        app:drawableTint="?attr/dialogTextSecondary" />
+
+    <!-- 第二行：功能图标右对齐，输入区不再被挤占 -->
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical|end"
         android:orientation="horizontal">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/keyword"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_weight="1"
-            android:background="?attr/dialogInputSurface"
-            android:drawablePadding="10dp"
-            android:gravity="center_vertical"
-            android:hint="@string/site_search_hint"
-            android:imeOptions="actionSearch"
-            android:inputType="textCapWords|textAutoCorrect|textAutoComplete"
-            android:maxLength="255"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:singleLine="true"
-            android:textColor="?attr/dialogTextPrimary"
-            android:textColorHint="?attr/dialogTextHint"
-            android:textSize="17sp"
-            app:drawableStartCompat="@drawable/ic_site_search"
-            app:drawableTint="?attr/dialogTextSecondary" />
-
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/block"
-            android:layout_width="48dp"
-            android:layout_height="58dp"
-            android:layout_marginStart="12dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:padding="0dp"
+            android:contentDescription="@string/site_block_toggle"
+            android:padding="9dp"
             android:scaleType="center"
             android:src="@drawable/ic_site_hidden"
             app:tint="?attr/dialogTextPrimary" />
-
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/search"
-            android:layout_width="48dp"
-            android:layout_height="58dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:padding="0dp"
+            android:contentDescription="@string/site_column_toggle"
+            android:padding="9dp"
             android:scaleType="center"
             android:src="@drawable/ic_site_single_column"
+            app:tint="?attr/dialogTextPrimary" />
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/checkAll"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/site_self_check"
+            android:padding="9dp"
+            android:scaleType="center"
+            android:src="@drawable/ic_site_check"
             app:tint="?attr/dialogTextPrimary" />
     </androidx.appcompat.widget.LinearLayoutCompat>
 

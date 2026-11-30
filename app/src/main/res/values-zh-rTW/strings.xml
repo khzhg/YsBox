@@ -349,6 +349,12 @@
     <string name="search_hot_movie">電影榜</string>
     <string name="search_hot_variety">綜藝榜</string>
     <string name="site_search_hint">搜尋站點…</string>
+    <string name="site_self_check">自我檢測所有站點</string>
+    <string name="site_checking">正在檢測 %1$s…</string>
+    <string name="site_check_done">自我檢測完成</string>
+    <string name="site_block_toggle">顯示/隱藏站點</string>
+    <string name="site_column_toggle">切換單雙列</string>
+    <string name="site_menu">更多選項</string>
 
     <!-- Dialog -->
     <string name="dialog_edit">修改</string>

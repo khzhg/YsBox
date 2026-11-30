@@ -4,7 +4,6 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.text.Editable;
 import android.text.TextUtils;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -22,12 +21,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.api.SiteHealthCheck;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.DialogSiteBinding;
 import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.setting.SiteBlockSetting;
+import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.ui.adapter.SiteAdapter;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
@@ -137,6 +138,36 @@ protected void initEvent() {
         });
         binding.block.setOnClickListener(this::onBlockToggle);
         binding.search.setOnClickListener(this::onColumnToggle);
+        binding.checkAll.setOnClickListener(v -> onCheckAll());
+    }
+
+    /** Fragment 及弹窗视图是否仍然存活（异步回调必须判活，否则关闭弹窗后会崩溃） */
+    private boolean isAlive() {
+        return isAdded() && getContext() != null && binding != null;
+    }
+
+    /** 自检站点：跳过 1 天内已检测过的，剩余站点并发检测，静默刷新圆点 */
+    private void onCheckAll() {
+        if (!isAlive()) return;
+        // 过滤掉 1 天内自检过的站点（缓存有效则不再重复检测）
+        final java.util.List<Site> sites = new java.util.ArrayList<>();
+        for (Site s : adapter.getItems()) if (!SiteHealthStore.isCheckFresh(s)) sites.add(s);
+        if (sites.isEmpty()) return;
+        for (final Site site : sites) {
+            SiteHealthCheck.check(site, new SiteHealthCheck.Callback() {
+                @Override
+                public void onStep(String key, String step, boolean success, long cost) {
+                    if (!isAlive()) return;
+                    int pos = adapter.getItems().indexOf(site);
+                    if (pos >= 0) adapter.notifyItemChanged(pos);
+                }
+
+                @Override
+                public void onDone(String key) {
+                    // 自检完成仅刷新圆点，不弹任何提示
+                }
+            });
+        }
     }
 
     private void onBlockToggle(View view) {

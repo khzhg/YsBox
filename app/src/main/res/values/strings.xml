@@ -356,6 +356,12 @@
     <string name="search_hot_movie">Movie</string>
     <string name="search_hot_variety">Variety</string>
     <string name="site_search_hint">Search sites…</string>
+    <string name="site_self_check">Self-check all sites</string>
+    <string name="site_checking">Checking %1$s…</string>
+    <string name="site_check_done">Self-check done</string>
+    <string name="site_block_toggle">Toggle hidden sites</string>
+    <string name="site_column_toggle">Toggle columns</string>
+    <string name="site_menu">More options</string>
 
     <!-- Dialog -->
     <string name="dialog_edit">Edit</string>

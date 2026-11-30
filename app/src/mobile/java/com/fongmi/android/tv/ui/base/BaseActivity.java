@@ -174,6 +174,13 @@ public abstract class BaseActivity extends AppCompatActivity {
             com.fongmi.android.tv.ai.AiFloatManager.get().onPause();
         } catch (Exception ignored) {
         }
+        // 调试悬浮窗是 TYPE_APPLICATION_PANEL，依附当前 Activity；
+        // 进入画中画/后台时 Activity pause，但面板窗口会残留在画中画里，必须在 pause 时卸载。
+        // 回到前台时 onResume 会重新 attach，不影响调试功能。
+        try {
+            com.fongmi.android.tv.debug.DebugCenter.detach();
+        } catch (Exception ignored) {
+        }
         super.onPause();
     }
 
