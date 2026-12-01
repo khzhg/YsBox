@@ -2,6 +2,7 @@ package com.fongmi.quickjs.crawler;
 
 import android.content.Context;
 
+
 import com.fongmi.quickjs.bean.Res;
 import com.fongmi.quickjs.method.Console;
 import com.fongmi.quickjs.method.Global;
@@ -9,6 +10,7 @@ import com.fongmi.quickjs.method.Local;
 import com.fongmi.quickjs.utils.Async;
 import com.fongmi.quickjs.utils.JSUtil;
 import com.fongmi.quickjs.utils.Module;
+import com.github.catvod.crawler.DebugBus;
 import com.github.catvod.utils.Asset;
 import com.github.catvod.utils.Json;
 import com.github.catvod.utils.UriUtil;
@@ -53,13 +55,42 @@ public class Spider extends com.github.catvod.crawler.Spider {
     }
 
     private Object call(String func, Object... args) throws Exception {
-        return submit(() -> Async.run(jsObject, func, args)).get().get();
+        Object r;
+        try {
+            r = submit(() -> Async.run(jsObject, func, args)).get().get();
+        } catch (Throwable e) {
+            dbg("[QJS-DBG] call('" + func + "') FAILED: " + e);
+            try {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(sw));
+                for (String sl : sw.toString().split("\n")) dbg("[QJS-DBG]   " + sl);
+            } catch (Throwable ignored) {}
+            throw e;
+        }
+        try {
+            String s = String.valueOf(r);
+            dbg("[QJS-DBG] call('" + func + "') -> " + (s.length() > 150 ? s.substring(0, 150) + "...(" + s.length() + ")" : s));
+        } catch (Throwable ignored) {}
+        return r;
     }
 
     @Override
     public void init(Context context, String extend) throws Exception {
-        initializeJS();
+        dbg("[QJS-DBG] === init() start api=" + api + " ===");
+        try {
+            initializeJS();
+        } catch (Throwable e) {
+            dbg("[QJS-DBG] initializeJS FAILED: " + e);
+            try {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(sw));
+                for (String sl : sw.toString().split("\n")) dbg("[QJS-DBG]   " + sl);
+            } catch (Throwable ignored) {}
+            throw e;
+        }
+        dbg("[QJS-DBG] init: js ctx ready");
         call("init", submit(() -> getExt(extend)).get());
+        dbg("[QJS-DBG] init: js init() called OK");
     }
 
     @Override
@@ -158,14 +189,29 @@ public class Spider extends com.github.catvod.crawler.Spider {
         }).get();
     }
 
+    private static void dbg(String msg) {
+        try { android.util.Log.d("QJS-DBG", msg); } catch (Throwable ignored) {}
+        try { DebugBus.relaySystem("QJS", msg); } catch (Throwable ignored) {}
+    }
+
     private void createCtx() {
         ctx = QuickJSContext.create();
+        dbg("[QJS-DBG] ctx=" + ctx);
+        if (ctx == null) { dbg("[QJS-DBG] FATAL: QuickJSContext.create() returned NULL (engine init failed)"); return; }
         ctx.setConsole(new Console());
+        try { ctx.evaluate("globalThis.__WASM__ = (typeof WebAssembly !== 'undefined') ? 'YES' : 'NO';"); }
+        catch (Throwable te) { dbg("[QJS-DBG] wasm probe eval failed: " + te); }
+        try { dbg("[QJS-DBG] wasm=" + ctx.getProperty(ctx.getGlobalObject(), "__WASM__")); }
+        catch (Throwable te) { dbg("[QJS-DBG] wasm read failed: " + te); }
         ctx.evaluate(Asset.read("js/lib/http.js"));
         ctx.getGlobalObject().setProperty("local", Local.class);
         ctx.setModuleLoader(new QuickJSContext.BytecodeModuleLoader() {
             @Override
             public String moduleNormalizeName(String baseModuleName, String moduleName) {
+                // 裸模块名 'catvod' 映射为资源路径 'lib/catvod.js'。
+                // 必须以 lib/ 开头且带 .js，否则 catvod.js 内部的相对导入
+                // (如 './utils/crypto-js.js') 会解析成 'utils/crypto-js.js' 而读不到文件。
+                if ("catvod".equals(moduleName)) return "lib/catvod.js";
                 return UriUtil.resolve(baseModuleName, moduleName);
             }
 
@@ -188,11 +234,34 @@ public class Spider extends com.github.catvod.crawler.Spider {
     private void createObj() {
         String spider = "__JS_SPIDER__";
         String global = "globalThis." + spider;
-        String content = Module.get().fetch(api);
-        cat = content.contains("__jsEvalReturn");
-        ctx.evaluateModule(content.replace(spider, global), api);
-        ctx.evaluateModule(String.format(Asset.read("js/lib/spider.js"), api));
-        jsObject = (JSObject) ctx.getProperty(ctx.getGlobalObject(), spider);
+        try {
+            String content = Module.get().fetch(api);
+            dbg("[QJS-DBG] createObj api=" + api + " len=" + (content == null ? -1 : content.length()));
+            if (content == null) { dbg("[QJS-DBG] content NULL (fetch failed)"); return; }
+            cat = content.contains("__jsEvalReturn");
+            boolean dr3 = !cat && (content.contains("export default {") && content.contains("@header"))
+                    || content.contains("export default RULE") || content.contains("ctx.lib.net")
+                    || content.contains("ctx.req(");
+            dbg("[QJS-DBG] cat=" + cat + " dr3=" + dr3);
+            ctx.getGlobalObject().setProperty("__DR3_SOURCE__", content);
+            ctx.getGlobalObject().setProperty("__DR3_SITEKEY__", siteKey);
+            ctx.getGlobalObject().setProperty("__DR3_API__", api);
+            ctx.getGlobalObject().setProperty("__DR3__", dr3);
+            dbg("[QJS-DBG] step1 eval source module...");
+            ctx.evaluateModule(content.replace(spider, global), api);
+            dbg("[QJS-DBG] step2 eval spider.js...");
+            ctx.evaluateModule(String.format(Asset.read("js/lib/spider.js"), api));
+            dbg("[QJS-DBG] step3 get __JS_SPIDER__...");
+            jsObject = (JSObject) ctx.getProperty(ctx.getGlobalObject(), spider);
+            dbg("[QJS-DBG] DONE jsObject=" + jsObject);
+        } catch (Throwable e) {
+            dbg("[QJS-DBG] createObj FAILED: " + e);
+            try {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(sw));
+                for (String sl : sw.toString().split("\n")) dbg("[QJS-DBG]   " + sl);
+            } catch (Throwable ignored) {}
+        }
     }
 
     private Object getExt(String ext) {

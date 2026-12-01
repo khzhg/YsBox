@@ -1,10 +1,16 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.DialogInterface;
+import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewbinding.ViewBinding;
 
@@ -37,7 +43,10 @@ public class DetectKeywordsDialog extends BaseAlertDialog {
         return d;
     }
 
+    private FragmentActivity activity;
+
     public void show(FragmentActivity activity) {
+        this.activity = activity;
         show(activity.getSupportFragmentManager(), "detect_keywords");
     }
 
@@ -52,7 +61,7 @@ public class DetectKeywordsDialog extends BaseAlertDialog {
         MaterialAlertDialogBuilder b = builder()
                 .setView(getBinding().getRoot())
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setNeutralButton(R.string.detect_reset, (d, w) -> onReset())
+                .setNeutralButton(R.string.detect_reset, null)
                 .setPositiveButton(R.string.dialog_positive, this::onPositive);
         switch (mode) {
             case MODE_DRAMA_KEYWORDS:
@@ -67,6 +76,22 @@ public class DetectKeywordsDialog extends BaseAlertDialog {
                 break;
         }
         return b;
+    }
+
+    @NonNull
+    @Override
+    public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+        Dialog dialog = super.onCreateDialog(savedInstanceState);
+        // Neutral 按钮（重置）：覆盖默认监听，点它只重置数据+刷新输入框，不关闭弹窗。
+        // MaterialAlertDialogBuilder.create() 返回的是 AlertDialog，需转型才能 getButton()
+        if (dialog instanceof AlertDialog) {
+            AlertDialog alert = (AlertDialog) dialog;
+            alert.setOnShowListener(d -> {
+                Button neutral = alert.getButton(DialogInterface.BUTTON_NEUTRAL);
+                if (neutral != null) neutral.setOnClickListener(v -> onReset());
+            });
+        }
+        return dialog;
     }
 
     @Override protected void initView() {
@@ -120,15 +145,26 @@ public class DetectKeywordsDialog extends BaseAlertDialog {
     }
 
     private void onReset() {
+        String defaultText;
         switch (mode) {
             case MODE_DRAMA_KEYWORDS:
                 ShortDramaDetectSetting.reset();
+                defaultText = ShortDramaDetectSetting.getKeywords();
                 break;
             case MODE_MUSIC_EXTENSIONS:
+                MusicDetectSetting.reset();
+                defaultText = MusicDetectSetting.getExtensions();
+                break;
             case MODE_MUSIC_KEYWORDS:
             default:
                 MusicDetectSetting.reset();
+                defaultText = MusicDetectSetting.getKeywords();
                 break;
+        }
+        // 只刷新输入框为默认值，不关闭弹窗，用户可继续编辑
+        if (binding != null && binding.text != null) {
+            binding.text.setText(defaultText);
+            binding.text.setSelection(TextUtils.isEmpty(defaultText) ? 0 : defaultText.length());
         }
         if (listener != null) listener.onChanged();
     }

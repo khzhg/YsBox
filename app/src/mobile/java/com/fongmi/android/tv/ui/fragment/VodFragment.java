@@ -195,133 +195,147 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     }
 
     private void onLogo(View view) {
-        // 短按：切换线路（胶囊样式 + 搜索/删除图标，图标颜色跟随胶囊选中态）
-        final List<Config> configs = Config.getAll(0);
-        if (configs.isEmpty()) return;
-        final int current = indexOfCurrent(configs);
-        android.content.Context ctx = DialogThemeHelper.wrap(requireActivity());
+        // 短按：切换线路（简洁单选列表 + 顶部搜索框 + 每行删除图标）
+        final java.util.List<Config> all = Config.getAll(0);
+        if (all.isEmpty()) return;
+        final int current = indexOfCurrent(all);
+        final android.content.Context ctx = DialogThemeHelper.wrap(requireActivity());
+
+        // 用一个可变列表承载过滤结果，删除/搜索时刷新
+        final java.util.List<Config> shown = new java.util.ArrayList<>(all);
+
         int pad = ResUtil.dp2px(12);
+        android.widget.LinearLayout root = new android.widget.LinearLayout(ctx);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+
+        // ---- 顶部搜索框（图2 样式）----
+        android.widget.EditText search = new android.widget.EditText(ctx);
+        search.setHint(R.string.search_keyword);
+        search.setSingleLine(true);
+        search.setTextSize(14);
+        int inputPad = ResUtil.dp2px(10);
+        search.setPadding(inputPad, ResUtil.dp2px(8), inputPad, ResUtil.dp2px(8));
+        search.setTextColor(DialogThemeHelper.primaryText(ctx));
+        search.setHintTextColor(DialogThemeHelper.hintText(ctx));
+        android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable();
+        inputBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        inputBg.setCornerRadius(ResUtil.dp2px(20));
+        inputBg.setStroke(ResUtil.dp2px(1), DialogThemeHelper.divider(ctx));
+        // 注意：inputSurfaceRes 返回的是 drawable resource id，不能用 getColor 加载（会崩）
+        inputBg.setColor(DialogThemeHelper.surfaceColor(ctx));
+        search.setBackground(inputBg);
+        android.widget.LinearLayout.LayoutParams searchLp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        searchLp.leftMargin = pad;
+        searchLp.rightMargin = pad;
+        searchLp.topMargin = pad / 2;
+        searchLp.bottomMargin = ResUtil.dp2px(6);
+        root.addView(search, searchLp);
+
+        // ---- 列表容器 ----
+        android.widget.RadioGroup group = new android.widget.RadioGroup(ctx);
+        group.setOrientation(android.widget.RadioGroup.VERTICAL);
+        group.setPadding(pad, 0, pad, pad / 2);
         android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
-        android.widget.LinearLayout container = new android.widget.LinearLayout(ctx);
-        container.setOrientation(android.widget.LinearLayout.VERTICAL);
-        container.setPadding(pad, pad / 2, pad, pad / 2);
+        scroll.addView(group);
+        android.widget.LinearLayout.LayoutParams scrollLp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        root.addView(scroll, scrollLp);
+        // 高度自适应：内容有多少就显示多高，绝不强制固定屏高比例。
+        // 早前 shown>3 时写死 0.55 屏高，导致只有 5 项也占满大半屏、底部大片空白。
+        // 窗口本身（DialogThemeHelper.applyDialogSize）已 wrap_content + 封顶 0.8 屏高，
+        // 这里让 ScrollView 也 wrap_content；真超长时由窗口封顶 + 内部滚动兜底。
+        android.widget.LinearLayout.LayoutParams sLp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        scroll.setLayoutParams(sLp);
+
         final androidx.appcompat.app.AlertDialog[] ref = new androidx.appcompat.app.AlertDialog[1];
-        buildConfigRows(ctx, configs, current, container, ref);
-        scroll.addView(container);
-        if (configs.size() > 3) {
-            int maxH = Math.round(ResUtil.getScreenHeight() * 0.55f);
-            scroll.setLayoutParams(new android.view.ViewGroup.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, maxH));
-        }
+        final android.widget.EditText searchRef = search;
+        final android.widget.RadioGroup groupRef = group;
+        final android.widget.ScrollView scrollRef = scroll;
+        final int padRef = pad;
+
+        // 刷新列表（按关键字过滤）
+        final Runnable[] refresh = new Runnable[1];
+        refresh[0] = () -> {
+            groupRef.removeAllViews();
+            String kw = searchRef.getText().toString().trim();
+            int textColor = DialogThemeHelper.primaryText(ctx);
+            for (int i = 0; i < shown.size(); i++) {
+                final Config config = shown.get(i);
+                String label = TextUtils.isEmpty(config.getName()) ? config.getUrl() : config.getName();
+                if (!kw.isEmpty() && !label.toLowerCase().contains(kw.toLowerCase())
+                        && (config.getUrl() == null || !config.getUrl().toLowerCase().contains(kw.toLowerCase()))) continue;
+                // 同名附加 host 区分
+                int sameName = 0;
+                for (Config c : all) if (label.equals(TextUtils.isEmpty(c.getName()) ? c.getUrl() : c.getName())) sameName++;
+                if (sameName > 1 && !TextUtils.isEmpty(config.getUrl()))
+                    label = label + "  ·  " + com.fongmi.android.tv.utils.UrlUtil.host(config.getUrl());
+
+                // 每一行：RadioButton(简洁单选) + 删除图标
+                android.widget.LinearLayout row = new android.widget.LinearLayout(ctx);
+                row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+                android.widget.RadioButton rb = new android.widget.RadioButton(ctx);
+                rb.setText(label);
+                rb.setTextColor(textColor);
+                rb.setTextSize(14);
+                rb.setPadding(0, ResUtil.dp2px(10), 0, ResUtil.dp2px(10));
+                rb.setSingleLine(true);
+                rb.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+                rb.setMarqueeRepeatLimit(-1);
+                rb.setSelected(true);
+                rb.setId(i + 1);
+                rb.setChecked(all.indexOf(config) == current);
+                rb.setOnClickListener(v -> {
+                    if (ref[0] != null) ref[0].dismiss();
+                    if (all.indexOf(config) == current) return;
+                    setConfig(config);
+                });
+                android.widget.LinearLayout.LayoutParams rbLp = new android.widget.LinearLayout.LayoutParams(
+                        0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                row.addView(rb, rbLp);
+
+                // 删除图标（当前线路不可删）
+                androidx.appcompat.widget.AppCompatImageView del = new androidx.appcompat.widget.AppCompatImageView(ctx);
+                del.setImageResource(R.drawable.ic_action_delete);
+                androidx.core.widget.ImageViewCompat.setImageTintList(del,
+                        android.content.res.ColorStateList.valueOf(DialogThemeHelper.secondaryText(ctx)));
+                del.setPadding(ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6));
+                del.setEnabled(all.indexOf(config) != current);
+                del.setAlpha(all.indexOf(config) == current ? 0.3f : 1f);
+                del.setOnClickListener(v -> {
+                    Config.delete(config.getUrl(), 0);
+                    all.remove(config);
+                    shown.remove(config);
+                    refresh[0].run();
+                    if (shown.isEmpty() && ref[0] != null) ref[0].dismiss();
+                });
+                row.addView(del, new android.widget.LinearLayout.LayoutParams(
+                        ResUtil.dp2px(34), ResUtil.dp2px(34)));
+
+                groupRef.addView(row, new android.widget.RadioGroup.LayoutParams(
+                        android.widget.RadioGroup.LayoutParams.MATCH_PARENT,
+                        android.widget.RadioGroup.LayoutParams.WRAP_CONTENT));
+            }
+        };
+
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            public void afterTextChanged(android.text.Editable s) { refresh[0].run(); }
+        });
+        refresh[0].run();
+
         ref[0] = DialogThemeHelper.builder(requireActivity())
                 .setTitle(R.string.switch_line)
-                .setView(scroll)
+                .setView(root)
                 .show();
     }
-    /** 构建线路行：图1胶囊样式(左侧选中圆点+URL)，右侧内嵌搜索/删除图标；当前线路不可删除 */
-    private void buildConfigRows(final android.content.Context ctx, final List<Config> configs, final int current,
-                                 final android.widget.LinearLayout container,
-                                 final androidx.appcompat.app.AlertDialog[] ref) {
-        container.removeAllViews();
-        int accent = DialogThemeHelper.accent(ctx);
-        int primary = DialogThemeHelper.primaryText(ctx);
-        for (int i = 0; i < configs.size(); i++) {
-            final Config config = configs.get(i);
-            final boolean selected = i == current;
-            // 胶囊容器：圆角描边，和站点弹窗卡片一致
-            android.widget.LinearLayout pill = new android.widget.LinearLayout(ctx);
-            pill.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            pill.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            int stroke = selected ? accent : DialogThemeHelper.divider(ctx);
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-            bg.setCornerRadius(ResUtil.dp2px(24));
-            bg.setStroke(ResUtil.dp2px(selected ? 2 : 1), stroke);
-            bg.setColor(DialogThemeHelper.cardSurfaceRes(ctx) != 0
-                    ? androidx.core.content.ContextCompat.getColor(ctx, DialogThemeHelper.cardSurfaceRes(ctx))
-                    : 0x00000000);
-            pill.setBackground(bg);
-            pill.setPadding(ResUtil.dp2px(16), ResUtil.dp2px(10), ResUtil.dp2px(8), ResUtil.dp2px(10));
-            // 左侧：选中圆点（图1 的 ◉ 效果）
-            android.widget.TextView radio = new android.widget.TextView(ctx);
-            radio.setText(selected ? "●" : "○");
-            radio.setTextSize(14);
-            radio.setTextColor(android.content.res.ColorStateList.valueOf(selected ? accent : DialogThemeHelper.secondaryText(ctx)));
-            radio.setGravity(android.view.Gravity.CENTER);
-            pill.addView(radio, new android.widget.LinearLayout.LayoutParams(ResUtil.dp2px(28), ResUtil.dp2px(28)));
-            // 中间：线路名 / URL（同名时附加 host 区分）
-            android.widget.TextView label = new android.widget.TextView(ctx);
-            String text = TextUtils.isEmpty(config.getName()) ? config.getUrl() : config.getName();
-            int sameName = 0;
-            for (Config c : configs) if (text.equals(TextUtils.isEmpty(c.getName()) ? c.getUrl() : c.getName())) sameName++;
-            if (sameName > 1 && !TextUtils.isEmpty(config.getUrl()))
-                text = text + "  ·  " + com.fongmi.android.tv.utils.UrlUtil.host(config.getUrl());
-            label.setText(text);
-            label.setTextSize(14);
-            label.setSingleLine(true);
-            label.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-            label.setMarqueeRepeatLimit(-1);
-            label.setSelected(true);
-            label.setTextColor(android.content.res.ColorStateList.valueOf(selected ? accent : primary));
-            label.setOnClickListener(v -> {
-                if (ref[0] != null) ref[0].dismiss();
-                if (selected) return;
-                setConfig(config);
-            });
-            pill.addView(label, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            // 右侧：搜索图标（搜索该线路）
-            int tint = selected ? accent : DialogThemeHelper.secondaryText(ctx);
-            androidx.appcompat.widget.AppCompatImageView searchIcon = new androidx.appcompat.widget.AppCompatImageView(ctx);
-            searchIcon.setImageResource(R.drawable.ic_action_search);
-            androidx.core.widget.ImageViewCompat.setImageTintList(searchIcon, android.content.res.ColorStateList.valueOf(tint));
-            searchIcon.setBackgroundResource(resolveSelectableBg(ctx));
-            searchIcon.setPadding(ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6));
-            android.widget.LinearLayout.LayoutParams sp = new android.widget.LinearLayout.LayoutParams(ResUtil.dp2px(34), ResUtil.dp2px(34));
-            sp.setMarginStart(ResUtil.dp2px(4));
-            searchIcon.setOnClickListener(v -> {
-                if (ref[0] != null) ref[0].dismiss();
-                if (!selected) setConfig(config);
-                SearchActivity.start(requireActivity());
-            });
-            pill.addView(searchIcon, sp);
-            // 右侧：删除图标（所有线路都显示；当前线路点击不执行删除）
-            androidx.appcompat.widget.AppCompatImageView deleteIcon = new androidx.appcompat.widget.AppCompatImageView(ctx);
-            deleteIcon.setImageResource(R.drawable.ic_action_delete);
-            androidx.core.widget.ImageViewCompat.setImageTintList(deleteIcon, android.content.res.ColorStateList.valueOf(tint));
-            deleteIcon.setBackgroundResource(resolveSelectableBg(ctx));
-            deleteIcon.setPadding(ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6));
-            android.widget.LinearLayout.LayoutParams dp = new android.widget.LinearLayout.LayoutParams(ResUtil.dp2px(34), ResUtil.dp2px(34));
-            dp.setMarginStart(ResUtil.dp2px(2));
-            deleteIcon.setOnClickListener(v -> {
-                if (selected) return; // 当前线路不允许删除
-                Config.delete(config.getUrl(), 0);
-                configs.remove(config);
-                if (configs.isEmpty()) {
-                    if (ref[0] != null) ref[0].dismiss();
-                    return;
-                }
-                buildConfigRows(ctx, configs, current, container, ref);
-            });
-            pill.addView(deleteIcon, dp);
-            android.widget.LinearLayout.LayoutParams pillParams = new android.widget.LinearLayout.LayoutParams(
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-            pillParams.bottomMargin = ResUtil.dp2px(10);
-            pill.setOnClickListener(v -> {
-                if (ref[0] != null) ref[0].dismiss();
-                if (selected) return;
-                setConfig(config);
-            });
-            container.addView(pill, pillParams);
-        }
-    }
 
-    /** 解析 selectableItemBackgroundBorderless 属性为真实 drawable 资源 ID（不能直接把 attr ID 传给 setBackgroundResource） */
-    private static int resolveSelectableBg(android.content.Context ctx) {
-        android.util.TypedValue tv = new android.util.TypedValue();
-        if (ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) return tv.resourceId;
-        return 0;
-    }
     private int indexOfCurrent(List<Config> configs) {
         int cid = VodConfig.getCid();
         for (int i = 0; i < configs.size(); i++) if (configs.get(i).getId() == cid) return i;

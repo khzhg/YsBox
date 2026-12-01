@@ -38,7 +38,7 @@ public class DebugCenter {
             LogcatCapture.start();
         } else {
             LogcatCapture.stop();
-            DebugFloatWindow.get().dismiss();
+            detachNow();
             DebugLogBus.get().clear();
         }
     }
@@ -74,13 +74,35 @@ public class DebugCenter {
     /** 在当前 Activity 上显示调试悬浮窗（前提：已开关） */
     public static void attach(Activity activity) {
         if (!isEnabled()) return;
+        cancelPendingDetach();
         DebugLogBus.get().setCapture(true);
         LogcatCapture.start();
         DebugFloatWindow.get().show(activity);
     }
 
-    /** 页面切换时重新附着（TYPE_APPLICATION_PANEL 依附 Activity） */
+    /**
+     * 页面切换时的临时卸载。
+     * <p>Activity A.onPause 与 Activity B.onResume 是紧挨着的：A 的 detach 若立刻 dismiss，
+     * B 的 attach 又要重新 addView，悬浮球会闪一下、某些机型甚至直接消失（用户反馈
+     * 「进详情页悬浮球消失」）。这里延迟 300ms，若期间 B 已 attach 则撤销本次 dismiss。</p>
+     */
+    private static final android.os.Handler DETACH_H = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable DETACH_TASK = () -> DebugFloatWindow.get().dismiss();
+    private static int attachSeq = 0;
     public static void detach() {
+        attachSeq++;
+        final int seq = attachSeq;
+        DETACH_H.removeCallbacks(DETACH_TASK);
+        DETACH_H.postDelayed(DETACH_TASK, 300);
+    }
+    /** attach 时取消尚未执行的延迟卸载，避免跨页闪烁/消失 */
+    private static void cancelPendingDetach() {
+        attachSeq++;
+        DETACH_H.removeCallbacks(DETACH_TASK);
+    }
+    /** 真正退出（应用退后台/关闭调试）时立即卸载，不走延迟 */
+    public static void detachNow() {
+        cancelPendingDetach();
         DebugFloatWindow.get().dismiss();
     }
 }

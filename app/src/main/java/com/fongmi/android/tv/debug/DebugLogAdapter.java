@@ -15,7 +15,6 @@ import com.orhanobut.logger.LogAdapter;
  * 这里既转发给默认 logcat，也镜像到总线。
  */
 public class DebugLogAdapter implements LogAdapter {
-
     /** 是否镜像到调试总线（由调试开关控制，避免常驻开销） */
     private boolean mirror = true;
 
@@ -34,6 +33,8 @@ public class DebugLogAdapter implements LogAdapter {
         // 保留原本的 logcat 行为，不改变现有调试习惯
         Log.println(priority, tag, message);
         if (!mirror) return;
+        // 框架/业务日志进「系统」；「控制台」只收源脚本 console.log（见 Console.relay → TYPE_CONSOLE），
+        // 不再往控制台投，避免框架公告把源作者自己打的调试行淹掉。
         DebugLogBus.get().log(DebugLogBus.TYPE_SYSTEM, tag, message);
     }
 }

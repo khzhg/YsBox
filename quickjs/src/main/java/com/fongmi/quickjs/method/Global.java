@@ -7,8 +7,10 @@ import androidx.annotation.NonNull;
 
 import com.fongmi.quickjs.bean.Req;
 import com.fongmi.quickjs.utils.Connect;
+import com.fongmi.quickjs.utils.Module;
 import com.github.catvod.utils.Crypto;
 import com.github.catvod.Proxy;
+import com.github.catvod.utils.Path;
 import com.github.catvod.utils.Trans;
 import com.github.catvod.utils.UriUtil;
 import com.whl.quickjs.wrapper.JSFunction;
@@ -143,16 +145,42 @@ public class Global {
         try {
             Req req = Req.objectFrom(options.stringify());
             Response res = Connect.to(url, req).execute();
+            int code = res.code();
+            dbg("[QJS-HTTP] " + req.getMethod() + " " + url + " -> " + code);
             return Connect.success(ctx, req, res);
         } catch (Exception e) {
+            dbg("[QJS-HTTP] FAIL " + url + " :: " + e);
             return Connect.error(ctx);
         }
+    }
+    private static void dbg(String s) {
+        try { android.util.Log.d("QJS-DBG", s); } catch (Throwable ignored) {}
+        try { com.github.catvod.crawler.DebugBus.relaySystem("QJS", s); } catch (Throwable ignored) {}
     }
 
     @Keep
     @JSMethod
     public String joinUrl(String parent, String child) {
         return UriUtil.resolve(parent, child);
+    }
+
+    /**
+     * 读取随源分发的本地配套资产（dr3 loadAsset 宿主实现）。
+     * 支持 file:// 前缀、绝对路径；读不到返回空串（JS 侧自行报错）。
+     */
+    @Keep
+    @JSMethod
+    public String readAsset(String path) {
+        try {
+            if (path == null || path.isEmpty()) return "";
+            java.io.File f = Path.local(path);
+            if (f.isFile()) return Path.read(f);
+            // 兜底：assets 内嵌资源（lib/ 开头）
+            if (path.startsWith("lib/")) return Module.get().fetch(path);
+            return "";
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 
     @Keep

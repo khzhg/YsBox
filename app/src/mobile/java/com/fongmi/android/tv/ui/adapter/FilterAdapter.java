@@ -89,7 +89,8 @@ public class FilterAdapter extends RecyclerView.Adapter<FilterAdapter.ViewHolder
         boolean forceTwo = group.contains("年") || group.contains("年代") || group.contains("年份");
         boolean hasLongName = false;
         for (String nm : names) if (nm != null && (nm.length() > 5 || nm.indexOf('-') >= 0)) { hasLongName = true; break; }
-        int minCols = (forceTwo || hasLongName) ? 2 : 1;
+        // 筛选分类最低 2 列：不再让短文本组（地区/类型）落成单列，全部按至少 2 列封顶宽度
+        int minCols = 2;
         Log.d("FilterDialog", "chipW name=" + item.getName()
                 + " screenW=" + ResUtil.getScreenWidth() + " natDen=" + natDen
                 + " avail=" + avail + " maxText=" + maxText + " padH=" + padH

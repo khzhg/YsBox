@@ -670,6 +670,9 @@ heldLrc = null;
 
         // ============ 折叠态：圆形专辑封面球 ============
         FrameLayout collapseWrap = new FrameLayout(appContext);
+        // 取消长按菜单时的系统震动反馈：Android 对 View 长按默认会震动一下，
+        // 关闭 haptic 后长按只弹菜单、不再震手。
+        collapseWrap.setHapticFeedbackEnabled(false);
         int wrapSize = dp(68);   // 包含外环
         int ballSize = dp(52);
 

@@ -114,8 +114,9 @@ public class TypeAllDialog extends BaseBottomSheetDialog {
         for (TypeAllBean b : items) names.add(b == null || b.getName() == null ? "" : b.getName());
         int padH = sample.getPaddingLeft() + sample.getPaddingRight();
         // 与筛选/选集/播放队列共用同一套等宽铺满算法（减少重复造轮）
+        // 分类弹窗最低 2 列：minCols=2 封顶单胶囊宽度，保证一行至少并排两个
         return ChipWidthHelper.uniform(names, new android.text.TextPaint(sample.getPaint()), padH,
-                avail, ResUtil.dp2px(4) * 2, ResUtil.dp2px(44), 8, ResUtil.dp2px(40));
+                avail, ResUtil.dp2px(4) * 2, ResUtil.dp2px(44), 8, ResUtil.dp2px(40), 2);
     }
 
     private class ChipAdapter extends RecyclerView.Adapter<VH> {

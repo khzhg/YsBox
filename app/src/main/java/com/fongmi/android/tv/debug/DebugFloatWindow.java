@@ -43,7 +43,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
     /** 「全部」Tab 的伪类型号（用 TYPE_COUNT 表示"不限桶"）。 */
     private static final int TYPE_ALL = DebugLogBus.TYPE_COUNT;
 
-    private static final int C_BLUE = 0xFF1565C0;
+    private static final int C_BLUE = 0xFF2196F3; // 对齐影视+悬浮球 Material Blue 500
     private static final int C_TAB_SEL = 0xFF4C8FD1;
     private static final int C_TITLE = 0xFFFFFFFF;
     private static final int C_TAB_UNSEL = 0xD9FFFFFF;
@@ -91,6 +91,12 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
     private TextView expandBtn;
     private EditText filterInput;
     private WindowManager.LayoutParams params;
+    /** 折叠球拖动后的位置（START 绝对坐标），重建/折叠时复用，避免回弹到初始点 */
+    private int savedX = -1;
+    private int savedY = -1;
+    /** 展开面板拖动后的位置（START 绝对坐标），与折叠球分开记忆，互不干扰 */
+    private int panelX = -1;
+    private int panelY = -1;
 
     private Activity host;
     private boolean paused;
@@ -126,6 +132,8 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         if (activity == null || activity.isFinishing()) return;
         if (isShowing() && host == activity) return;
         dismiss();
+        // 从持久化偏好恢复上次拖动位置（进程重启后仍能记住）
+        loadSavedPos(activity);
         host = activity;
         windowManager = (WindowManager) activity.getSystemService(Context.WINDOW_SERVICE);
         if (windowManager == null) return;
@@ -160,6 +168,43 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         host = null;
     }
 
+    /** 悬浮球/面板位置的持久化偏好（进程重启后记住上次拖动位置） */
+    private static final String PREFS_FLOAT = "debug_float_pos";
+    private static final String KEY_BALL_X = "ball_x";
+    private static final String KEY_BALL_Y = "ball_y";
+    private static final String KEY_PANEL_X = "panel_x";
+    private static final String KEY_PANEL_Y = "panel_y";
+
+    private void loadSavedPos(Activity activity) {
+        try {
+            android.content.SharedPreferences sp = activity.getSharedPreferences(PREFS_FLOAT, Context.MODE_PRIVATE);
+            savedX = sp.getInt(KEY_BALL_X, -1);
+            savedY = sp.getInt(KEY_BALL_Y, -1);
+            panelX = sp.getInt(KEY_PANEL_X, -1);
+            panelY = sp.getInt(KEY_PANEL_Y, -1);
+        } catch (Throwable e) {
+            savedX = savedY = panelX = panelY = -1;
+        }
+    }
+
+    private void persistBallPos() {
+        try {
+            if (host == null) return;
+            host.getSharedPreferences(PREFS_FLOAT, Context.MODE_PRIVATE).edit()
+                    .putInt(KEY_BALL_X, savedX).putInt(KEY_BALL_Y, savedY).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void persistPanelPos() {
+        try {
+            if (host == null) return;
+            host.getSharedPreferences(PREFS_FLOAT, Context.MODE_PRIVATE).edit()
+                    .putInt(KEY_PANEL_X, panelX).putInt(KEY_PANEL_Y, panelY).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
     private WindowManager.LayoutParams buildParams(Activity activity) {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams();
         p.type = WindowManager.LayoutParams.TYPE_APPLICATION_PANEL;
@@ -168,11 +213,18 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
         p.width = dp(56);
         p.height = dp(56);
-        p.gravity = Gravity.TOP | Gravity.END;
-        // 贴右上角（y≈状态栏下 6dp）。早前 y=90dp 会悬在屏幕中部，
-        // 正好压住设置页「个性功能」这类行的右侧操作区（用户截图反馈的遮挡）。
-        p.x = dp(10);
-        p.y = dp(6);
+        p.gravity = Gravity.TOP | Gravity.START;
+        // 绝对坐标（左上角为原点），拖动跟手不回弹。
+        // 默认贴右上角：x = 屏宽 - 球宽 - 边距。
+        android.util.DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+        int defX = dm.widthPixels - dp(56) - dp(10);
+        p.x = savedX >= 0 ? savedX : defX;
+        p.y = savedY >= 0 ? savedY : dp(6);
+        // 钳制到屏幕内，防止换 Activity/旋转后跑出可视区域
+        if (p.x > dm.widthPixels - dp(56)) p.x = dm.widthPixels - dp(56);
+        if (p.x < 0) p.x = 0;
+        if (p.y > dm.heightPixels - dp(56)) p.y = dm.heightPixels - dp(56);
+        if (p.y < 0) p.y = 0;
         try {
             p.token = activity.getWindow().getDecorView().getWindowToken();
         } catch (Throwable ignored) {
@@ -206,15 +258,15 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         box.setBackground(round(C_BLUE, dp(28)));
 
         TextView label = new TextView(context);
-        label.setText("\u8c03\u8bd5");
+        label.setText("\u8c03\u8bd5"); // 调试：收起态显示「调试」两字，与旧版观感一致
         label.setTextColor(C_TITLE);
-        label.setTextSize(11);
+        label.setTextSize(12);
         label.setGravity(Gravity.CENTER);
-        label.setTypeface(Typeface.MONOSPACE);
+
         box.addView(label, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        box.setOnClickListener(v -> expand());
+        // 点击展开已移到 setupDrag 的 ACTION_UP(未移动) 中处理
         setupDrag(box);
         return box;
     }
@@ -235,25 +287,97 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                         origin[0] = params.x;
                         origin[1] = params.y;
                         moved = false;
-                        return false;
+                        // 必须返回 true 接管事件，否则 ACTION_MOVE 不会派发到这里 → 无法拖动
+                        return true;
                     case android.view.MotionEvent.ACTION_MOVE:
-                        float dx = start[0] - event.getRawX();
+                        // START 锚定：x/y 以左上角为原点，位移与手指同向累加
+                        float dx = event.getRawX() - start[0];
                         float dy = event.getRawY() - start[1];
                         if (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4)) moved = true;
-                        if (!moved) return false;
+                        if (!moved) return true;
                         params.x = origin[0] + (int) dx;
                         params.y = origin[1] + (int) dy;
+                        savedX = params.x;
+                        savedY = params.y;
+                        persistBallPos();
                         try {
                             if (root != null && windowManager != null) windowManager.updateViewLayout(root, params);
                         } catch (Throwable ignored) {
                         }
+                        return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        if (!moved && event.getActionMasked() == android.view.MotionEvent.ACTION_UP) expand();
                         return true;
                 }
                 return false;
             }
         });
     }
-
+    /**
+     * 给展开面板的标题栏装拖动：抓住蓝色标题栏空白处即可移动整个面板。
+     * <p>标题栏上的按钮（停用/滚动）自己处理点击——ACTION_DOWN 落在按钮上时
+     * 返回 false，不吞掉事件。位移存到 panelX/panelY，与折叠球位置互不干扰。</p>
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private void setupPanelDrag(View bar) {
+        final float[] start = new float[2];
+        final int[] origin = new int[2];
+        bar.setOnTouchListener(new View.OnTouchListener() {
+            private boolean moved;
+            private boolean onButton;
+            private boolean isButton(View v, float x, float y) {
+                if (!(v instanceof ViewGroup)) return false;
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View c = g.getChildAt(i);
+                    if (c.getVisibility() != View.VISIBLE) continue;
+                    float lx = x - c.getLeft();
+                    float ly = y - c.getTop();
+                    if (lx >= 0 && lx < c.getWidth() && ly >= 0 && ly < c.getHeight()) {
+                        // 命中子控件：只有可点击的按钮才算，标题 TextView 不算
+                        return c.isClickable();
+                    }
+                }
+                return false;
+            }
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent event) {
+                if (params == null) return false;
+                switch (event.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        start[0] = event.getRawX();
+                        start[1] = event.getRawY();
+                        origin[0] = params.x;
+                        origin[1] = params.y;
+                        moved = false;
+                        onButton = isButton(v, event.getX(), event.getY());
+                        // 落在按钮上：不拦截，交给按钮的 OnClickListener
+                        return !onButton;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (onButton) return false;
+                        float dx = event.getRawX() - start[0];
+                        float dy = event.getRawY() - start[1];
+                        if (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4)) moved = true;
+                        if (!moved) return true;
+                        params.x = origin[0] + (int) dx;
+                        params.y = origin[1] + (int) dy;
+                        panelX = params.x;
+                        panelY = params.y;
+                        persistPanelPos();
+                        try {
+                            if (root != null && windowManager != null) windowManager.updateViewLayout(root, params);
+                        } catch (Throwable ignored) {
+                        }
+                        return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        return moved;
+                }
+                return false;
+            }
+        });
+    }
     /** 展开：构建完整面板 */
     private void expand() {
         if (host == null || windowManager == null) return;
@@ -287,10 +411,18 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         // 早前 expand 会 setLayout 到 0.9 屏，弹窗突然变形，很突兀。
         params.width = (int) (screenW * PANEL_WIDTH_RATIO);
         params.height = (int) (screenH * PANEL_RATIO);
-        params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        // 顶部按屏高比例下移：不再紧贴状态栏，观感更居中、不压标题栏。
-        params.y = (int) (screenH * PANEL_TOP_RATIO);
-        params.x = 0;
+        // 用 START 绝对坐标（和折叠球一致），面板可拖动且不回弹。
+        params.gravity = Gravity.TOP | Gravity.START;
+        // 默认位置：水平居中、顶部按屏高比例下移；拖过之后用记住的位置。
+        int defPanelX = (screenW - params.width) / 2;
+        int defPanelY = (int) (screenH * PANEL_TOP_RATIO);
+        params.x = panelX >= 0 ? panelX : defPanelX;
+        params.y = panelY >= 0 ? panelY : defPanelY;
+        // 钳制到屏幕内，别让标题栏拖出屏幕后抓不回来。
+        if (params.x < 0) params.x = 0;
+        if (params.x > screenW - dp(56)) params.x = screenW - dp(56);
+        if (params.y < 0) params.y = 0;
+        if (params.y > screenH - dp(56)) params.y = screenH - dp(56);
         params.flags = WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
         try {
             if (root != null && windowManager != null) {
@@ -310,9 +442,10 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         root = buildCollapsed(host);
         params.width = dp(56);
         params.height = dp(56);
-        params.gravity = Gravity.TOP | Gravity.END;
-        params.x = dp(12);
-        params.y = dp(90);
+        params.gravity = Gravity.TOP | Gravity.START;
+        int dmW = host.getResources().getDisplayMetrics().widthPixels;
+        params.x = savedX >= 0 ? savedX : (dmW - dp(56) - dp(12));
+        params.y = savedY >= 0 ? savedY : dp(90);
         params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
         try {
@@ -331,7 +464,9 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         wrapper.addView(col, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        col.addView(buildTitleBar(context), new LinearLayout.LayoutParams(
+        LinearLayout titleBar = buildTitleBar(context);
+        setupPanelDrag(titleBar);
+        col.addView(titleBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(34)));
 
         col.addView(buildTabRow(context), new LinearLayout.LayoutParams(
@@ -417,6 +552,13 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         void append(DebugLogBus.Entry e) {
             items.add(e);
             notifyItemInserted(items.size() - 1);
+        }
+        /** 批量追加：logcat 高频场景一次插入一批，只触发一次刷新，避免逐条 notify 卡主线程 */
+        void appendAll(java.util.List<DebugLogBus.Entry> list) {
+            if (list == null || list.isEmpty()) return;
+            int start = items.size();
+            items.addAll(list);
+            notifyItemRangeInserted(start, list.size());
         }
 
         @androidx.annotation.NonNull
@@ -724,8 +866,11 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         logText.setSingleLine(false);
         logText.setEllipsize(null);
         logText.setMaxLines(Integer.MAX_VALUE);
-        // 折行由宽度驱动，这样才能长按选中、整体复制完整内容
-        logText.setHorizontallyScrolling(false);
+        // 收起态：开启横向滚动——每条日志（\n 分隔）各占一行且不自动折行，
+        // 超宽内容左右滑动看全，不截断、不加省略号；
+        // 展开态：关闭横滚，按面板宽度完整折行显示。
+        logText.setHorizontallyScrolling(textSingleLine);
+        logText.scrollTo(0, 0);
     }
 
     /**
@@ -741,6 +886,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
      */
     private String oneLine(String s) {
         if (TextUtils.isEmpty(s)) return "";
+        // 收起态只压平换行、不截断、不加省略号；超宽内容靠 TextView 横向滑动看全。
         return s.replace('\n', ' ').replace('\r', ' ');
     }
 
@@ -798,7 +944,8 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
     }
 
     private void refresh() {
-        if (logText == null) return;
+        // 列表模式用 cardAdapter，不依赖 logText；文本模式才需要 logText
+        if (!listMode && logText == null) return;
         // 全部 Tab 汇总四个桶，按时间排序；其他 Tab 只看自己那一类
         List<DebugLogBus.Entry> list;
         if (type == TYPE_ALL) {
@@ -829,8 +976,16 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
     }
 
     private void scrollToBottom() {
-        if (scroll == null) return;
-        scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        final ScrollView sv = scroll;
+        if (sv == null) return;
+        // 窗口可能已关闭/销毁，lambda 执行时必须重新判空
+        sv.post(() -> {
+            if (scroll == null || scroll != sv) return;
+            try {
+                scroll.fullScroll(View.FOCUS_DOWN);
+            } catch (Throwable ignored) {
+            }
+        });
     }
 
     private void copyAll() {
@@ -845,6 +1000,42 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
     }
 
     @Override
+    public void onLogsAdded(java.util.List<DebugLogBus.Entry> entries) {
+        if (paused || entries == null || entries.isEmpty()) return;
+        // 先按当前 Tab / 关键字过滤出真正要显示的
+        java.util.List<DebugLogBus.Entry> shown = new java.util.ArrayList<>();
+        for (DebugLogBus.Entry e : entries) {
+            if (type != TYPE_ALL && e.type != type) continue;
+            if (!e.matches(keyword)) continue;
+            shown.add(e);
+        }
+        if (shown.isEmpty()) return;
+        if (listMode) {
+            if (cardAdapter == null) return;
+            cardAdapter.appendAll(shown);
+            final androidx.recyclerview.widget.RecyclerView rv = logList;
+            if (autoScroll && rv != null) {
+                rv.post(() -> {
+                    try {
+                        if (logList == null || logList != rv || cardAdapter == null) return;
+                        logList.scrollToPosition(Math.max(0, cardAdapter.getItemCount() - 1));
+                    } catch (Throwable ignored) {
+                    }
+                });
+            }
+            return;
+        }
+        if (logText == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (DebugLogBus.Entry e : shown) {
+            String line = plainMode ? e.message : e.line();
+            sb.append(textSingleLine ? oneLine(line) : line).append("\n");
+        }
+        logText.append(sb.toString());
+        if (autoScroll) scrollToBottom();
+    }
+
+    @Override
     public void onLogAdded(DebugLogBus.Entry entry) {
         // 「全部」Tab 收所有类型，其他 Tab 只收自己那一类
         if (paused) return;
@@ -854,9 +1045,11 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         if (listMode) {
             if (cardAdapter == null) return;
             cardAdapter.append(entry);
-            if (autoScroll && logList != null) {
-                logList.post(() -> {
+            final androidx.recyclerview.widget.RecyclerView rv = logList;
+            if (autoScroll && rv != null && cardAdapter != null) {
+                rv.post(() -> {
                     try {
+                        if (logList == null || logList != rv || cardAdapter == null) return;
                         logList.scrollToPosition(Math.max(0, cardAdapter.getItemCount() - 1));
                     } catch (Throwable ignored) {
                     }

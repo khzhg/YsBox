@@ -13,15 +13,12 @@ import com.whl.quickjs.wrapper.QuickJSContext;
  * 载入成功、接口往返）都走 DebugBus.relaySystem / relayApi，不进这里——
  * 否则源作者自己打的调试行会被框架日志淹掉。</p>
  *
- * <p>面板是逐行追加的，所以换行要先压平；再按 MAX_LEN 截断，
- * 完整内容始终保留在 Logcat（tag=quickjs）。</p>
+ * <p>完整内容进总线，截断交给面板层（收起/展开时分别处理），
+ * 这样「展开全部」才能看到源脚本打印的完整 JSON / 完整链接。</p>
  */
 public class Console implements QuickJSContext.Console {
 
     private static final String TAG = "quickjs";
-
-    /** 单行最多保留的字符数：面板宽度有限，超长 JSON 会撑爆一行。 */
-    private static final int MAX_LEN = 300;
 
     @Override
     public void log(String info) {
@@ -51,15 +48,10 @@ public class Console implements QuickJSContext.Console {
     private void relay(String info) {
         if (TextUtils.isEmpty(info)) return;
         try {
-            DebugBus.relay("", truncate(info));
+            // 只压换行，不截断：完整内容交给面板层（收起截断 / 展开全量）。
+            DebugBus.relay("", info.replace('\n', ' ').replace('\r', ' '));
         } catch (Throwable ignored) {
             // 调试通道失败绝不能影响脚本执行
         }
-    }
-
-    private String truncate(String s) {
-        String flat = s.replace('\n', ' ').replace('\r', ' ');
-        if (flat.length() <= MAX_LEN) return flat;
-        return flat.substring(0, MAX_LEN) + "…";
     }
 }

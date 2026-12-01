@@ -109,7 +109,10 @@ public class DebugLogBus {
     /** 订阅回调（始终在主线程） */
     public interface Listener {
         void onLogAdded(Entry entry);
-
+        /** 批量新增（logcat 高频场景）：默认转发给 onLogAdded，避免改动所有订阅方。 */
+        default void onLogsAdded(java.util.List<Entry> entries) {
+            for (Entry e : entries) onLogAdded(e);
+        }
         void onCleared();
     }
 
@@ -150,14 +153,35 @@ public class DebugLogBus {
             while (bucket.size() >= MAX_LINES) bucket.pollFirst();
             Entry entry = new Entry(t, time, tag, message, elapsed, order);
             bucket.addLast(entry);
+            // 高频日志（尤其 logcat）不逐条通知 listener——逐条通知会让悬浮窗
+            // 每条都刷新一次 RecyclerView / 滚一次，瞬间淹没主线程导致卡顿。
+            // 改为攒到 pending 队列，80ms 内只批量通知一次。
+            pending.add(entry);
+            scheduleNotify();
+        });
+    }
+
+    /** 待批量通知的新增日志 */
+    private final java.util.ArrayList<Entry> pending = new java.util.ArrayList<>();
+    private boolean notifyScheduled = false;
+    private static final long NOTIFY_INTERVAL_MS = 80;
+
+    private void scheduleNotify() {
+        if (notifyScheduled) return;
+        notifyScheduled = true;
+        handler.postDelayed(() -> {
+            notifyScheduled = false;
+            if (pending.isEmpty()) return;
+            java.util.List<Entry> batch = new java.util.ArrayList<>(pending);
+            pending.clear();
             for (Listener l : new ArrayList<>(listeners)) {
                 try {
-                    l.onLogAdded(entry);
+                    l.onLogsAdded(batch);
                 } catch (Throwable ignored) {
                     // 单个监听器异常不能影响其它监听器
                 }
             }
-        });
+        }, NOTIFY_INTERVAL_MS);
     }
 
     /** 取某一分类的全部日志（需在主线程调用） */
@@ -181,6 +205,7 @@ public class DebugLogBus {
     public void clear() {
         handler.post(() -> {
             for (ArrayDeque<Entry> b : buckets) b.clear();
+            pending.clear(); // 清屏时丢弃尚未通知的批次，避免清完又冒旧日志
             for (Listener l : new ArrayList<>(listeners)) {
                 try {
                     l.onCleared();
