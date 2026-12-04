@@ -569,7 +569,7 @@
     <string name="setting_music_detect_hint">Title/file name containing a keyword opens the music player</string>
     <string name="setting_drama_detect">Short drama detect keywords</string>
     <string name="setting_drama_detect_hint">Title/file name containing a keyword opens the short drama player</string>
-    <string name="setting_novel_detect">Novel direct-read keywords</string>
+    <string name="setting_novel_detect">Novel detect keywords</string>
     <string name="setting_novel_detect_hint">Title/file name containing a keyword opens the reader directly from category</string>
     <string name="setting_comic_detail_page">Comic detail page</string>
     <string name="setting_comic_detect">Comic direct-read keywords</string>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="320dp"
+    android:viewportWidth="320" android:viewportHeight="320">
+    <path android:fillColor="#14141C" android:pathData="M0,0h320v320H0z" />
+    <!-- 唱片外圈 -->
+    <path android:fillColor="#00000000" android:strokeColor="#2A2A38" android:strokeWidth="2"
+        android:pathData="M160,58a102,102 0 1,0 0,204a102,102 0 1,0 0,-204z" />
+    <!-- 唱片内圈 -->
+    <path android:fillColor="#00000000" android:strokeColor="#20202C" android:strokeWidth="1.5"
+        android:pathData="M160,84a76,76 0 1,0 0,152a76,76 0 1,0 0,-152z" />
+    <!-- 音乐符号（缩小居中，约 26%） -->
+    <group android:scaleX="3.5" android:scaleY="3.5" android:translateX="118" android:translateY="118">
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z" />
+    </group>
+</vector>

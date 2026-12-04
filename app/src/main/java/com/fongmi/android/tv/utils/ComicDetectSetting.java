@@ -11,7 +11,7 @@ public final class ComicDetectSetting {
     private static final String KEY_KEYWORDS = "comic_detect_keywords";
 
     /** 默认关键词：漫画 / 漫 / 条漫 / 韩漫 / 日漫 等常见叫法。 */
-    private static final String DEFAULT_KEYWORDS = "漫画,漫,条漫,韩漫,日漫,[漫],manga,comic";
+    private static final String DEFAULT_KEYWORDS = "漫画,[漫]";
 
     private ComicDetectSetting() {
     }

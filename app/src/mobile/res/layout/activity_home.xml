@@ -12,19 +12,20 @@
     <!-- 悬浮胶囊底栏：外层留出左右/底部间距，内容由 bg_nav_capsule 绘制胶囊 -->
     <FrameLayout
         android:id="@+id/navWrap"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
+        android:layout_gravity="bottom|center_horizontal"
         android:clipChildren="false"
         android:translationZ="16dp"
         android:outlineProvider="none"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         android:paddingBottom="12dp">
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/navigation"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="66dp"
+            android:minWidth="200dp"
             android:background="@drawable/bg_nav_capsule"
             app:elevation="0dp"
             app:itemIconTint="@android:color/transparent"
@@ -36,7 +37,7 @@
         <!-- 自绘底栏：图标在上、文字在下，整体在胶囊内垂直居中；点击透传给下层 navigation -->
         <LinearLayout
             android:id="@+id/navOverlay"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="66dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
@@ -44,9 +45,8 @@
             android:focusable="false">
             <LinearLayout
                 android:id="@+id/navItemVod"
-                android:layout_width="0dp"
+                android:layout_width="80dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center">
                 <ImageView
@@ -65,9 +65,8 @@
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/navItemLive"
-                android:layout_width="0dp"
+                android:layout_width="80dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center">
                 <ImageView
@@ -86,9 +85,8 @@
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/navItemSetting"
-                android:layout_width="0dp"
+                android:layout_width="80dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center">
                 <ImageView

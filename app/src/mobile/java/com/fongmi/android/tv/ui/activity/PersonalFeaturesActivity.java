@@ -40,7 +40,7 @@ public class PersonalFeaturesActivity extends BaseActivity {
     protected void initView(Bundle savedInstanceState) {
         setSupportActionBar(mBinding.toolbar);
         mBinding.toolbar.setNavigationOnClickListener(view -> onBackInvoked());
-        GroupHeaderUtil.apply(mBinding.getRoot());
+        GroupHeaderUtil.applyKeepAll(mBinding.getRoot());
         refresh();
     }
 
@@ -64,6 +64,8 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.novelDetect.setOnClickListener(view -> editNovelDetectKeywords());
         mBinding.comicDetect.setOnClickListener(view -> editComicDetectKeywords());
         mBinding.coverMarkers.setOnClickListener(view -> editCoverMarkers());
+        mBinding.customKind.setOnClickListener(view -> editCustomKind());
+        mBinding.navAlwaysShow.setOnClickListener(view -> setNavAlwaysShow());
     }
 
     @Override
@@ -90,6 +92,9 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.novelDetectText.setText(com.fongmi.android.tv.utils.NovelDetectSetting.getKeywords());
         mBinding.comicDetectText.setText(com.fongmi.android.tv.utils.ComicDetectSetting.getKeywords());
         mBinding.coverMarkersText.setText(com.fongmi.android.tv.utils.CoverMarkersSetting.getMarkers());
+        int cnt = com.fongmi.android.tv.utils.SiteKindOverride.count();
+        mBinding.customKindText.setText(cnt > 0 ? (cnt + " 个已分类") : "配置");
+        mBinding.navAlwaysShowText.setText(Setting.getSwitch(Setting.isNavAlwaysShow()));
     }
     /** 编辑音乐识别关键词：BaseAlertDialog 弹窗，带重置。 */
     private void editMusicDetectKeywords() {
@@ -130,6 +135,73 @@ public class PersonalFeaturesActivity extends BaseActivity {
         com.fongmi.android.tv.ui.dialog.DetectKeywordsDialog.create(
                 com.fongmi.android.tv.ui.dialog.DetectKeywordsDialog.MODE_COMIC_KEYWORDS,
                 this::refresh).show(this);
+    }
+
+    /** 自定义源分类：网格多选源（可全选/反选），确定后统一设置类型。 */
+    private void editCustomKind() {
+        final java.util.List<com.fongmi.android.tv.bean.Site> sites =
+                com.fongmi.android.tv.api.config.VodConfig.get().getSites();
+        if (sites == null || sites.isEmpty()) {
+            com.fongmi.android.tv.utils.Notify.show("暂无源");
+            return;
+        }
+        final java.util.List<com.fongmi.android.tv.bean.Site> pickable = new java.util.ArrayList<>();
+        java.util.List<String> names = new java.util.ArrayList<>();
+        java.util.List<Boolean> checked = new java.util.ArrayList<>();
+        for (com.fongmi.android.tv.bean.Site s : sites) {
+            if (s == null || android.text.TextUtils.isEmpty(s.getKey())) continue;
+            pickable.add(s);
+            String cur = com.fongmi.android.tv.utils.SiteKindOverride.get(s.getKey());
+            String tag = cur == null ? "" : (" [" + com.fongmi.android.tv.utils.SiteKindHelper.label(cur) + "]");
+            names.add(s.getName() + tag);
+            checked.add(cur != null);
+        }
+        com.fongmi.android.tv.ui.dialog.MultiPickGridDialog.create()
+                .setTitle("选择要分类的源（可多选）")
+                .setItems(names, checked)
+                .setOnConfirm(selected -> {
+                    if (selected == null || selected.isEmpty()) {
+                        com.fongmi.android.tv.utils.Notify.show("未选择源");
+                        return;
+                    }
+                    final java.util.List<com.fongmi.android.tv.bean.Site> chosen = new java.util.ArrayList<>();
+                    for (int idx : selected) if (idx >= 0 && idx < pickable.size()) chosen.add(pickable.get(idx));
+                    pickKindFor(chosen);
+                })
+                .setOnReset(this::refresh)
+                .show(getSupportFragmentManager(), null);
+    }
+
+    /** 为选中的一批源统一选择类型 */
+    private void pickKindFor(final java.util.List<com.fongmi.android.tv.bean.Site> chosen) {
+        final String[] kinds = {"default",
+                com.fongmi.android.tv.utils.SiteKindHelper.NOVEL,
+                com.fongmi.android.tv.utils.SiteKindHelper.COMIC,
+                com.fongmi.android.tv.utils.SiteKindHelper.MUSIC,
+                com.fongmi.android.tv.utils.SiteKindHelper.DRAMA};
+        String[] names = {"默认（取消自定义）", "小说", "漫画", "音乐", "短剧"};
+        java.util.List<com.fongmi.android.tv.ui.dialog.SimpleChipDialog.Item> items = new java.util.ArrayList<>();
+        for (int i = 0; i < kinds.length; i++) {
+            items.add(new com.fongmi.android.tv.ui.dialog.SimpleChipDialog.Item(names[i], false));
+        }
+        com.fongmi.android.tv.ui.dialog.SimpleChipDialog.create()
+                .setTitle("将选中的 " + chosen.size() + " 个源归为")
+                .setItems(items)
+                .setOnPick(i -> {
+                    if (i < 0 || i >= kinds.length) return;
+                    for (com.fongmi.android.tv.bean.Site s : chosen) {
+                        com.fongmi.android.tv.utils.SiteKindOverride.set(s.getKey(), kinds[i]);
+                    }
+                    com.fongmi.android.tv.utils.Notify.show("已将 " + chosen.size() + " 个源设为：" + names[i]);
+                    refresh();
+                })
+                .show(getSupportFragmentManager(), null);
+    }
+
+    /** 底栏常显开关：开启后底部导航栏常驻不隐藏；关闭则上滑消失、下滑显示。 */
+    private void setNavAlwaysShow() {
+        Setting.putNavAlwaysShow(!Setting.isNavAlwaysShow());
+        refresh();
     }
 
     private void setIncognito(View view) {

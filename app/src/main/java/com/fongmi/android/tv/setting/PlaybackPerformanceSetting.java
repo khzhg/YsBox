@@ -862,7 +862,7 @@ public class PlaybackPerformanceSetting {
     }
 
     private static String onOff(boolean value) {
-        return value ? "开" : "关";
+        return value ? "开启" : "关闭";
     }
 
     static String forwardBufferText(int kernel, int profile, int level) {

@@ -12,6 +12,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Gravity;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.pm.ShortcutInfoCompat;
@@ -65,6 +68,9 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     private boolean navHidden;
     private float navTouchY;
 
+    /** 底栏动态生成的类型 tab（小说/漫画/短剧/音乐），仅当对应源存在时显示 */
+    private final java.util.List<View> mKindTabs = new java.util.ArrayList<>();
+    private String mActiveKind = null;
 
     private FragmentStateManager mManager;
     private ActivityHomeBinding mBinding;
@@ -81,10 +87,17 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     @Override
     protected void onResume() {
         super.onResume();
+        // 从播放器/推荐页返回：清除类型 tab 的选中态，恢复默认（点播/影视）
+        if (mActiveKind != null) {
+            mActiveKind = null;
+            if (mBinding != null) syncNavOverlay();
+        }
         // 从播放器/全屏页返回时方向可能被设为 USER_LANDSCAPE/FULL_USER；
         // 手机界面首页恢复竖屏（TV 模式由 manifest 锁横屏，不处理）。
         if (!com.fongmi.android.tv.ui.UiMode.isLeanback())
             setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
+        // 底栏常显开关变化后立即生效：开启时强制显示
+        if (mBinding != null && com.fongmi.android.tv.setting.Setting.isNavAlwaysShow()) showNav();
         checkClipboardRule();
     }
 
@@ -145,6 +158,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         orientation = getResources().getConfiguration().orientation;
         mBinding.navigation.setOnItemSelectedListener(this);
         applyCapsuleTheme();
+        buildKindTabs();
         PermissionUtil.requestNotify(this);
         initFragment(savedInstanceState);
         Updater.create().start(this);
@@ -155,9 +169,134 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     protected void initEvent() {
         mBinding.navigation.findViewById(R.id.live).setOnLongClickListener(this::addShortcut);
         // 自绘底栏点击：转发到底层 navigation 的选中逻辑
-        mBinding.navItemVod.setOnClickListener(v -> mBinding.navigation.setSelectedItemId(R.id.vod));
+        mBinding.navItemVod.setOnClickListener(v -> {
+            mActiveKind = null;
+            mBinding.navigation.setSelectedItemId(R.id.vod);
+        });
         mBinding.navItemLive.setOnClickListener(v -> mBinding.navigation.setSelectedItemId(R.id.live));
         mBinding.navItemSetting.setOnClickListener(v -> mBinding.navigation.setSelectedItemId(R.id.setting));
+    }
+
+    /**
+     * 根据当前站点配置，动态生成"小说/漫画/短剧/音乐"类型 tab 放到底部悬浮栏。
+     * 仅当该类有站点时才生成；点击后进入该类型的推荐页（feed）。
+     */
+    private void buildKindTabs() {
+        try {
+            for (View v : mKindTabs) mBinding.navOverlay.removeView(v);
+            mKindTabs.clear();
+            java.util.Map<String, java.util.List<com.fongmi.android.tv.bean.Site>> groups =
+                    com.fongmi.android.tv.utils.SiteKindHelper.groupByKind();
+            android.view.LayoutInflater inflater = getLayoutInflater();
+            int index = 1;
+            for (String kind : com.fongmi.android.tv.utils.SiteKindHelper.kinds()) {
+                java.util.List<com.fongmi.android.tv.bean.Site> sites = groups.get(kind);
+                if (sites == null || sites.isEmpty()) continue;
+                final String k = kind;
+                LinearLayout item = (LinearLayout) inflater.inflate(R.layout.nav_kind_item, mBinding.navOverlay, false);
+                ImageView icon = item.findViewById(R.id.navKindIcon);
+                TextView label = item.findViewById(R.id.navKindLabel);
+                label.setText(com.fongmi.android.tv.utils.SiteKindHelper.label(kind));
+                icon.setImageResource(iconForKind(kind));
+                item.setTag(kind);
+                item.setOnClickListener(v -> openKind(k));
+                mBinding.navOverlay.addView(item, index++);
+                mKindTabs.add(item);
+            }
+            syncNavOverlay();
+        } catch (Throwable ignored) {
+            com.fongmi.android.tv.utils.SilentCatch.on(ignored);
+        }
+    }
+
+    private int iconForKind(String kind) {
+        if (com.fongmi.android.tv.utils.SiteKindHelper.NOVEL.equals(kind)) return R.drawable.ic_nav_vod;
+        if (com.fongmi.android.tv.utils.SiteKindHelper.COMIC.equals(kind)) return R.drawable.ic_nav_vod;
+        if (com.fongmi.android.tv.utils.SiteKindHelper.DRAMA.equals(kind)) return R.drawable.ic_nav_live;
+        if (com.fongmi.android.tv.utils.SiteKindHelper.MUSIC.equals(kind)) return R.drawable.ic_music_note;
+        return R.drawable.ic_nav_vod;
+    }
+
+    /** 点击类型 tab：全部进沉浸式 feed（上下滑切作品；短剧点击进播放器，小说/漫画/音乐点击进详情页） */
+    private void openKind(String kind) {
+        java.util.List<com.fongmi.android.tv.bean.Site> sites =
+                com.fongmi.android.tv.utils.SiteKindHelper.groupByKind().get(kind);
+        if (sites == null || sites.isEmpty()) {
+            com.fongmi.android.tv.utils.Notify.show("暂无" + com.fongmi.android.tv.utils.SiteKindHelper.label(kind) + "源");
+            return;
+        }
+        mActiveKind = kind;
+        syncNavOverlay();
+        final com.fongmi.android.tv.bean.Site site = sites.get(0);
+        com.fongmi.android.tv.utils.Task.largeExecutor().execute(() -> {
+            try {
+                java.util.List<com.fongmi.android.tv.bean.Vod> vods = loadKindVods(kind, site);
+                com.fongmi.android.tv.utils.HandoffLog.log("openKind kind=%s site=%s kept=%d", kind, site.getName(), vods.size());
+                App.post(() -> {
+                    if (vods.isEmpty()) {
+                        com.fongmi.android.tv.utils.Notify.show("该源暂无内容");
+                        return;
+                    }
+                    enterFeed(kind, site, vods);
+                });
+            } catch (Throwable e) {
+                com.fongmi.android.tv.utils.SilentCatch.on(e);
+                App.post(() -> com.fongmi.android.tv.utils.Notify.show("进入失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage())));
+            }
+        });
+    }
+
+    /** 加载某类源的作品列表：优先首页 list；为空则取第一个分类的 categoryContent（小说/音乐源常见） */
+    private java.util.List<com.fongmi.android.tv.bean.Vod> loadKindVods(String kind, com.fongmi.android.tv.bean.Site site) throws Exception {
+        boolean drama = com.fongmi.android.tv.utils.SiteKindHelper.DRAMA.equals(kind);
+        com.fongmi.android.tv.bean.Result result = com.fongmi.android.tv.api.SiteApi.homeContent(site);
+        java.util.List<com.fongmi.android.tv.bean.Vod> list = filterVods(result == null ? null : result.getList(), drama);
+        if (!list.isEmpty()) return list;
+        // 首页 list 为空：取第一个真实分类（跳过 home/all），调分类接口
+        if (result == null || result.getTypes() == null) return list;
+        for (com.fongmi.android.tv.bean.Class type : result.getTypes()) {
+            if (type == null || android.text.TextUtils.isEmpty(type.getTypeId())) continue;
+            String tid = type.getTypeId();
+            if ("home".equals(tid)) continue;
+            java.util.HashMap<String, String> extend = new java.util.HashMap<>();
+            if (type.getFilters() != null) {
+                for (com.fongmi.android.tv.bean.Filter f : type.getFilters()) {
+                    if (f == null || f.getInit() == null) continue;
+                    extend.put(f.getKey(), f.setSelected(f.getInit()));
+                }
+            }
+            try {
+                com.fongmi.android.tv.bean.Result cat = com.fongmi.android.tv.api.SiteApi.categoryContent(site.getKey(), tid, "1", true, extend);
+                java.util.List<com.fongmi.android.tv.bean.Vod> catList = filterVods(cat == null ? null : cat.getList(), drama);
+                com.fongmi.android.tv.utils.HandoffLog.log("openKind fallback kind=%s type=%s tid=%s size=%d", kind, type.getTypeName(), tid, catList.size());
+                if (!catList.isEmpty()) return catList;
+            } catch (Throwable e) {
+                com.fongmi.android.tv.utils.HandoffLog.warn("openKind fallback fail type=%s err=%s", type.getTypeName(), e.getMessage());
+            }
+        }
+        return list;
+    }
+
+    /** 过滤空项；短剧需 id（要播放），小说/漫画/音乐保留 folder（分类/歌手） */
+    private java.util.List<com.fongmi.android.tv.bean.Vod> filterVods(java.util.List<com.fongmi.android.tv.bean.Vod> src, boolean drama) {
+        java.util.List<com.fongmi.android.tv.bean.Vod> out = new java.util.ArrayList<>();
+        if (src == null) return out;
+        for (com.fongmi.android.tv.bean.Vod item : src) {
+            if (item == null) continue;
+            if (drama && android.text.TextUtils.isEmpty(item.getId())) continue;
+            if (android.text.TextUtils.isEmpty(item.getName()) && android.text.TextUtils.isEmpty(item.getPic())) continue;
+            out.add(item);
+        }
+        return out;
+    }
+
+    /** 按类型进入：短剧进播放式 feed；小说/漫画/音乐进沉浸式封面 feed（上下滑切作品，点击进详情页） */
+    private void enterFeed(String kind, com.fongmi.android.tv.bean.Site site, java.util.List<com.fongmi.android.tv.bean.Vod> vods) {
+        String key = site.getKey();
+        if (com.fongmi.android.tv.utils.SiteKindHelper.DRAMA.equals(kind))
+            VideoActivity.startShortDramaFeed(this, key, vods);
+        else
+            FeedActivity.start(this, kind, key, site.getName(), vods);
     }
 
     /** 把自绘底栏的图标/文字色、显示隐藏、选中态与当前主题和导航状态同步 */
@@ -165,7 +304,6 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         // 以实际显示的页面为准（而非 getSelectedItemId），避免选中态与实际页面错位
         boolean vod = mManager != null && mManager.isVisible(0);
         boolean setting = mManager != null && mManager.isVisible(1);
-        boolean live = false;
         android.content.res.ColorStateList iconTint = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.navIconTint(this);
         android.content.res.ColorStateList txtTint = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.navTextColor(this);
         // 选中色从色状态里取（极光玻璃档会返回品红，其余档返回弹窗强调色）
@@ -177,9 +315,55 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         mBinding.navLabelVod.setTextColor(vod ? txtActive : txtNormal);
         mBinding.navIconSetting.setImageTintList(android.content.res.ColorStateList.valueOf(setting ? iconActive : iconNormal));
         mBinding.navLabelSetting.setTextColor(setting ? txtActive : txtNormal);
+        boolean live = false; // 直播是独立 Activity，底栏不常驻选中
         mBinding.navIconLive.setImageTintList(android.content.res.ColorStateList.valueOf(live ? iconActive : iconNormal));
         mBinding.navLabelLive.setTextColor(live ? txtActive : txtNormal);
         mBinding.navItemLive.setVisibility(LiveConfig.hasUrl() ? View.VISIBLE : View.GONE);
+        // 动态类型 tab：当前激活的类型用选中色，其余用普通色
+        for (View tab : mKindTabs) {
+            if (!(tab instanceof LinearLayout)) continue;
+            boolean active = tab.getTag() instanceof String && tab.getTag().equals(mActiveKind);
+            ImageView iv = tab.findViewById(R.id.navKindIcon);
+            TextView tv = tab.findViewById(R.id.navKindLabel);
+            if (iv != null) iv.setImageTintList(android.content.res.ColorStateList.valueOf(active ? iconActive : iconNormal));
+            if (tv != null) tv.setTextColor(active ? txtActive : txtNormal);
+        }
+        syncNavWidth();
+    }
+    /** 底栏宽度自适应：按实际可见 item 数量均分可用宽度，既不留大空白也不超屏 */
+    private void syncNavWidth() {
+        try {
+            int count = 0;
+            if (mBinding.navItemVod.getVisibility() == View.VISIBLE) count++;
+            if (mBinding.navItemLive.getVisibility() == View.VISIBLE) count++;
+            if (mBinding.navItemSetting.getVisibility() == View.VISIBLE) count++;
+            for (View tab : mKindTabs) if (tab.getVisibility() == View.VISIBLE) count++;
+            if (count <= 0) return;
+            int density = (int) getResources().getDisplayMetrics().density;
+            int avail = com.fongmi.android.tv.utils.ResUtil.getScreenWidth() - dpInt(16);
+            // 上限：每项最多 80dp（避免2个图标被拉得很宽）；下限：每项至少 52dp（避免5项挤爆被裁切）
+            int perItem = Math.min(dpInt(80), Math.max(dpInt(52), avail / count));
+            int w = perItem * count;
+            if (w > avail) w = avail;
+            int itemW = w / count;
+            // 统一各 item 宽度，保证 overlay 与 navigation 对齐
+            for (View v : new View[]{mBinding.navItemVod, mBinding.navItemLive, mBinding.navItemSetting}) {
+                android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+                if (lp != null && lp.width != itemW) { lp.width = itemW; v.setLayoutParams(lp); }
+            }
+            for (View tab : mKindTabs) {
+                android.view.ViewGroup.LayoutParams lp = tab.getLayoutParams();
+                if (lp != null && lp.width != itemW) { lp.width = itemW; tab.setLayoutParams(lp); }
+            }
+            android.view.ViewGroup.LayoutParams lp1 = mBinding.navigation.getLayoutParams();
+            if (lp1 != null && lp1.width != w) { lp1.width = w; mBinding.navigation.setLayoutParams(lp1); }
+            android.view.ViewGroup.LayoutParams lp2 = mBinding.navOverlay.getLayoutParams();
+            if (lp2 != null && lp2.width != w) { lp2.width = w; mBinding.navOverlay.setLayoutParams(lp2); }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+    }
+
+    private int dpInt(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     /** 底栏胶囊受「胶囊背景」设置控制：背景/图标色/选中指示器一并刷新 */
@@ -319,6 +503,8 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     }
 
     private void hideNav() {
+        // 底栏常显开关开启时，禁止上滑隐藏
+        if (com.fongmi.android.tv.setting.Setting.isNavAlwaysShow()) return;
         if (navHidden) return;
         navHidden = true;
         View nav = mBinding.navWrap;
@@ -345,10 +531,12 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     public void onConfigEvent(ConfigEvent event) {
         switch (event.type()) {
             case VOD:
+                buildKindTabs();
                 RefreshEvent.home();
                 break;
             case COMMON:
                 setNavigation();
+                buildKindTabs();
                 break;
             case BOOT:
                 LiveActivity.start(this);

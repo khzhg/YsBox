@@ -293,8 +293,8 @@
     <string name="setting_restore">還原</string>
     <string name="setting_version">版本</string>
     <string name="setting_choose">選擇</string>
-    <string name="setting_off">關</string>
-    <string name="setting_on">開</string>
+    <string name="setting_off">關閉</string>
+    <string name="setting_on">開啟</string>
     <string name="state_on">開啟</string>
     <string name="state_off">關閉</string>
 

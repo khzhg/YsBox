@@ -26,8 +26,17 @@ public class DramaPlayerActivity extends VideoActivity {
         start(activity, key, id, name, pic, false);
     }
 
+    /** 从短剧 feed 进入：返回时直接回 feed，不走详情页接管。 */
+    public static void startFromFeed(Activity activity, String key, String id, String name, String pic) {
+        startInternal(activity, key, id, name, pic, false, true);
+    }
+
     /** 从详情页「短剧」图标进入：adoptPlayback=true 表示接管详情页正在播的共享播放器，不重新起播(无缝)。 */
     public static void start(Activity activity, String key, String id, String name, String pic, boolean adoptPlayback) {
+        startInternal(activity, key, id, name, pic, adoptPlayback, false);
+    }
+
+    private static void startInternal(Activity activity, String key, String id, String name, String pic, boolean adoptPlayback, boolean fromFeed) {
         if (activity == null || TextUtils.isEmpty(key) || TextUtils.isEmpty(id)) return;
         Intent intent = new Intent(activity, DramaPlayerActivity.class);
         intent.putExtra("name", name);
@@ -38,6 +47,7 @@ public class DramaPlayerActivity extends VideoActivity {
         intent.putExtra("short_drama", true);
         // 接管详情页正在播的共享 ExoPlayer：新页 onStart 据此设 adoptPlaybackOnce，只 setPlayer 不 prepare/seek。
         intent.putExtra("adopt_playback", adoptPlayback);
+        intent.putExtra("from_feed", fromFeed);
         activity.startActivity(intent);
     }
 
@@ -58,6 +68,13 @@ public class DramaPlayerActivity extends VideoActivity {
     }
 
     private void backToDetail() {
+        // 从短剧 feed 进入：直接 finish 回到后台 feed（VideoActivity 的 mFeedMode 仍完整保留），
+        // 不走详情页接管逻辑（sJustReturnedFromDrama），否则 feed 会被改成详情页形态。
+        if (getIntent().getBooleanExtra("from_feed", false)) {
+            try { saveProgressNow(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            finish();
+            return;
+        }
         // “短剧详情页”开关关闭：直接清栈回分类页，不经过、不闪现详情页
         if (!com.fongmi.android.tv.setting.Setting.isDramaReturnDetail()) {
             VideoActivity.backToHomeCategory(this);

@@ -275,6 +275,11 @@
             android:supportsPictureInPicture="true" />
 
         <activity
+            android:name=".ui.activity.FeedActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|uiMode|orientation"
+            android:parentActivityName=".ui.activity.HomeActivity" />
+
+        <activity
             android:name=".ui.activity.PluginActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout"
             android:screenOrientation="behind" />

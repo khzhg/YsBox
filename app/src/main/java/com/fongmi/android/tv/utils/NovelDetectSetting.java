@@ -7,7 +7,7 @@ import com.github.catvod.utils.Prefers;
 public final class NovelDetectSetting {
     private static final String KEY_KEYWORDS = "novel_detect_keywords";
     /** 默认链接标识：pics: */
-    private static final String DEFAULT_KEYWORDS = "小说,阅读,[读],书";
+    private static final String DEFAULT_KEYWORDS = "小说,[书]";
     private NovelDetectSetting() {
     }
     public static String getKeywords() {

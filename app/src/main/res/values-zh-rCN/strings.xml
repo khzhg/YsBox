@@ -296,8 +296,8 @@
     <string name="setting_restore">恢复</string>
     <string name="setting_version">版本</string>
     <string name="setting_choose">选择</string>
-    <string name="setting_off">关</string>
-    <string name="setting_on">开</string>
+    <string name="setting_off">关闭</string>
+    <string name="setting_on">开启</string>
     <string name="state_on">开启</string>
     <string name="state_off">关闭</string>
 
@@ -561,11 +561,11 @@
     <string name="setting_music_detect_hint">标题或文件名含关键词即进入音乐播放器</string>
     <string name="setting_drama_detect">短剧识别关键词</string>
     <string name="setting_drama_detect_hint">标题或文件名含关键词即进入短剧播放器</string>
-    <string name="setting_novel_detect">小说直达关键词</string>
-    <string name="setting_novel_detect_hint">标题或文件名含关键词即从分类页直达阅读页</string>
+    <string name="setting_novel_detect">小说识别关键词</string>
+    <string name="setting_novel_detect_hint">标题或文件名含关键词即从分类页直接打开阅读页</string>
     <string name="setting_comic_detail_page">漫画详情页</string>
-    <string name="setting_comic_detect">漫画直达关键词</string>
-    <string name="setting_comic_detect_hint">标题或文件名含关键词即从分类页直达漫画阅读页</string>
+    <string name="setting_comic_detect">漫画识别关键词</string>
+    <string name="setting_comic_detect_hint">标题或文件名含关键词即从分类页直接打开漫画阅读页</string>
     <string name="setting_cover_markers">封面标识</string>
     <string name="setting_cover_markers_hint">播放链接含标识（如 pics,novel）即让详情页播放层只显示封面</string>
     <string name="setting_music_ext">音乐后缀名</string>

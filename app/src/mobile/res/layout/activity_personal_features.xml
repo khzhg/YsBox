@@ -25,6 +25,32 @@
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:paddingBottom="24dp">
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/navAlwaysShow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:orientation="horizontal">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="16dp"
+                    android:text="底栏常显"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/navAlwaysShowText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    tools:text="关闭" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/incognito"
                 android:layout_width="match_parent"
@@ -198,7 +224,7 @@
                     android:gravity="end"
                     android:textColor="@color/white"
                     android:textSize="16sp"
-                    tools:text="开" />
+                    tools:text="开启" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
 
@@ -283,10 +309,19 @@
                     android:gravity="end"
                     android:textColor="@color/white"
                     android:textSize="16sp"
-                    tools:text="关" />
+                    tools:text="关闭" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:tag="group_header"
+                android:text="详情页设置"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/dramaDetailPage"
@@ -313,7 +348,7 @@
                     android:gravity="end"
                     android:textColor="@color/white"
                     android:textSize="16sp"
-                    tools:text="开" />
+                    tools:text="开启" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
 
@@ -342,7 +377,7 @@
                     android:gravity="end"
                     android:textColor="@color/white"
                     android:textSize="16sp"
-                    tools:text="开" />
+                    tools:text="开启" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
 
@@ -369,7 +404,7 @@
                     android:gravity="end"
                     android:textColor="@color/white"
                     android:textSize="16sp"
-                    tools:text="开" />
+                    tools:text="开启" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
             <!-- 漫画详情页：漫画阅读器返回时是否回到详情页 -->
@@ -396,9 +431,18 @@
                     android:gravity="end"
                     android:textColor="@color/white"
                     android:textSize="16sp"
-                    tools:text="开" />
+                    tools:text="开启" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:tag="group_header"
+                android:text="内容识别"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/musicExt"
@@ -560,6 +604,41 @@
                     android:textColor="@color/white"
                     android:textSize="14sp"
                     tools:text="漫画,漫,条漫,韩漫,日漫" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:tag="group_header"
+                android:text="源分类管理"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp" />
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/customKind"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="自定义源分类"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/customKindText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    tools:text="配置" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>

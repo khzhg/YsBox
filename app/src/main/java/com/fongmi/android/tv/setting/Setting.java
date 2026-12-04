@@ -403,6 +403,15 @@ public static boolean isAdblock() {
     public static void putHandoffLog(boolean enabled) {
         Prefers.put("handoff_log_enabled", enabled);
     }
+
+    /** 底部导航栏常显：开启时底栏永不上滑隐藏；关闭时上滑消失、下滑显示（默认关闭）。 */
+    public static boolean isNavAlwaysShow() {
+        return Prefers.getBoolean("nav_always_show", false);
+    }
+
+    public static void putNavAlwaysShow(boolean enabled) {
+        Prefers.put("nav_always_show", enabled);
+    }
     public static java.util.List<String> getAdblockKeywords() {
         String json = Prefers.getString("adblock_keywords", "[]");
         try {

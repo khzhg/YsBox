@@ -32,6 +32,11 @@ public final class GroupHeaderUtil {
         applyColor(root, 0xFFFFFFFF);
     }
 
+    /** 保留全部标题（不删第一个），仅统一着色/字号。用于需要显示所有分组的页面。 */
+    public static void applyKeepAll(View root) {
+        applyColor(root, 0xFFFFFFFF);
+    }
+
     /**
      * 解析分组标题实际该用的颜色。
      * <p>Setting.getDynamicColor() 的返回值有三种语义，不能直接当颜色用：

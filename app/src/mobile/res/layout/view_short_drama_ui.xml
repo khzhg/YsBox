@@ -224,6 +224,19 @@
                 android:textColor="#FFFFFF"
                 android:textSize="12sp" />
 
+            <TextView
+                android:id="@+id/sdChangeSourceChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:background="@drawable/sd_chip_bg"
+                android:text="换源"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
             <!-- 分辨率：放在简介按钮旁，替代顶部OSD显示 -->
             <TextView
                 android:id="@+id/sdResolution"
