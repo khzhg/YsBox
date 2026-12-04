@@ -221,8 +221,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
                 saveProgress();
                 return;
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         try {
             if (player != null && player.getPlayer() != null
                     && player.getPlayer().getPlaybackState() != Player.STATE_IDLE
@@ -230,8 +229,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
                 saveProgress();
                 return;
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         tryShutdown();
     }
 
@@ -377,7 +375,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
             if (title != null && !title.isEmpty()) mb.setTitle(title);
             setMusicOccupied(true);
             player.start(PlaySpec.from(key, url, headers, mb.build()), com.fongmi.android.tv.Constant.TIMEOUT_PLAY, position);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public boolean hasMediaClient() {
@@ -478,8 +476,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
                 Result result = BrowseTree.consumeBrowseResult(next.mediaId);
                 if (result == null || !isRunning()) return;
                 App.post(() -> startBrowse(next, result, 0));
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 

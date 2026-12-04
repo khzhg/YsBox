@@ -229,8 +229,7 @@ public class KuwoClient {
                     int parsed = Integer.parseInt(value.trim(), 8);
                     offset = Math.max(1, parsed / 10);
                     offset2 = Math.max(1, parsed % 10);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 continue;
             }
             Matcher lineMatcher = LRC_LINE.matcher(line);

@@ -353,8 +353,7 @@ public class QqMusicClient {
             sessionSid = session.optString("sid");
             sessionUserIp = session.optString("userip");
             sessionExpireTime = System.currentTimeMillis() + 3600000L;
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private JSONObject post(JSONObject body) throws Exception {
@@ -409,8 +408,7 @@ public class QqMusicClient {
             while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
             text = output.toString(StandardCharsets.UTF_8.name());
             if (!TextUtils.isEmpty(text)) return text;
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         text = new String(decrypted, StandardCharsets.UTF_8);
         return text.contains("[") || text.contains("<") ? text : "";
     }
@@ -491,8 +489,7 @@ public class QqMusicClient {
         if (LyricsParser.hasTimedLine(value)) return value;
         try {
             value = decodeXml(new String(Base64.decode(text, Base64.DEFAULT), StandardCharsets.UTF_8)).replace("\\n", "\n");
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return value;
     }
 

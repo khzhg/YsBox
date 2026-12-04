@@ -194,8 +194,7 @@ public final class MultiConfigSearchEngine {
                     App.post(() -> {
                         if (alive(current)) callback.onSiteResult(config, found.site(), batch);
                     });
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         } finally {
             for (Future<SearchBatch> future : futures) {
@@ -213,7 +212,6 @@ public final class MultiConfigSearchEngine {
         if (original == null || original.getUrl().isEmpty()) return;
         try {
             VodConfig.get().loadForSearch(original, RESTORE_TAG);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 }

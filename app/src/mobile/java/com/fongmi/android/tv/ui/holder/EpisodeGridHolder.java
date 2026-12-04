@@ -57,13 +57,11 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
 
     @Override
     public void initView(Episode item) {
-        // 选中态用 activated（高亮焦点只给当前集）；selected 常驻给跑马灯用，二者不冲突
+        // 选中态用 activated（高亮焦点只给当前集）
         binding.text.setActivated(item.isSelected());
-        // 显示紧凑后的名称（已去除公共前缀，只留歌名/集数）
-        String name = item.getDisplayName();
-        binding.text.setText(name);
-        // 跑马灯由 ChipThemeHelper 按文字是否溢出自动决定（显示全了不滚动）
+        // 禁用跑马灯：文字过长时改为「省略中间」，保持静止不滚动
         binding.text.setSelected(false);
+        binding.text.setEllipsize(null);
         if (fixedChipWidth && currentChipW > 0) {
             // 等宽模式：铺得满一行时才走这里，所有胶囊同宽、左右对齐。
             binding.text.setMinimumWidth(0);
@@ -119,8 +117,44 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
             binding.text.setMinimumWidth(ResUtil.dp2px(48));
             binding.text.setMaxWidth(ResUtil.getScreenWidth() - ResUtil.dp2px(48));
         }
+        // 文字过长时省略中间（不跑马灯）：按当前胶囊宽度估算可显示字数
+        String name = item.getDisplayName();
+        int availW = 0;
+        if (currentChipW > 0) {
+            availW = currentChipW - binding.text.getPaddingLeft() - binding.text.getPaddingRight();
+        } else if (binding.text.getWidth() > 0) {
+            availW = binding.text.getWidth() - binding.text.getPaddingLeft() - binding.text.getPaddingRight();
+        }
+        if (availW > 0) {
+            binding.text.setText(ellipsizeToWidth(name, availW, binding.text.getPaint()));
+        } else {
+            binding.text.setText(name);
+        }
         binding.text.setOnClickListener(v -> listener.onItemClick(item));
-        // 不再 post：ChipThemeHelper.installAutoMarquee 已挂 OnLayoutChangeListener，
-        // setText/改宽度触发布局后会自动按需更新跑马灯，避免消息队列堆积。
+    }
+
+    /** 按像素宽度省略中间：超长时保留开头 head 与结尾 tail，中间用 … 代替。 */
+    private static String ellipsizeToWidth(String text, int availW, android.text.TextPaint paint) {
+        if (text == null || paint == null || availW <= 0) return text == null ? "" : text;
+        if (paint.measureText(text) <= availW) return text;
+        float ellipsisW = paint.measureText("…");
+        int len = text.length();
+        // 从头尾各取一半预算，逐字符累加直到放不下
+        int budget = Math.max(0, (int) ((availW - ellipsisW) * 0.98f));
+        int head = 0, tail = 0, hw = 0, tw = 0;
+        while (head + tail < len) {
+            // 交替从头/尾取字符，优先让两边均衡
+            if (head <= tail && head < len) {
+                float w = paint.measureText(text.substring(head, head + 1));
+                if (hw + tw + w > budget) break;
+                hw += w; head++;
+            } else if (tail < len - head) {
+                float w = paint.measureText(text.substring(len - tail - 1, len - tail));
+                if (hw + tw + w > budget) break;
+                tw += w; tail++;
+            } else break;
+        }
+        if (head <= 0 && tail <= 0) return text.substring(0, Math.min(1, len));
+        return text.substring(0, head) + "…" + text.substring(len - tail);
     }
 }

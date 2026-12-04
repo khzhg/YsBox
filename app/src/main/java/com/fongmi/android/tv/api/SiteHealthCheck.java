@@ -55,8 +55,7 @@ public final class SiteHealthCheck {
         Task.largeExecutor().execute(() -> {
             try {
                 run(site, callback);
-            } catch (Throwable ignored) {
-            } finally {
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } finally {
                 SiteHealthStore.setChecking(key, false);
                 if (callback != null) {
                     App.post(() -> callback.onDone(key));

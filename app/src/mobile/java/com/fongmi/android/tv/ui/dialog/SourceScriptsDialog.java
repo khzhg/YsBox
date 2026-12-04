@@ -149,8 +149,7 @@ public class SourceScriptsDialog extends Dialog {
     private void showPreview(File file) {
         try {
             new ScriptPreviewDialog(getContext(), file).show();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**

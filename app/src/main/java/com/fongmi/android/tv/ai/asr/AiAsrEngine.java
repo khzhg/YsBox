@@ -230,8 +230,7 @@ public class AiAsrEngine {
                         });
                     }
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -249,8 +248,7 @@ public class AiAsrEngine {
                     b.releaseStream(oldPtr);
                     lastText = "";
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -267,7 +265,7 @@ public class AiAsrEngine {
                     b.inputFinished(ptr);
                     b.releaseStream(ptr);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -299,10 +297,10 @@ public class AiAsrEngine {
                     oldBridge.inputFinished(oldStream);
                     oldBridge.releaseStream(oldStream);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             try {
                 oldBridge.release();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 }

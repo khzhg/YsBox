@@ -71,11 +71,9 @@ public class HkErrorUtil {
                 try {
                     BottomErrorDialog dialog = BottomErrorDialog.newInstance(title, ruleTitle, errorMsg, throwable);
                     dialog.show(fa.getSupportFragmentManager(), "hk_error_bottom");
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             });
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 对等 DebugUtil.showErrorMsg(Activity, String, Throwable) */
@@ -146,8 +144,7 @@ public class HkErrorUtil {
                     sb.append("\n网络诊断：").append(diag);
                 }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return sb.toString();
     }
 
@@ -281,8 +278,7 @@ public class HkErrorUtil {
             }
             try {
                 hkBuilder.create().show();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 }

@@ -22,9 +22,9 @@ public class Setting {
     private static final int MAX_SYNC_MODE = 2;
     private static final int MIN_FLAG = 0;
     private static final int MAX_FLAG = 1;
-    // 弹窗风格：0=经典深色 1=纯白Material 2=暗色模式 3=iOS风格 4=霓虹渐变 5=原始（系统默认） 6=毛玻璃 7=紫夜 8=M3深色
-    private static final int MIN_DIALOG_STYLE = 0;
-    private static final int MAX_DIALOG_STYLE = 9;
+    // 弹窗风格索引统一在 DialogThemeHelper.STYLE_* 常量定义（0自定义 1纯白 2霓虹 3原始 4毛玻璃 5紫夜 6薄荷）
+    private static final int MIN_DIALOG_STYLE = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.STYLE_CUSTOM;
+    private static final int MAX_DIALOG_STYLE = com.fongmi.android.tv.ui.dialog.DialogThemeHelper.STYLE_COUNT - 1;
 
     /** 全局字体缩放：0.85 / 1.0 / 1.15 / 1.3 / 1.5，最后一项 -1 表示跟随系统；默认跟随系统 */
     public static float[] getFontScales() {
@@ -192,21 +192,14 @@ public class Setting {
 
     public static int getDialogStyle() {
         int s = Prefers.getInt("dialog_style", 1);
-        // 白色系只保留「纯白 Material」(1)：旧的 iOS(3)/原始(5) 迁移到 1
-        if (s == 3 || s == 5) {
-            s = 1;
-            Prefers.put("dialog_style", s);
-        }
         return Math.clamp(s, MIN_DIALOG_STYLE, MAX_DIALOG_STYLE);
     }
 
     public static void putDialogStyle(int style) {
-        // 防止外部再写入已删除的白色系档位
-        if (style == 3 || style == 5) style = 1;
         Prefers.put("dialog_style", style);
     }
 
-    // ── 弹窗自定义配色（dialog_style=9 时生效）──
+    // ── 弹窗自定义配色（dialog_style=0 自定义档时生效）──
     /** 弹窗边框色；-1=未设置 */
     public static int getDialogCustomBorder() { return Prefers.getInt("dialog_custom_border", -1); }
     public static void putDialogCustomBorder(int c) { Prefers.put("dialog_custom_border", c); }
@@ -226,7 +219,7 @@ public class Setting {
         Prefers.put("chip_style", style);
     }
 
-    // ── 胶囊自定义颜色（STYLE_CUSTOM=7 时生效）──
+    // ── 弹窗自定义配色（STYLE_CUSTOM=0 时生效）──
     /** 自定义胶囊背景色；-1 表示未设置（回退默认深灰）。 */
     public static int getChipCustomBg() {
         return Prefers.getInt("chip_custom_bg", -1);
@@ -388,6 +381,27 @@ public static boolean isAdblock() {
     }
     public static void putMusicReturnDetail(boolean enabled) {
         Prefers.put("music_return_detail_enabled", enabled);
+    }
+    /** 小说阅读器返回时是否回到详情页（默认开；关闭时返回直接回列表） */
+    public static boolean isNovelReturnDetail() {
+        return Prefers.getBoolean("novel_return_detail_enabled", true);
+    }
+    public static void putNovelReturnDetail(boolean enabled) {
+        Prefers.put("novel_return_detail_enabled", enabled);
+    }
+    /** 漫画阅读器返回时是否回到详情页（默认开；关闭时返回直接回列表） */
+    public static boolean isComicReturnDetail() {
+        return Prefers.getBoolean("comic_return_detail_enabled", true);
+    }
+    public static void putComicReturnDetail(boolean enabled) {
+        Prefers.put("comic_return_detail_enabled", enabled);
+    }
+    /** 运行日志开关：控制运行日志是否写入（默认关闭）。 */
+    public static boolean isHandoffLog() {
+        return Prefers.getBoolean("handoff_log_enabled", false);
+    }
+    public static void putHandoffLog(boolean enabled) {
+        Prefers.put("handoff_log_enabled", enabled);
     }
     public static java.util.List<String> getAdblockKeywords() {
         String json = Prefers.getString("adblock_keywords", "[]");

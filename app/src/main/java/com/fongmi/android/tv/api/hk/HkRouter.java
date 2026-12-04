@@ -341,8 +341,7 @@ public class HkRouter {
             try {
                 out.setThreads(Integer.parseInt(tm.group(1)));
                 out.setFastPlayMode(true);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         // 1.5 P1：pics:// 漫画多图模式（非视频，记入 pics 列表，UI 提示不支持但不崩）
         if (u.startsWith("pics://")) {
@@ -916,8 +915,7 @@ public class HkRouter {
             try {
                 String body = getMarked(fetchUrl);
                 if (body != null && !body.isEmpty()) engine.getJsRuntime().setEvalResCodeBody(body);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         try {
             List<Map<String, String>> raw = engine.getJsRuntime().parseDetailRaw(jsCode, url);

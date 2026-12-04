@@ -187,7 +187,6 @@ public class HkProxyPrewarm {
     private static void log(String fmt, Object... args) {
         try {
             com.github.catvod.crawler.SpiderDebug.log(TAG, fmt, args);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 }

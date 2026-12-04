@@ -55,14 +55,12 @@ public final class GroupHeaderUtil {
         int dynamic = 0;
         try {
             dynamic = Setting.getDynamicColor();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (dynamic != 0 && dynamic != -1) return dynamic;
         int accent = 0;
         try {
             accent = accentOf(ctx);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return accent;
     }
 
@@ -102,8 +100,7 @@ public final class GroupHeaderUtil {
                     int c = androidx.core.content.ContextCompat.getColor(ctx, tv.resourceId);
                     if (c != 0 && c != -1) return c;
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return 0;
     }

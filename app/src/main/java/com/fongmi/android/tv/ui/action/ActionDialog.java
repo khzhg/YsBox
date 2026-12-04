@@ -104,8 +104,7 @@ public class ActionDialog {
                 // 全透明背景不算数：说明真正的底色由别处提供
                 if (alpha > 0x40) return (0.299 * r + 0.587 * g + 0.114 * b) < 128;
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         // 取不到就按深色处理：本应用 UI 是深色的，浅色字更安全
         //（反之会出现深灰字压在深底上，就是用户截图那种"看不清"）。
         return true;
@@ -132,15 +131,17 @@ public class ActionDialog {
         // 内边距收紧：影视+ 的弹窗很紧凑，这里跟着收
         box.setPadding(dp(18), dp(12), dp(18), dp(6));
 
-        if (!TextUtils.isEmpty(spec.msg)) addMessage(box);
+        if (!TextUtils.isEmpty(spec.msg) || !TextUtils.isEmpty(spec.htmlMsg)) addMessage(box);
         if (!TextUtils.isEmpty(spec.qrcode)) addQrCode(box);
-        if (!TextUtils.isEmpty(spec.imageUrl)) addImage(box);
+        // msgbox 的图片由 addMessage 统一处理，避免重复显示
+        if (!TextUtils.isEmpty(spec.imageUrl) && !spec.isMsgBox()) addImage(box);
 
         if (spec.isInput()) addInput(box);
         else if (spec.isMulti()) addMultiInput(box);
-        else if (spec.isMenu()) addMenu(box);
+        else if (spec.isMenu() || spec.isSelect()) addMenu(box);
         else if (spec.isEdit()) addEdit(box);
         else if (spec.isHelp()) addHelp(box);
+        else if (spec.isOrder()) addOrder(box);
 
         // 用项目统一的弹窗工厂，而不是裸 AlertDialog。
         // 裸 builder 会回退到 Material 默认白底+默认宽度，切换弹窗风格时
@@ -232,18 +233,41 @@ public class ActionDialog {
                         android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
             }
             if (spec.bottom) w.setGravity(Gravity.BOTTOM);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void addMessage(LinearLayout box) {
         TextView tv = new TextView(activity);
-        tv.setText(spec.msg);
+        // msgbox 富文本：htmlMsg 优先，用 Html.fromHtml 渲染 <b>/<font color>/<u> 等
+        if (!TextUtils.isEmpty(spec.htmlMsg)) {
+            android.text.Spanned html;
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                html = android.text.Html.fromHtml(spec.htmlMsg, android.text.Html.FROM_HTML_MODE_LEGACY);
+            } else {
+                html = android.text.Html.fromHtml(spec.htmlMsg);
+            }
+            tv.setText(html);
+        } else {
+            tv.setText(spec.msg);
+        }
         tv.setTextSize(14);
         tv.setTextColor(colorText);
         tv.setLineSpacing(dp(4), 1f);
         tv.setPadding(dp(2), 0, dp(2), dp(12));
         box.addView(tv);
+        // msgbox 附带的图片
+        if (!TextUtils.isEmpty(spec.msgImageUrl)) {
+            ImageView iv = new ImageView(activity);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(200));
+            lp.bottomMargin = dp(12);
+            iv.setLayoutParams(lp);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            try {
+                Glide.with(activity).load(spec.msgImageUrl).into(iv);
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            box.addView(iv);
+        }
     }
 
     private void addQrCode(LinearLayout box) {
@@ -254,11 +278,44 @@ public class ActionDialog {
         lp.bottomMargin = dp(14);
         iv.setLayoutParams(lp);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        try {
-            Glide.with(activity).load(spec.qrcode).into(iv);
-        } catch (Throwable ignored) {
+        // qrcode 字段是要编码进二维码的内容（如网址/登录串），不是图片地址。
+        // 先本地生成二维码位图；如果内容本身是图片地址且生成失败，再退回 Glide 加载。
+        android.graphics.Bitmap qr = createQrBitmap(spec.qrcode, size);
+        if (qr != null) {
+            iv.setImageBitmap(qr);
+        } else {
+            try {
+                Glide.with(activity).load(spec.qrcode).into(iv);
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         box.addView(iv);
+    }
+
+    /** 用 zxing 把字符串编码成二维码位图，失败返回 null。 */
+    private android.graphics.Bitmap createQrBitmap(String content, int sizeDp) {
+        if (TextUtils.isEmpty(content)) return null;
+        try {
+            int px = Math.max(240, dp(sizeDp));
+            java.util.Map<com.google.zxing.EncodeHintType, Object> hints =
+                    new java.util.EnumMap<>(com.google.zxing.EncodeHintType.class);
+            hints.put(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8");
+            hints.put(com.google.zxing.EncodeHintType.ERROR_CORRECTION,
+                    com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M);
+            hints.put(com.google.zxing.EncodeHintType.MARGIN, 2);
+            com.google.zxing.common.BitMatrix matrix = new com.google.zxing.MultiFormatWriter()
+                    .encode(content, com.google.zxing.BarcodeFormat.QR_CODE, px, px, hints);
+            int w = matrix.getWidth(), h = matrix.getHeight();
+            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(w, h,
+                    android.graphics.Bitmap.Config.ARGB_8888);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    bmp.setPixel(x, y, matrix.get(x, y) ? 0xFF000000 : 0xFFFFFFFF);
+                }
+            }
+            return bmp;
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     private void addImage(LinearLayout box) {
@@ -271,8 +328,7 @@ public class ActionDialog {
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         try {
             Glide.with(activity).load(spec.imageUrl).into(iv);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (spec.imageClickCoord) {
             iv.setOnTouchListener((v, e) -> {
                 if (e.getAction() == android.view.MotionEvent.ACTION_UP && !inputs.isEmpty()) {
@@ -316,17 +372,36 @@ public class ActionDialog {
             box.addView(label);
 
             EditText et = new EditText(activity);
-            et.setSingleLine(false);
-            et.setMaxLines(4);
+            // 密码输入（inputType 129 = TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_PASSWORD）
+            if (it.inputType != 0) et.setInputType(it.inputType);
+            // 多行：multiLine:N 指定行数；否则单行
+            if (it.multiLine) {
+                et.setSingleLine(false);
+                et.setMinLines(Math.max(1, it.multiLineCount));
+                et.setGravity(Gravity.TOP | Gravity.START);
+            } else {
+                et.setSingleLine(true);
+            }
             et.setTextColor(colorText);
             et.setHintTextColor(colorHint);
             et.setHint(TextUtils.isEmpty(it.tip) ? "请输入" : it.tip);
             et.setText(it.value);
+            et.setTextSize(14);
             box.addView(et, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             String key = TextUtils.isEmpty(it.id) ? it.name : it.id;
             inputs.put(key, et);
-            addSelectChips(box, it.selectData, et);
+            // 高级选择器：[calendar] 点输入框弹日期选择；普通 selectData 走快捷芯片
+            if ("[calendar]".equals(it.selectData)) {
+                et.setFocusable(false);
+                et.setOnClickListener(v -> pickDate(et));
+            } else {
+                addSelectChips(box, it.selectData, et);
+            }
+            // multiSelect：把 selectData 的选项渲染成可勾选芯片
+            if (it.multiSelect && !TextUtils.isEmpty(it.selectData)) {
+                addMultiSelectChips(box, it.selectData, et);
+            }
 
             if (!TextUtils.isEmpty(it.help)) {
                 TextView help = new TextView(activity);
@@ -349,6 +424,9 @@ public class ActionDialog {
         for (String pair : selectData.split(",")) {
             String p = pair.trim();
             if (p.isEmpty()) continue;
+            // "[请选择]" 是占位提示，不作为芯片渲染
+            if (p.startsWith("[请选择]")) p = p.substring("[请选择]".length());
+            if (p.isEmpty()) continue;
             int idx = p.indexOf(":=");
             String label = idx > 0 ? p.substring(0, idx) : p;
             String val = idx > 0 ? p.substring(idx + 2) : p;
@@ -360,6 +438,56 @@ public class ActionDialog {
             chip.setOnClickListener(v -> {
                 target.setText(val);
                 target.setSelection(target.getText().length());
+            });
+            wrap.addView(chip);
+        }
+        box.addView(wrap);
+    }
+
+    /** 日期选择：点输入框弹 DatePicker，选完填入 yyyy-MM-dd。 */
+    private void pickDate(final EditText target) {
+        try {
+            final java.util.Calendar c = java.util.Calendar.getInstance();
+            android.app.DatePickerDialog d = new android.app.DatePickerDialog(activity,
+                    (view, year, month, day) -> {
+                        String s = String.format(java.util.Locale.getDefault(),
+                                "%04d-%02d-%02d", year, month + 1, day);
+                        target.setText(s);
+                    }, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH),
+                    c.get(java.util.Calendar.DAY_OF_MONTH));
+            d.show();
+        } catch (Throwable e) {
+            Toast.makeText(activity, "日期选择不可用", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** 多选芯片：把 selectData 渲染成可切换的标签，选中的逗号拼接填入输入框。 */
+    private void addMultiSelectChips(LinearLayout box, String selectData, final EditText target) {
+        final java.util.Set<String> picked = new java.util.LinkedHashSet<>();
+        LinearLayout wrap = new LinearLayout(activity);
+        wrap.setOrientation(LinearLayout.HORIZONTAL);
+        wrap.setPadding(0, dp(6), 0, 0);
+        for (String pair : selectData.split(",")) {
+            String label = pair.trim();
+            if (label.isEmpty() || label.startsWith("[")) continue;
+            int idx = label.indexOf(":=");
+            final String val = idx > 0 ? label.substring(idx + 2) : label;
+            String name = idx > 0 ? label.substring(0, idx) : label;
+            TextView chip = new TextView(activity);
+            chip.setText(name);
+            chip.setTextSize(13);
+            chip.setTextColor(colorHint);
+            chip.setPadding(dp(10), dp(6), dp(10), dp(6));
+            chip.setBackgroundResource(android.R.drawable.btn_default_small);
+            chip.setOnClickListener(v -> {
+                if (picked.contains(val)) {
+                    picked.remove(val);
+                    chip.setTextColor(colorHint);
+                } else {
+                    picked.add(val);
+                    chip.setTextColor(colorStrong);
+                }
+                target.setText(TextUtils.join(",", picked));
             });
             wrap.addView(chip);
         }
@@ -397,7 +525,8 @@ public class ActionDialog {
         et.setSingleLine(false);
         et.setMinLines(6);
         et.setGravity(Gravity.TOP | Gravity.START);
-        et.setText(spec.text);
+        // 脚本用 value 传初始值，text 是另一种写法，两者都兼容
+        et.setText(TextUtils.isEmpty(spec.value) ? spec.text : spec.value);
         box.addView(et, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(200)));
         inputs.put(TextUtils.isEmpty(spec.id) ? "_edit" : spec.id, et);
@@ -425,6 +554,60 @@ public class ActionDialog {
         }
     }
 
+    /** order 排序：每行带 ▲/▼ 调整顺序，点确定回传排序后的 id 列表。 */
+    private final java.util.List<ActionSpec.Item> orderItems = new java.util.ArrayList<>();
+    private final java.util.List<TextView> orderLabels = new java.util.ArrayList<>();
+
+    private void addOrder(LinearLayout box) {
+        orderItems.clear();
+        orderLabels.clear();
+        orderItems.addAll(spec.orderData);
+        for (int i = 0; i < orderItems.size(); i++) {
+            final int idx = i;
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(6), dp(8), dp(6), dp(8));
+
+            TextView up = new TextView(activity);
+            up.setText("▲");
+            up.setTextColor(colorStrong);
+            up.setTextSize(16);
+            up.setPadding(dp(10), dp(6), dp(10), dp(6));
+            up.setOnClickListener(v -> moveOrder(idx, -1));
+            row.addView(up);
+
+            TextView down = new TextView(activity);
+            down.setText("▼");
+            down.setTextColor(colorStrong);
+            down.setTextSize(16);
+            down.setPadding(dp(10), dp(6), dp(10), dp(6));
+            down.setOnClickListener(v -> moveOrder(idx, 1));
+            row.addView(down);
+
+            TextView label = new TextView(activity);
+            label.setText(orderItems.get(i).name);
+            label.setTextSize(15);
+            label.setTextColor(colorText);
+            label.setPadding(dp(10), 0, 0, 0);
+            row.addView(label, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            orderLabels.add(label);
+            box.addView(row);
+        }
+    }
+
+    private void moveOrder(int from, int delta) {
+        int to = from + delta;
+        if (to < 0 || to >= orderItems.size()) return;
+        java.util.Collections.swap(orderItems, from, to);
+        // 同步刷新两行的文字，让用户立刻看到顺序变化
+        if (from < orderLabels.size() && to < orderLabels.size()) {
+            orderLabels.get(from).setText(orderItems.get(from).name);
+            orderLabels.get(to).setText(orderItems.get(to).name);
+        }
+    }
+
     /** 是否只是按钮文字（确定 / 取消 / 关闭 / 完成）。 */
     private static boolean isButtonWord(String s) {
         if (TextUtils.isEmpty(s)) return false;
@@ -448,7 +631,15 @@ public class ActionDialog {
 
     /** 把界面上的输入组装成回传串。 */
     private String collect() {
-        if (spec.isMenu()) {
+        if (spec.isOrder()) {
+            StringBuilder sb = new StringBuilder();
+            for (ActionSpec.Item it : orderItems) {
+                if (sb.length() > 0) sb.append(",");
+                sb.append(TextUtils.isEmpty(it.itemId) ? it.name : it.itemId);
+            }
+            return sb.toString();
+        }
+        if (spec.isMenu() || spec.isSelect()) {
             List<String> picked = new ArrayList<>();
             for (ActionSpec.Item it : spec.option) {
                 if (Boolean.TRUE.equals(multiChecked.get(it.action))) picked.add(it.action);
@@ -463,8 +654,7 @@ public class ActionDialog {
                 for (Map.Entry<String, EditText> e : inputs.entrySet()) {
                     o.put(e.getKey(), e.getValue().getText().toString());
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return o.toString();
         }
         // 单项输入：带 id 的形态回传 {id:value}（脚本里按 JSON.parse 取字段）
@@ -476,8 +666,7 @@ public class ActionDialog {
                 try {
                     o.put(spec.id, text);
                     if (!TextUtils.isEmpty(spec.actionId) && !o.has("actionId")) o.put("actionId", spec.actionId);
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 return o.toString();
             }
             return text;
@@ -488,8 +677,7 @@ public class ActionDialog {
     public void dismiss() {
         try {
             if (dialog != null && dialog.isShowing()) dialog.dismiss();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private int dp(float v) {
@@ -508,6 +696,7 @@ public class ActionDialog {
             case "help":
             case "msgbox":
             case "select":
+            case "order":
                 return true;
             default:
                 return false;

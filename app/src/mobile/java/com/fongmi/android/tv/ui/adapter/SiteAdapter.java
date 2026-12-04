@@ -162,7 +162,6 @@ public class SiteAdapter extends RecyclerView.Adapter<SiteAdapter.ViewHolder> {
         Site item = mItems.get(position);
         boolean blocked = SiteBlockSetting.isBlocked(item);
         boolean on = block || !search || change;
-        boolean singleColumn = column == 1;
         holder.binding.text.setText(item.getName());
         String statusText = SiteHealthStore.getStatusText(item);
         holder.binding.text.setTooltipText(SiteHealthStore.isChecking(item) ? "检测中…" : (TextUtils.isEmpty(statusText) ? item.getName() : statusText));
@@ -175,6 +174,7 @@ public class SiteAdapter extends RecyclerView.Adapter<SiteAdapter.ViewHolder> {
         holder.binding.text.setAlpha(block && blocked ? 0.55f : 1.0f);
         holder.binding.search.setImageResource(getSearchIcon(item));
         holder.binding.change.setImageResource(getChangeIcon(item));
+        boolean singleColumn = column == 1;
         holder.binding.search.setVisibility(!block && search && singleColumn ? View.VISIBLE : View.GONE);
         holder.binding.change.setVisibility(!block && change && singleColumn ? View.VISIBLE : View.GONE);
         // 整行可点：胶囊以外的空白/健康点也能响应，按压有 ripple 反馈。

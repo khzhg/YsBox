@@ -48,8 +48,7 @@ public abstract class HkBaseDividerItem extends RecyclerView.ItemDecoration {
             int groupIndex = 0;
             try {
                 groupIndex = layoutManager.getSpanSizeLookup().getSpanGroupIndex(position, spanCount);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (groupIndex == 0) outRect.left = leftRight;
             outRect.right = leftRight;
         }

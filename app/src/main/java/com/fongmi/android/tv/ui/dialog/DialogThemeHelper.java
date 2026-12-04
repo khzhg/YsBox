@@ -24,8 +24,15 @@ import com.fongmi.android.tv.setting.Setting;
 /** 统一弹窗主题入口：所有自绘裸 Dialog / DialogFragment 都从这里取主题与语义色。 */
 public final class DialogThemeHelper {
 
-    /** 弹窗自定义配色档（用户自选边框/背景/文字/强调色） */
-    public static final int STYLE_CUSTOM = 9;
+    // ── 弹窗风格索引（按显示顺序；改风格只动这里，所有 switch 自动跟随）──
+    public static final int STYLE_CUSTOM = 0;   // 自定义配色
+    public static final int STYLE_WHITE = 1;    // 纯白 Material
+    public static final int STYLE_NEON = 2;     // 霓虹渐变
+    public static final int STYLE_ORIGINAL = 3; // 原始（系统默认）
+    public static final int STYLE_FROST = 4;    // 毛玻璃
+    public static final int STYLE_VIOLET = 5;   // 紫夜星尘
+    public static final int STYLE_MINT = 6;     // 薄荷青柠
+    public static final int STYLE_COUNT = 7;    // 风格总数
     public static boolean isCustom() { return Setting.getDialogStyle() == STYLE_CUSTOM; }
 
     private DialogThemeHelper() {}
@@ -34,15 +41,12 @@ public final class DialogThemeHelper {
     @StyleRes public static int getTheme() {
         if (isCustom()) return isCustomLight() ? R.style.Theme_App_DialogIOS : R.style.Theme_App_DialogAmoled;
         switch (Setting.getDialogStyle()) {
-            case 0: return R.style.Theme_App_DialogWhiteFrost;
-            case 1: return R.style.Theme_App_DialogWhite;
-            case 2: return R.style.Theme_App_DialogTranslucentFrost;
-            case 4: return R.style.Theme_App_DialogNeon;
-            case 5: return R.style.Theme_App_DialogOriginal;
-            case 6: return R.style.Theme_App_DialogFrost;
-            case 7: return R.style.Theme_App_DialogViolet;
-            case 8: return R.style.Theme_App_DialogMint;
-            case 3:
+            case STYLE_WHITE: return R.style.Theme_App_DialogWhite;
+            case STYLE_NEON: return R.style.Theme_App_DialogNeon;
+            case STYLE_ORIGINAL: return R.style.Theme_App_DialogOriginal;
+            case STYLE_FROST: return R.style.Theme_App_DialogFrost;
+            case STYLE_VIOLET: return R.style.Theme_App_DialogViolet;
+            case STYLE_MINT: return R.style.Theme_App_DialogMint;
             default: return R.style.Theme_App_DialogIOS;
         }
     }
@@ -60,16 +64,13 @@ public final class DialogThemeHelper {
         // 浅色风格（White/iOS/Original）用白 sheet；文字色走 ?attr/colorOnSurface 保证可读，
         // 避免「渐变暗色主题弹白窗」的割裂感。
         switch (Setting.getDialogStyle()) {
-            case 0:
-            case 1:
-            case 3:
-            case 5:
+            case STYLE_WHITE:
+            case STYLE_ORIGINAL:
                 return R.style.ThemeOverlay_FongMi_Sheet_White;
-            case 2:
-            case 4:
-            case 6:
-            case 7:
-            case 8:
+            case STYLE_NEON:
+            case STYLE_FROST:
+            case STYLE_VIOLET:
+            case STYLE_MINT:
             default:
                 return R.style.ThemeOverlay_FongMi_Sheet_Dark;
         }
@@ -78,15 +79,12 @@ public final class DialogThemeHelper {
     @StyleRes public static int getOverlay() {
         if (isCustom()) return isCustomLight() ? R.style.ThemeOverlay_FongMi_Dialog_IOS : R.style.ThemeOverlay_FongMi_Dialog_Amoled;
         switch (Setting.getDialogStyle()) {
-            case 0: return R.style.ThemeOverlay_FongMi_Dialog_White;
-            case 1: return R.style.ThemeOverlay_FongMi_Dialog_White;
-            case 2: return R.style.ThemeOverlay_FongMi_Dialog_Frost;
-            case 4: return R.style.ThemeOverlay_FongMi_Dialog_Neon;
-            case 5: return R.style.ThemeOverlay_FongMi_Dialog_Original;
-            case 6: return R.style.ThemeOverlay_FongMi_Dialog_Frost;
-            case 7: return R.style.ThemeOverlay_FongMi_Dialog_Violet;
-            case 8: return R.style.ThemeOverlay_FongMi_Dialog_Mint;
-            case 3:
+            case STYLE_WHITE: return R.style.ThemeOverlay_FongMi_Dialog_White;
+            case STYLE_NEON: return R.style.ThemeOverlay_FongMi_Dialog_Neon;
+            case STYLE_ORIGINAL: return R.style.ThemeOverlay_FongMi_Dialog_Original;
+            case STYLE_FROST: return R.style.ThemeOverlay_FongMi_Dialog_Frost;
+            case STYLE_VIOLET: return R.style.ThemeOverlay_FongMi_Dialog_Violet;
+            case STYLE_MINT: return R.style.ThemeOverlay_FongMi_Dialog_Mint;
             default: return R.style.ThemeOverlay_FongMi_Dialog_IOS;
         }
     }
@@ -95,15 +93,12 @@ public final class DialogThemeHelper {
     @StyleRes public static int getTranslucentTheme() {
         if (isCustom()) return isCustomLight() ? R.style.Theme_App_DialogIOS_Translucent : R.style.Theme_App_DialogAmoled_Translucent;
         switch (Setting.getDialogStyle()) {
-            case 0: return R.style.Theme_App_DialogWhiteFrost_Translucent;
-            case 1: return R.style.Theme_App_DialogWhite_Translucent;
-            case 2: return R.style.Theme_App_DialogTranslucentFrost_Translucent;
-            case 4: return R.style.Theme_App_DialogNeon_Translucent;
-            case 5: return R.style.Theme_App_DialogClassic_Translucent;
-            case 6:
-            case 7: return R.style.Theme_App_DialogClassic_Translucent;
-            case 8: return R.style.Theme_App_DialogMint_Translucent;
-            case 3:
+            case STYLE_WHITE: return R.style.Theme_App_DialogWhite_Translucent;
+            case STYLE_NEON: return R.style.Theme_App_DialogNeon_Translucent;
+            case STYLE_ORIGINAL: return R.style.Theme_App_DialogClassic_Translucent;
+            case STYLE_FROST: return R.style.Theme_App_DialogClassic_Translucent;
+            case STYLE_VIOLET: return R.style.Theme_App_DialogClassic_Translucent;
+            case STYLE_MINT: return R.style.Theme_App_DialogMint_Translucent;
             default: return R.style.Theme_App_DialogIOS_Translucent;
         }
     }
@@ -111,15 +106,12 @@ public final class DialogThemeHelper {
     /** 当前风格的按钮边框资源（常态=透明底+风格色边框；按下=风格色填充） */
     public static int btnStyleRes() {
         switch (Setting.getDialogStyle()) {
-            case 0: return R.drawable.dialog_btn_style_white;
-            case 1: return R.drawable.dialog_btn_style_white;
-            case 2: return R.drawable.dialog_btn_style_neon;
-            case 4: return R.drawable.dialog_btn_style_neon;
-            case 5: return R.drawable.dialog_btn_style_classic;
-            case 6:
-            case 7:
-            case 8: return R.drawable.dialog_btn_style_classic;
-            case 3:
+            case STYLE_WHITE: return R.drawable.dialog_btn_style_white;
+            case STYLE_NEON: return R.drawable.dialog_btn_style_neon;
+            case STYLE_ORIGINAL:
+            case STYLE_FROST:
+            case STYLE_VIOLET:
+            case STYLE_MINT: return R.drawable.dialog_btn_style_classic;
             default: return R.drawable.dialog_btn_style_ios;
         }
     }
@@ -173,12 +165,6 @@ public final class DialogThemeHelper {
         @Override
         public androidx.appcompat.app.AlertDialog create() {
             androidx.appcompat.app.AlertDialog dialog = super.create();
-            // 「原始」风格：保持系统默认 Material 外观，但仍强制修正标题/列表文字色防白底白字
-            if (Setting.getDialogStyle() == 5) {
-                applyTitleStyle(dialog);
-                applyListItemStyle(dialog);
-                return dialog;
-            }
             applyWindowBackground(dialog);
             applyDialogSize(dialog.getWindow());
             applyButtonStyle(dialog);
@@ -227,31 +213,25 @@ public final class DialogThemeHelper {
         // 站点弹窗内容固定白字：暗色风格用各自风格深色底，浅色风格（1/3/5）
         // 统一用深色底 shape_site_dialog_bg（#F21A1D24），保证可读且不突兀。
         switch (Setting.getDialogStyle()) {
-            case 1:
-            case 3:
-            case 5:
+            case STYLE_WHITE:
+            case STYLE_ORIGINAL:
                 return R.drawable.shape_site_dialog_bg;
-            case 2: return R.drawable.bg_dialog_input_neon;
-            case 4: return R.drawable.bg_dialog_input_neon;
-            case 6: return R.drawable.bg_dialog_frost;
-            case 7: return R.drawable.bg_dialog_violet;
-            case 8: return R.drawable.bg_dialog_input_amoled;
-            case 0:
+            case STYLE_NEON: return R.drawable.bg_dialog_input_neon;
+            case STYLE_FROST: return R.drawable.bg_dialog_frost;
+            case STYLE_VIOLET: return R.drawable.bg_dialog_violet;
+            case STYLE_MINT: return R.drawable.bg_dialog_input_amoled;
             default: return R.drawable.dialog_glass_dark;
         }
     }
     /** 当前风格对应的弹窗边框背景（带 stroke）；0 = 不设置（原始风格） */
     static int dialogBackgroundRes() {
         switch (Setting.getDialogStyle()) {
-            case 0: return R.drawable.bg_dialog_white_frost;
-            case 1: return R.drawable.bg_dialog_white;
-            case 2: return R.drawable.bg_dialog_translucent_frost;
-            case 4: return R.drawable.bg_dialog_neon;
-            case 5: return 0;
-            case 6: return R.drawable.bg_dialog_frost;
-            case 7: return R.drawable.bg_dialog_violet;
-            case 8: return R.drawable.bg_dialog_mint_border;
-            case 3:
+            case STYLE_WHITE: return R.drawable.bg_dialog_white;
+            case STYLE_NEON: return R.drawable.bg_dialog_neon;
+            case STYLE_ORIGINAL: return R.drawable.bg_dialog_original;
+            case STYLE_FROST: return R.drawable.bg_dialog_frost;
+            case STYLE_VIOLET: return R.drawable.bg_dialog_violet;
+            case STYLE_MINT: return R.drawable.bg_dialog_mint_border;
             default: return R.drawable.bg_dialog_ios;
         }
     }
@@ -294,8 +274,7 @@ public final class DialogThemeHelper {
                         }
                     }
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -313,8 +292,7 @@ public final class DialogThemeHelper {
                 if (title != null) title.setTextColor(isLightStyle() ? lightTextColor() : primaryText(title.getContext()));
                 android.widget.TextView message = dialog.findViewById(android.R.id.message);
                 if (message != null) message.setTextColor(isLightStyle() ? 0xFF5F6368 : secondaryText(message.getContext()));
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
     private static void applyButtonStyle(androidx.appcompat.app.AlertDialog dialog) {
@@ -325,8 +303,7 @@ public final class DialogThemeHelper {
                 styleButton(dialog, android.R.id.button1, true);
                 styleButton(dialog, android.R.id.button2, false);
                 styleButton(dialog, android.R.id.button3, false);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -334,6 +311,8 @@ public final class DialogThemeHelper {
      * @param primary true=主按钮（强调色边框+强调色字），false=次按钮（主字色边框+主字色字）
      */
     private static void styleButton(androidx.appcompat.app.AlertDialog dialog, int id, boolean primary) {
+        // 原始风格：完全保留系统 MaterialAlertDialog 的原生文字按钮（无边框），不做任何覆盖
+        if (Setting.getDialogStyle() == STYLE_ORIGINAL) return;
         View v = dialog.findViewById(id);
         if (!(v instanceof TextView)) return;
         TextView button = (TextView) v;
@@ -355,8 +334,7 @@ public final class DialogThemeHelper {
             try {
                 Drawable bg = ContextCompat.getDrawable(c, btnStyleRes());
                 if (bg != null) button.setBackground(bg.mutate());
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             button.setTextColor(accent);
         }
         // 霓虹风格：按下时文字也变渐变

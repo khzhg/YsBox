@@ -26,25 +26,26 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
  */
 public final class DialogStylePickerDialog {
 
-    /** 与 Setting.getDialogStyle() 的 0~9 一一对应（删掉相似色，替换为差异化的新设计） */
-    private static final String[] NAMES = {"浅白磨砂", "纯白 Material", "半透明磨砂", "iOS 风格", "霓虹渐变", "原始", "毛玻璃", "紫夜星尘", "薄荷青柠", "自定义"};
+    /** 与 Setting.getDialogStyle() 的 0~6 一一对应（索引按显示顺序重排） */
+    // 0=自定义 1=纯白Material 2=霓虹 3=原始 4=毛玻璃 5=紫夜星尘 6=薄荷青柠
+    private static final String[] NAMES = {"自定义", "纯白 Material", "霓虹渐变", "原始", "毛玻璃", "紫夜星尘", "薄荷青柠"};
     // surface, primary, secondary, accent, card(按钮底), radius
-    private static final int[] SURFACE = {0xFFE6FFFF, 0xFFFFFFFF, 0xFF1A1D24, 0xFFF2F2F7, 0xFF101A33, 0xFFFFFBFE, 0xFF1E2633, 0xFF1A1428, 0xFF0E2422, 0xFF1A1D24};
-    private static final int[] PRIMARY = {0xFF101216, 0xFF101216, 0xFFF2F6FC, 0xFF1C1C1E, 0xFFFFFFFF, 0xFF1C1B1F, 0xFFF2F6FC, 0xFFF4F0FF, 0xFFE0FFF6, 0xFFFFFFFF};
-    private static final int[] SECONDARY = {0xFF5F6368, 0xFF5F6368, 0xFFAEB9C9, 0xFF8E8E93, 0xFFAAAAFF, 0xFF49454F, 0xFFAEB9C9, 0xFFBDADD9, 0xFF8FC9BB, 0xFFB3B3B3};
-    private static final int[] ACCENT = {0xFF6750A4, 0xFF6750A4, 0xFF8AB4F8, 0xFF007AFF, 0xFFFF006E, 0xFF6750A4, 0xFF8AB4F8, 0xFFC08CFF, 0xFF2FD6A0, 0xFF4A9EFF};
-    private static final int[] RADIUS = {20, 20, 20, 20, 20, 20, 20, 20, 20, 20};
+    private static final int[] SURFACE = {0xFF1A1D24, 0xFFFFFFFF, 0xFF101A33, 0xFFFFFBFE, 0xFF1E2633, 0xFF1A1428, 0xFF0E2422};
+    private static final int[] PRIMARY = {0xFFFFFFFF, 0xFF101216, 0xFFFFFFFF, 0xFF1C1B1F, 0xFFF2F6FC, 0xFFF4F0FF, 0xFFE0FFF6};
+    private static final int[] SECONDARY = {0xFFB3B3B3, 0xFF5F6368, 0xFFAAAAFF, 0xFF49454F, 0xFFAEB9C9, 0xFFBDADD9, 0xFF8FC9BB};
+    private static final int[] ACCENT = {0xFF4A9EFF, 0xFF6750A4, 0xFFFF006E, 0xFF6750A4, 0xFF8AB4F8, 0xFFC08CFF, 0xFF2FD6A0};
+    private static final int[] RADIUS = {20, 20, 20, 20, 20, 20, 20};
     // 卡片/弹窗边框色：比 surface 明显一点，保证「有边框」肉眼可见
-    private static final int[] BORDER = {0xFFD8DCE3, 0xFFC9CFDA, 0x66FFFFFF, 0xFFC7C7CC, 0xFFFFFFFF, 0x00000000, 0xFF8AB4F8, 0xFFC08CFF, 0xFF2FD6A0, 0xFF4A9EFF};
+    private static final int[] BORDER = {0xFF4A9EFF, 0xFFC9CFDA, 0xFFFFFFFF, 0x00000000, 0xFF8AB4F8, 0xFFC08CFF, 0xFF2FD6A0};
 
     /** 霓虹三色（与 bg_dialog_neon.xml 完全一致） */
     private static final int[] NEON = {0xFF00D4FF, 0xFF7B61FF, 0xFFFF006E};
-    private static final int NEON_INDEX = 4;
-    private static final int ORIGINAL_INDEX = 5;
-    private static final int ORIGINAL_DARK_INDEX = 8;
-    private static final int CUSTOM_INDEX = 9;
+    private static final int NEON_INDEX = DialogThemeHelper.STYLE_NEON;
+    private static final int ORIGINAL_INDEX = DialogThemeHelper.STYLE_ORIGINAL;
+    private static final int ORIGINAL_DARK_INDEX = -1;
+    private static final int CUSTOM_INDEX = DialogThemeHelper.STYLE_CUSTOM;
     /** 显示顺序：自定义置顶；白色系只保留「纯白 Material」(1)，删掉 iOS(3)/原始(5) */
-    private static final int[] ORDER = {9, 0, 1, 2, 4, 6, 7, 8};
+    private static final int[] ORDER = {0, 1, 2, 3, 4, 5, 6};
     private static final int BTN_RADIUS = 14;
 
     public interface Listener {
@@ -169,12 +170,12 @@ public final class DialogStylePickerDialog {
             cell.setOnClickListener(v -> {
                 if (style == CUSTOM_INDEX) {
                     Setting.putDialogStyle(DialogThemeHelper.STYLE_CUSTOM);
-                    try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) {}
+                    try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     com.fongmi.android.tv.ui.fragment.SettingAppearanceFragment.editDialogColors(activity,
                             () -> { if (listener != null) listener.onPick(DialogThemeHelper.STYLE_CUSTOM); });
                 } else {
                     Setting.putDialogStyle(style);
-                    try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) {}
+                    try { if (ref[0] != null) ref[0].dismiss(); } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     if (listener != null) listener.onPick(style);
                     RefreshEvent.theme();
                 }
@@ -209,8 +210,7 @@ public final class DialogStylePickerDialog {
                 CharSequence clip = cm.getPrimaryClip().getItemAt(0).coerceToText(activity);
                 if (clip != null && clip.toString().trim().startsWith("FMTHEME1|")) input.setText(clip.toString().trim());
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         int pad = dp(activity, 20);
         android.widget.FrameLayout box = new android.widget.FrameLayout(activity);
         box.setPadding(pad, dp(activity, 8), pad, 0);
@@ -329,7 +329,7 @@ public final class DialogStylePickerDialog {
     }
 
     private static int clamp(int v) {
-        return v < 0 || v >= NAMES.length ? 1 : v;
+        return v < DialogThemeHelper.STYLE_CUSTOM || v >= DialogThemeHelper.STYLE_COUNT ? DialogThemeHelper.STYLE_WHITE : v;
     }
 
     private static int blend(int a, int b, float f) {

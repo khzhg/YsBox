@@ -57,10 +57,10 @@ public class EpisodeFragment extends BaseFragment implements EpisodeAdapter.OnCl
         com.google.android.flexbox.FlexboxLayoutManager lm =
                 new com.google.android.flexbox.FlexboxLayoutManager(getContext(), com.google.android.flexbox.FlexDirection.ROW);
         lm.setFlexWrap(com.google.android.flexbox.FlexWrap.WRAP);
-        // 不用 SPACE_AROUND：它会把不满的末行也分散到左中右。
-        // 改用「胶囊宽度精确铺满满行」，满行左右对齐，末行自然靠左不分散。
+        // 胶囊按文字宽度自适应、自动换行、靠左排布：短名窄、长名宽，不强行铺满/拉伸。
         mBinding.recycler.setLayoutManager(lm);
-        adapter = new EpisodeAdapter(this, ViewType.GRID, getItems()).autoWidth().dialogMode();
+        // 弹窗内胶囊：按文字宽度自适应（短名窄、长名宽），自动换行、靠左，不死拉铺满/不溢出
+        adapter = new EpisodeAdapter(this, ViewType.GRID, getItems()).dialogMode();
         mBinding.recycler.setAdapter(adapter);
         mBinding.recycler.scrollToPosition(adapter.getPosition());
     }

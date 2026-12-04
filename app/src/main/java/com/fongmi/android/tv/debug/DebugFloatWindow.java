@@ -153,8 +153,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         if (root != null && windowManager != null) {
             try {
                 windowManager.removeView(root);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         root = null;
         scroll = null;
@@ -192,8 +191,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
             if (host == null) return;
             host.getSharedPreferences(PREFS_FLOAT, Context.MODE_PRIVATE).edit()
                     .putInt(KEY_BALL_X, savedX).putInt(KEY_BALL_Y, savedY).apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void persistPanelPos() {
@@ -201,8 +199,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
             if (host == null) return;
             host.getSharedPreferences(PREFS_FLOAT, Context.MODE_PRIVATE).edit()
                     .putInt(KEY_PANEL_X, panelX).putInt(KEY_PANEL_Y, panelY).apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private WindowManager.LayoutParams buildParams(Activity activity) {
@@ -227,8 +224,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         if (p.y < 0) p.y = 0;
         try {
             p.token = activity.getWindow().getDecorView().getWindowToken();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return p;
     }
 
@@ -302,8 +298,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                         persistBallPos();
                         try {
                             if (root != null && windowManager != null) windowManager.updateViewLayout(root, params);
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                         return true;
                     case android.view.MotionEvent.ACTION_UP:
                     case android.view.MotionEvent.ACTION_CANCEL:
@@ -367,8 +362,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                         persistPanelPos();
                         try {
                             if (root != null && windowManager != null) windowManager.updateViewLayout(root, params);
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                         return true;
                     case android.view.MotionEvent.ACTION_UP:
                     case android.view.MotionEvent.ACTION_CANCEL:
@@ -383,16 +377,14 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         if (host == null || windowManager == null) return;
         try {
             windowManager.removeView(root);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         root = buildPanel(host);
         applyPanelParams();
         try {
             windowManager.addView(root, params);
             switchType(type);
             applyViewMode();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -429,16 +421,14 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                 if (root instanceof FrameLayout) root.setBackground(round(0xFF1565C0, dp(10)));
                 windowManager.updateViewLayout(root, params);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void collapse() {
         if (host == null || windowManager == null) return;
         try {
             windowManager.removeView(root);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         root = buildCollapsed(host);
         params.width = dp(56);
         params.height = dp(56);
@@ -450,8 +440,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
         try {
             windowManager.addView(root, params);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 构建面板：蓝标题栏 + Tab + 过滤 + 日志区 + 底部操作 */
@@ -636,8 +625,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                     ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("debug_log", text));
                     android.widget.Toast.makeText(host, "已复制", android.widget.Toast.LENGTH_SHORT).show();
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             });
         }
 
@@ -983,8 +971,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
             if (scroll == null || scroll != sv) return;
             try {
                 scroll.fullScroll(View.FOCUS_DOWN);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -1019,8 +1006,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                     try {
                         if (logList == null || logList != rv || cardAdapter == null) return;
                         logList.scrollToPosition(Math.max(0, cardAdapter.getItemCount() - 1));
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 });
             }
             return;
@@ -1051,8 +1037,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                     try {
                         if (logList == null || logList != rv || cardAdapter == null) return;
                         logList.scrollToPosition(Math.max(0, cardAdapter.getItemCount() - 1));
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 });
             }
             return;

@@ -82,8 +82,7 @@ public class AdaptiveTextView extends AppCompatTextView {
         try {
             Layout layout = v.getLayout();
             mContentTotalHeight = layout != null ? layout.getLineTop(v.getMaxLines()) : 0;
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private boolean isDiff(AdaptiveTextView v) {

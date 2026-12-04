@@ -17,8 +17,7 @@ public final class AppResetUtil {
     public static void reset(Context context) {
         try {
             Prefers.getPrefers().edit().clear().commit();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         File data = new File(context.getApplicationInfo().dataDir);
         delete(new File(data, "databases"));
         delete(new File(data, "shared_prefs"));

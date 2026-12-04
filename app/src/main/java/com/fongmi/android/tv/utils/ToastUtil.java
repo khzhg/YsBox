@@ -101,20 +101,17 @@ public class ToastUtil {
                     return;
                 }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         try {
             // 兜底必须是系统 Toast 原样调用，不许再走 ToastUtil.show，否则自递归
             android.widget.Toast.makeText(context.getApplicationContext(), text, duration).show();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public static void dismiss() {
         try {
             if (current != null) current.dismiss();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         current = null;
     }
 }

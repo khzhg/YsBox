@@ -77,8 +77,7 @@ public class HkSearchModel {
         // enqueue 在调度线程判定，登记须赶在发请求之前；只给归属不决定走向。
         try {
             ReadingProxyGate.recordUrl(engine.getSearch_url(), "hk", engine.getTitle());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         String url = HkHttpParser.getUrlAppendUA(engine.getSearch_url(), engine.getUa());
         int page = (Integer) mParams[2];
         if (page == 1 && mParams.length >= 4
@@ -108,8 +107,7 @@ public class HkSearchModel {
         // 按最终 host 查表落空、搜索首发又绕回直连（与列表路同口径补登）。
         try {
             ReadingProxyGate.recordUrl(requestUrl, "hk", engine.getTitle());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         HkHttpParser.parseSearchUrlForHtml(keyword, requestUrl, new HkHttpParser.OnSearchCallBack() {
             @Override
             public void onSuccess(String successUrl, String html) {

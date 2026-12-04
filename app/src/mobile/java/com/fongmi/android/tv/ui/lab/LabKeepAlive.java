@@ -81,7 +81,6 @@ public class LabKeepAlive extends Service {
             NotificationManagerCompat mgr = NotificationManagerCompat.from(c);
             mgr.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL,
                     NotificationManager.IMPORTANCE_LOW).setName("实验室").build());
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 }

@@ -67,8 +67,7 @@ public class VideoDimensionCache {
                     in.close();
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return diskProps;
     }
 
@@ -81,8 +80,7 @@ public class VideoDimensionCache {
             } finally {
                 out.close();
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static int[] parse(String value) {
@@ -131,7 +129,6 @@ public class VideoDimensionCache {
         try {
             disk().clear();
             saveDisk();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 }

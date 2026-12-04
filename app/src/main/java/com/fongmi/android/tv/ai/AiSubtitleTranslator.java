@@ -149,8 +149,7 @@ public class AiSubtitleTranslator {
                 if (!line.timeLine.contains("-->")) continue;
                 line.text = parts[2].trim();
                 lines.add(line);
-            } catch (NumberFormatException ignored) {
-            }
+            } catch (NumberFormatException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return lines;
     }
@@ -192,8 +191,7 @@ public class AiSubtitleTranslator {
                 if (line.endsWith("\r")) line = line.substring(0, line.length() - 1);
                 sb.append(line).append('\n');
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return sb.toString();
     }
 

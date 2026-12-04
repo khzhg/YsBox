@@ -401,8 +401,7 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
                 java.io.File file = new java.io.File(home.getApi());
                 if (file.exists()) return file;
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return null;
     }
 

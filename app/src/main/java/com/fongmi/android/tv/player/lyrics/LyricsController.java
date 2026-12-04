@@ -411,8 +411,7 @@ public class LyricsController {
         try {
             Uri uri = Uri.parse(url);
             if (!TextUtils.isEmpty(uri.getPath())) path = uri.getPath();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         String lower = path.toLowerCase(Locale.ROOT);
         for (String ext : AUDIO_EXTS) if (lower.endsWith(ext)) return true;
         return false;

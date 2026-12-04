@@ -134,8 +134,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                     noHistory = true;
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return this;
     }
 
@@ -448,8 +447,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                     smartRefreshLayout.finishRefresh(true);
                     smartRefreshLayout.finishLoadMore(true);
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         isLoading = show;
         try {
@@ -462,8 +460,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                 progressView1.setVisibility(View.INVISIBLE);
                 ((Animatable) progressView1.getDrawable()).stop();
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     // —— BaseCallback 数据回灌（切片 2：照 ArticleListFragment.bindArrayToView + lambda$bindArrayToView$43 转写）——
@@ -671,8 +668,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             try {
                 if ("header".equals(cur.get(i).getType())) foundHeader = true;
                 else if (!foundHeader) cur.remove(i);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         if (oldSize != 0 && cur.size() == 0) list.addAll(0, initHeaders());
         if (mainHost) list.add(initFooter());
@@ -774,16 +770,14 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
         }
         try {
             latch.await(30, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void clearGlideMemory() {
         if (getContext() != null) {
             try {
                 com.bumptech.glide.Glide.get(getContext()).clearMemory();
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -933,8 +927,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                     try {
                         webViewHolder.setX5Extra(
                                 new com.google.gson.Gson().fromJson(extra, HkX5Extra.class));
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 if (adapter != null) adapter.setWebViewHolder(webViewHolder);
                 wireWebViewInterception(articleListRuleDTO);
@@ -946,8 +939,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                     try {
                         HkX5Extra x5 = new com.google.gson.Gson().fromJson(extra, HkX5Extra.class);
                         if (x5 != null) webViewHolder.setVideoHeaders(x5.getHeaders());
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 webViewHolder.setUrl("file:///android_asset/empty.html");
                 item.setDesc("float&&0");
@@ -1091,8 +1083,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             req.parentTitle = activityTitle();
             req.parentUrl = rule.getUrl();
             if (pageOpener != null) pageOpener.openSubList(req);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private String queryParam(String query, String key) {
@@ -1161,8 +1152,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
         if (x5 != null && !TextUtils.isEmpty(x5.getUa())) {
             try {
                 wv.getSettings().setUserAgentString(x5.getUa());
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         // FLOAT 模式：WebView 必须挂到页级容器 webViewContainer 才可见——此前本方法只建不挂，
         // 行内 bind 对 FLOAT 又只清不挂，网页在不可见的 WebView 里加载（进度条爬完仍纯白，
@@ -1559,8 +1549,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                     // base64 载荷会解码抛错、被兜底成原串，整条分发链走偏。
                     decoded = new String(android.util.Base64.decode(
                             url.substring("base64://".length()).trim(), android.util.Base64.NO_WRAP));
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             if (isPageUrl(decoded)) {
                 toNextPage(position, decoded);
@@ -1712,8 +1701,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
         }
         try {
             if (!TextUtils.isEmpty(item.getPic())) req.picUrl = item.getPic();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         memoryPosition(position);
         req.newWindow = "true".equals(item.getExtra("newWindow"));
         req.windowId = item.getExtra("windowId");
@@ -1731,8 +1719,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                 SpiderDebug.log("hk", "lazy click shape pos=%d path=%s", position,
                         com.fongmi.android.tv.api.hk.HkJsRuntime.maskedPath(lazySplit[0]));
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         // 照原版：FuckKt.inList(activity) 命中且 goWeb 打开成功则不再走内置解析（FuckKt 为 Fragment 直调，不经 DetailBridge）
         if (HkFuck.inList(getActivity()) && HkFuck.goWeb(getContext(), myUrl, lazySplit[0])) return;
         HkArticleListModel.EngineBridge bridge = HkArticleListModel.getEngineBridge();
@@ -1751,8 +1738,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                         try {
                             SpiderDebug.log("hk", "lazy ok pos=%d resultShape=%s", position,
                                     com.fongmi.android.tv.api.hk.HkJsRuntime.maskedPath(result == null ? "" : result));
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                         dismissLoadingPopup();
                         if (result != null && result.startsWith("error:")) {
                             // 引擎真实错误（含行号），直接弹原文，不走 URL 兜底（否则被 dealWithUrl 当成"未知链接"掩盖）
@@ -2283,12 +2269,12 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                     int d = seg.lastIndexOf('.');
                     if (d >= 0 && d < seg.length() - 1) ext = seg.substring(d + 1).toLowerCase(java.util.Locale.ROOT);
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             try {
                 title = articleListRule != null && articleListRule.getTitle() != null ? articleListRule.getTitle() : "";
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             SpiderDebug.log("hk", "dealWithUrl branch=%s rule=%s host=%s ext=%s", branch, title, host, ext);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 地址剥标记后只留真实页面部分：#标记、@rule=/@lazyRule= 尾巴、# 片段全剥，非 http(s) 回空。 */
@@ -2709,8 +2695,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
         if (!textClass) return false;
         try {
             SpiderDebug.log("hk", "drop-title-entry title=%s", item.getTitle());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return true;
     }
 
@@ -2972,8 +2957,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                     if (!TextUtils.isEmpty(title)) out.add(new String[]{title, js});
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return out;
     }
 
@@ -3189,8 +3173,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             try {
                 String extraUrl = adapter.getList().get(position).getExtra("url");
                 if (!TextUtils.isEmpty(extraUrl) && extraUrl.startsWith("http")) return extraUrl;
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return url;
     }
@@ -3312,8 +3295,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                     int idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
                     if (idx >= 0) name = c.getString(idx);
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         if (TextUtils.isEmpty(name)) {
             String path = uri.getLastPathSegment();

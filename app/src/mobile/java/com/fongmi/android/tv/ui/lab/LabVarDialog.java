@@ -51,8 +51,7 @@ public final class LabVarDialog {
             try {
                 activity.getContentResolver().takePersistableUriPermission(uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             // 回填必须是真实文件路径：命令拿这个值当路径用，此前直接填 uri.getPath()，
             // content URI 的 path 是 /document/primary:… 这种假路径，命令永远找不到文件
             String path = resolvePath(uri, t.dir);
@@ -348,14 +347,12 @@ public final class LabVarDialog {
             if (var.min != null) {
                 try {
                     if (n < Double.parseDouble(var.min)) return var.name + "不能小于 " + var.min;
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             if (var.max != null) {
                 try {
                     if (n > Double.parseDouble(var.max)) return var.name + "不能大于 " + var.max;
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         return null;

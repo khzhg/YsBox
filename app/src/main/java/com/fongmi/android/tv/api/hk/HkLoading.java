@@ -36,8 +36,7 @@ public final class HkLoading {
     private static void post(Runnable r) {
         try {
             new Handler(Looper.getMainLooper()).post(r);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 8.83 showLoading(text)：规则 preRule 里调，如 showLoading("正在获取域名，请稍候")。 */
@@ -47,8 +46,7 @@ public final class HkLoading {
         post(() -> {
             try {
                 l.onShowLoading(ruleTitle, text);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -59,8 +57,7 @@ public final class HkLoading {
         post(() -> {
             try {
                 l.onHideLoading(ruleTitle);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 }

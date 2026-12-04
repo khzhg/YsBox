@@ -174,8 +174,7 @@ final class AudioEqualizerController {
         void release() {
             try {
                 effect.release();
-            } catch (RuntimeException ignored) {
-            }
+            } catch (RuntimeException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
 
         private static DynamicsProcessing.Eq createEqualizer(short[] levels) {

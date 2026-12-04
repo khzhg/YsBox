@@ -83,6 +83,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
     @Override
     public void onCreate() {
         super.onCreate();
+        installCrashLogger();
         Notify.createChannel();
         registerActivityLifecycleCallbacks(this);
         OkHttp.setProxy(Setting.getProxy());
@@ -91,10 +92,24 @@ public class App extends Application implements Application.ActivityLifecycleCal
             Class.forName("com.fongmi.android.tv.ui.lab.LabBoot")
                     .getMethod("kick", Context.class)
                     .invoke(null, this);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
+    /** 全局崩溃日志：记录未捕获异常堆栈，仍调用原 handler 保证原有处理不丢。 */
+    private void installCrashLogger() {
+        try {
+            final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+                try {
+                    com.fongmi.android.tv.utils.HandoffLog.error("App.CRASH thread=%s %s", thread == null ? "?" : thread.getName(), throwable);
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+                // 同步待写盘完成（日志是单线程异步写，给小延时）
+                try { Thread.sleep(300); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+                if (previous != null) previous.uncaughtException(thread, throwable);
+                else android.os.Process.killProcess(android.os.Process.myPid());
+            });
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+    }
     @Override
     public PackageManager getPackageManager() {
         return hook != null ? hook : getBaseContext().getPackageManager();

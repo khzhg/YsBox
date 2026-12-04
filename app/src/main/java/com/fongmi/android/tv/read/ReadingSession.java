@@ -75,6 +75,17 @@ public class ReadingSession {
     public String legadoKey = "";
     /** 本地书 id（localbook 包；非空=本地书，懒取走 LocalBookReader）。 */
     public String localId = "";
+
+    /**
+     * 直奔模式：分类页点小说条目时先开阅读器、后台再拉详情。
+     * 非空表示「本会话的章节表还没拿到」，阅读器 onCreate 后立刻用
+     * {@link #pendingSiteKey} + {@link #pendingVodId} 去 detailContent 补全。
+     */
+    public boolean pendingDetail;
+    /** 待拉详情的源 key（pendingDetail=true 时有效）。 */
+    public String pendingSiteKey = "";
+    /** 待拉详情的 vod id（pendingDetail=true 时有效）。 */
+    public String pendingVodId = "";
     /** 起始页（漫画第几张图；阅读器打开时定位用）。 */
     public int startPage = 0;
     /** 起始进度万分比（小说换源对位后带入，阅读器恢复用）。 */

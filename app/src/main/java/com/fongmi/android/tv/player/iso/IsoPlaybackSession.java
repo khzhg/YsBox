@@ -72,8 +72,7 @@ final class IsoPlaybackSession {
             for (Runnable listener : metadataListeners) {
                 try {
                     listener.run();
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             metadataListeners.clear();
         });

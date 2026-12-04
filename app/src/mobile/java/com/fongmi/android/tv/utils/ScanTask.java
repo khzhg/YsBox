@@ -57,8 +57,7 @@ public class ScanTask {
             if (device != null) App.post(() -> {
                 if (listener != null) listener.onFind(device.save());
             });
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public interface Listener {

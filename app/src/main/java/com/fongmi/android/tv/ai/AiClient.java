@@ -270,8 +270,7 @@ public class AiClient {
                     return contentToString(msg.get("content"));
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "";
     }
 
@@ -285,8 +284,7 @@ public class AiClient {
                     return contentToString(delta.get("content"));
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "";
     }
 
@@ -298,8 +296,7 @@ public class AiClient {
                 if (err.has("message")) return err.get("message").getAsString();
             }
             if (root.has("message")) return root.get("message").getAsString();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "";
     }
 }

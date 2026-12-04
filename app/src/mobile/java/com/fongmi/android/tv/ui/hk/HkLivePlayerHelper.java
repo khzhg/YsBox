@@ -99,8 +99,7 @@ public final class HkLivePlayerHelper {
                 try {
                     ResponseBody rb = response.body();
                     if (rb != null) body = rb.string();
-                } catch (Exception ignored) {
-                } finally {
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } finally {
                     response.close();
                 }
                 final String text = body;
@@ -178,8 +177,7 @@ public final class HkLivePlayerHelper {
         if (dialog == null) return;
         try {
             if (dialog.isShowing()) dialog.dismiss();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     // —— 批量投屏完成（对应 finishBatchDlan）——
@@ -210,8 +208,7 @@ public final class HkLivePlayerHelper {
                 int version = -1;
                 try {
                     version = Integer.parseInt(body == null ? "" : body.trim());
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 if (version > 1) {
                     String json = new Gson().toJson(new HkRemotePlaySourceBatchData(sources));
                     postJson(address + "/api/remote/batch", json, new CodeListener() {

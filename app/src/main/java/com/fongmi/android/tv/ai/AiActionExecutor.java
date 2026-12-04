@@ -175,8 +175,7 @@ public class AiActionExecutor {
         try {
             Class<?> videoCls = Class.forName("com.fongmi.android.tv.ui.activity.VideoActivity");
             if (videoCls.isInstance(activity)) return dispatchToVideo(activity, cmd);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return false;
     }
 

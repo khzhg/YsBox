@@ -271,8 +271,7 @@ public class DLNAAvTransportImpl extends AbstractAVTransportService {
             currentState = toTransportState(state);
             getLastChange().setEventedValue(AbstractAVTransportService.getDefaultInstanceID(), new AVTransportVariable.TransportState(currentState));
             getLastChange().fire(propertyChangeSupport);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private TransportState toTransportState(RenderState state) {

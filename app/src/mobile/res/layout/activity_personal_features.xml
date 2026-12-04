@@ -20,12 +20,11 @@
         android:overScrollMode="never">
         <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:paddingBottom="24dp">
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/incognito"
                 android:layout_width="match_parent"
@@ -53,6 +52,7 @@
                     tools:text="Off" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
+
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/drpy"
@@ -82,6 +82,7 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/adblock"
                 android:layout_width="match_parent"
@@ -109,6 +110,7 @@
                     tools:text="Off" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
+
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/aggregatedSearch"
@@ -138,6 +140,97 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
+
+            <!-- 封面标识：播放链接含标识即让详情页播放层只显示封面 -->
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/coverMarkers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_cover_markers"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/coverMarkersText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:maxWidth="180dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    tools:text="pics:" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+
+            <!-- 运行日志开关：默认关，每两天自动清理 -->
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/handoffLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_handoff_log"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/handoffLogText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    tools:text="开" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+
+            <!-- 查看运行日志 -->
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/viewLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_view_log"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/viewLogText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    tools:text="runtime.log" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/debugFloat"
                 android:layout_width="match_parent"
@@ -163,6 +256,8 @@
                     android:textSize="16sp"
                     tools:text="Off" />
             </androidx.appcompat.widget.LinearLayoutCompat>
+
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/miniApp"
                 android:layout_width="match_parent"
@@ -192,7 +287,7 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <!-- 短剧详情页开关：关闭时短剧播放页返回直接回列表，不停留详情页 -->
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/dramaDetailPage"
                 android:layout_width="match_parent"
@@ -221,7 +316,7 @@
                     tools:text="开" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <!-- 音乐详情页开关：关闭时音乐播放页返回直接回列表，不停留详情页 -->
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/musicDetailPage"
                 android:layout_width="match_parent"
@@ -250,7 +345,61 @@
                     tools:text="开" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <!-- 音乐后缀名：可自定义，含这些后缀即进音乐播放器 -->
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/novelDetailPage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_novel_detail_page"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/novelDetailPageText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    tools:text="开" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <!-- 漫画详情页：漫画阅读器返回时是否回到详情页 -->
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/comicDetailPage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_comic_detail_page"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/comicDetailPageText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    tools:text="开" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/musicExt"
                 android:layout_width="match_parent"
@@ -283,7 +432,7 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <!-- 音乐识别关键词：标题/文件名含关键词即进音乐播放器 -->
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/musicDetect"
                 android:layout_width="match_parent"
@@ -316,7 +465,7 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <!-- 短剧识别关键词：标题/文件名含关键词即进短剧播放器 -->
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/dramaDetect"
                 android:layout_width="match_parent"
@@ -349,7 +498,69 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <!-- 选集胶囊宽度改由详情页悬浮球实时调节，个性功能不再提供入口 -->
+
+            <!-- 小说直达关键词：标题/文件名含关键词即从分类页直达阅读器 -->
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/novelDetect"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_novel_detect"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/novelDetectText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:maxWidth="180dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    tools:text="小说,阅读,[读],书" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <!-- 漫画直达关键词：标题/文件名含关键词即从分类页直达漫画阅读器 -->
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/comicDetect"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shape_item"
+                android:tag="chip_row"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/setting_comic_detect"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/comicDetectText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:maxWidth="180dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    tools:text="漫画,漫,条漫,韩漫,日漫" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.core.widget.NestedScrollView>

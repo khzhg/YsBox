@@ -53,8 +53,7 @@ public final class DolbyVisionFormatLabel {
             try {
                 int profile = Integer.parseInt(value);
                 if (profile > 0) return profile;
-            } catch (NumberFormatException ignored) {
-            }
+            } catch (NumberFormatException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return details.dolbyVisionProfile();
     }

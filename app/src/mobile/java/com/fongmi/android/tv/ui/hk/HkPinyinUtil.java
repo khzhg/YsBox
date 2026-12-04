@@ -103,8 +103,7 @@ public class HkPinyinUtil {
                     int lo = bytes[1] + 0x100;
                     v1 = hi * 0x100 + lo - 0x10000;
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return v1;
         } catch (Exception e) {
             System.out.println("ERROR:ChineseSpelling.class-getChsAscii(String chs)" + e);

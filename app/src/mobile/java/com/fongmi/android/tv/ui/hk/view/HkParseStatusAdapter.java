@@ -47,8 +47,7 @@ public class HkParseStatusAdapter extends RecyclerView.Adapter<HkParseStatusAdap
         String title = source.getTitle();
         try {
             title = URLDecoder.decode(title == null ? "" : title, "UTF-8");
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         holder.tvTitle.setText(title);
         // 容器底色（hk_bg_round_gray）与条目卡片（dialogCardSurface）已改为跟随弹窗风格：
         // 深色风格→深底、浅色风格→浅底。故文字必须同步跟主题，否则深底下深字看不清。

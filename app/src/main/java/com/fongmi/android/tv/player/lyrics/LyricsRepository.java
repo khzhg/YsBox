@@ -597,15 +597,13 @@ public class LyricsRepository {
     private void writeSearchCache(LyricsRequest request, int sourceMode, List<LyricsResult> results) {
         try {
             Path.write(searchCacheFile(request, sourceMode), App.gson().toJson(results == null ? List.of() : results).getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void writeCache(LyricsRequest request, int sourceMode, LyricsResult result) {
         try {
             Path.write(cacheFile(request, sourceMode), App.gson().toJson(result).getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private LyricsResult readChoice(LyricsRequest request) {
@@ -624,8 +622,7 @@ public class LyricsRepository {
     private void writeChoice(LyricsRequest request, LyricsResult result) {
         try {
             Path.write(choiceFile(request), App.gson().toJson(result).getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private LyricsResult readResultFile(File file) {

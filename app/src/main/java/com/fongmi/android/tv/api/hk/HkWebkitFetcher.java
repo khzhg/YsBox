@@ -79,11 +79,11 @@ public class HkWebkitFetcher {
                                             result.set(html);
                                         }
                                         latch.countDown();
-                                        try { finalWv.destroy(); } catch (Throwable ignored) {}
+                                        try { finalWv.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                                     });
                             } catch (Throwable t) {
                                 latch.countDown();
-                                try { finalWv.destroy(); } catch (Throwable ignored) {}
+                                try { finalWv.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                             }
                         }, 1000);
                     }
@@ -91,7 +91,7 @@ public class HkWebkitFetcher {
                     @Override
                     public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                         latch.countDown();
-                        try { finalWv.destroy(); } catch (Throwable ignored) {}
+                        try { finalWv.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                 });
                 Map<String, String> hdrs = headersOf(options);
@@ -99,7 +99,7 @@ public class HkWebkitFetcher {
             } catch (Throwable t) {
                 latch.countDown();
                 if (webView != null) {
-                    try { webView.destroy(); } catch (Throwable ignored) {}
+                    try { webView.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         });
@@ -146,11 +146,11 @@ public class HkWebkitFetcher {
                                 view.evaluateJavascript(ruleJs, value -> {
                                     result.set(value != null ? value : "");
                                     latch.countDown();
-                                    try { finalWv.destroy(); } catch (Throwable ignored) {}
+                                    try { finalWv.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                                 });
                             } catch (Throwable t) {
                                 latch.countDown();
-                                try { finalWv.destroy(); } catch (Throwable ignored) {}
+                                try { finalWv.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                             }
                         }, 1000);
                     }
@@ -158,7 +158,7 @@ public class HkWebkitFetcher {
                     @Override
                     public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                         latch.countDown();
-                        try { finalWv.destroy(); } catch (Throwable ignored) {}
+                        try { finalWv.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                 });
                 Map<String, String> hdrs = headersOf(options);
@@ -166,7 +166,7 @@ public class HkWebkitFetcher {
             } catch (Throwable t) {
                 latch.countDown();
                 if (webView != null) {
-                    try { webView.destroy(); } catch (Throwable ignored) {}
+                    try { webView.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         });
@@ -223,14 +223,14 @@ public class HkWebkitFetcher {
                             view.evaluateJavascript(pollJs, null);
                         } catch (Throwable t) {
                             latch.countDown();
-                            try { finalWv.destroy(); } catch (Throwable ignored) {}
+                            try { finalWv.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                         }
                     }
 
                     @Override
                     public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                         latch.countDown();
-                        try { finalWv.destroy(); } catch (Throwable ignored) {}
+                        try { finalWv.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                 });
                 Map<String, String> hdrs = headersOf(options);
@@ -238,7 +238,7 @@ public class HkWebkitFetcher {
             } catch (Throwable t) {
                 latch.countDown();
                 if (webView != null) {
-                    try { webView.destroy(); } catch (Throwable ignored) {}
+                    try { webView.destroy(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         });
@@ -299,8 +299,7 @@ public class HkWebkitFetcher {
                     if (timeout > MAX_TIMEOUT) return MAX_TIMEOUT;
                     return timeout;
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return DEFAULT_TIMEOUT;
     }

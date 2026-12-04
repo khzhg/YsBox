@@ -35,8 +35,7 @@ public class HkAuthManager {
         try {
             SharedPreferences sp = App.get().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             sp.edit().putBoolean(key(ruleTitle, apiName), allow).apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static String key(String ruleTitle, String apiName) {
@@ -55,8 +54,7 @@ public class HkAuthManager {
             if (onAllow != null) {
                 try {
                     onAllow.run();
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             return true;
         }
@@ -95,8 +93,7 @@ public class HkAuthManager {
         if (allowed[0] && onAllow != null) {
             try {
                 onAllow.run();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return allowed[0];
     }

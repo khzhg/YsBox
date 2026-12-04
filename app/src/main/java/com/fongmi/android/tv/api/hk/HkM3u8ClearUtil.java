@@ -97,8 +97,7 @@ public class HkM3u8ClearUtil {
                     remain--;
                 }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     // ------------------------------------------------------------------
@@ -228,8 +227,7 @@ public class HkM3u8ClearUtil {
             } finally {
                 fw.close();
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     // ------------------------------------------------------------------
@@ -417,8 +415,7 @@ public class HkM3u8ClearUtil {
         while (m.find()) {
             try {
                 total = total.add(new BigDecimal(m.group(1)));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return total;
     }
@@ -535,8 +532,7 @@ public class HkM3u8ClearUtil {
                     if (e.getKey() != null && e.getValue() != null) {
                         try {
                             rb.header(e.getKey(), e.getValue());
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                 }
             }

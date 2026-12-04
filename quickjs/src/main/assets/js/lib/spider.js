@@ -103,7 +103,20 @@ if (!globalThis.__JS_SPIDER__) {
         globalThis.__JS_SPIDER__ = wrapped;
     } else if (spider.__jsEvalReturn) {
         globalThis.req = http;
-        globalThis.__JS_SPIDER__ = spider.__jsEvalReturn();
+        const s = spider.__jsEvalReturn();
+        // 兼容两参数 action(name, value) 风格：宿主只传一个 "name$value" 串，
+        // 这里按首个 $ 拆开再交给脚本，避免脚本把整串当动作名、value 变 undefined
+        if (s && typeof s.action === 'function' && s.action.length >= 2) {
+            const orig = s.action;
+            s.action = (a) => {
+                if (typeof a === 'string') {
+                    const i = a.indexOf('$');
+                    if (i > 0) return orig(a.substring(0, i), a.substring(i + 1));
+                }
+                return orig(a);
+            };
+        }
+        globalThis.__JS_SPIDER__ = s;
     } else if (spider.default) {
         globalThis.__JS_SPIDER__ = typeof spider.default === 'function' ? spider.default() : spider.default;
     }

@@ -46,8 +46,7 @@ public class HkFavoriteStore {
     private static void writeAll(List<HkFavorite> list) {
         try {
             prefs().edit().putString(KEY_RECORDS, new Gson().toJson(list)).apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 全部收藏（按收藏时间倒序）。 */
@@ -149,12 +148,10 @@ public class HkFavoriteStore {
                             addOrUpdate(f);
                             k.delete();
                             moved++;
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             prefs().edit().putBoolean(KEY_MIGRATED, true).apply();
         }).start();
     }

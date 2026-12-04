@@ -279,8 +279,7 @@ public final class LabSkin {
             try {
                 android.graphics.drawable.Drawable d = androidx.core.content.ContextCompat.getDrawable(c, res);
                 if (d != null) return d;
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return dialogPanel(c);
     }
@@ -379,8 +378,7 @@ public final class LabSkin {
             try {
                 android.graphics.drawable.Drawable d = androidx.core.content.ContextCompat.getDrawable(c, res);
                 if (d != null) return d;
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return dialogOption(c);
     }
@@ -392,8 +390,7 @@ public final class LabSkin {
             try {
                 android.graphics.drawable.Drawable d = androidx.core.content.ContextCompat.getDrawable(c, res);
                 if (d != null) return d;
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return darkInput(c);
     }

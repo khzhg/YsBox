@@ -287,8 +287,7 @@ public final class LabRuntimeManager {
             if (r + 1 < rounds) {
                 try {
                     Thread.sleep(400);
-                } catch (InterruptedException ignored) {
-                }
+                } catch (InterruptedException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         if (shaFailed) throw new Exception("包校验没过，重新下一次试试");
@@ -318,8 +317,7 @@ public final class LabRuntimeManager {
             if (r + 1 < rounds) {
                 try {
                     Thread.sleep(400);
-                } catch (InterruptedException ignored) {
-                }
+                } catch (InterruptedException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         if (last != null) throw last;
@@ -344,8 +342,7 @@ public final class LabRuntimeManager {
             if (r == 0) {
                 try {
                     Thread.sleep(400);
-                } catch (InterruptedException ignored) {
-                }
+                } catch (InterruptedException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         throw last == null ? new Exception("分片清单拉不到，换本地安装试试") : last;
@@ -667,8 +664,7 @@ public final class LabRuntimeManager {
                 new ProcessBuilder("ln", "-sf", so.getAbsolutePath(), link.getAbsolutePath())
                         .start().waitFor();
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static void collectSo(File dir, List<File> out, int depth) {
@@ -830,8 +826,7 @@ public final class LabRuntimeManager {
                 ok = sha256Of(local, token).equalsIgnoreCase(sha256);
             } catch (InstallCancelledException cx) {
                 throw cx;
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (!ok) {
                 progress(listener, "本地包对不上新版，删掉重下…");
                 local.delete();
@@ -876,8 +871,7 @@ public final class LabRuntimeManager {
         for (LabRegistry.Svc s : LabRegistry.get(ctx).services(runtime)) {
             try {
                 LabRunner.stopPackage(ctx, s.id);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -940,8 +934,7 @@ public final class LabRuntimeManager {
     private static void chmod755(File dir) {
         try {
             new ProcessBuilder("chmod", "-R", "755", dir.getAbsolutePath()).start().waitFor();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static void copyUri(Context ctx, Uri uri, File dest, CancelToken token) throws Exception {

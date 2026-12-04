@@ -96,8 +96,7 @@ public class HkScanLiveTvUtils {
                 try {
                     ResponseBody body = response.body();
                     if (body != null) ok = "ok".equals(body.string());
-                } catch (Exception ignored) {
-                } finally {
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } finally {
                     response.close();
                 }
                 if (ok && hasFound.compareAndSet(false, true)) {

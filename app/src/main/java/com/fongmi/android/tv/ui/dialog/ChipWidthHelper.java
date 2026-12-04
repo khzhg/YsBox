@@ -81,6 +81,56 @@ public final class ChipWidthHelper {
     }
 
     /**
+     * 详情页选集胶囊宽度（按用户规则）：
+     * <ol>
+     *   <li>先自适应：所有 chip 按各自文字宽度排布，若能放进一行（含只有 1 个），
+     *       返回 0 → holder 走 WRAP_CONTENT 靠左，不拉伸；</li>
+     *   <li>放不下但用「最长文字等宽」也放得下（n &lt;= fit）：返回等宽 = 最长文字+padding，
+     *       靠左不铺满；</li>
+     *   <li>超过一行（n &gt; fit）：用分位数宽度对齐铺满。基准列数 = fit；
+     *       若剩余空间够塞下第 fit+1 个的「半个以上」，则挤成 fit+1 列
+     *       （即"超出一点就压缩多一列"）；若最长文字超过容器一半，则只放 1 列。</li>
+     * </ol>
+     * 返回值 0 表示走自适应，&gt;0 表示统一等宽宽度。
+     *
+     * @param avail   容器真实内容区宽度(px)
+     * @param margin  每个 item 左右 margin 之和(px)，必须与 holder 渲染一致
+     * @param chipH   胶囊高度(px)
+     */
+    public static int uniformTight(List<String> names, TextPaint paint, int padH,
+                                   int avail, int margin, int minChip, int maxCols, int chipH) {
+        if (names == null || names.isEmpty() || paint == null || avail <= 0) return 0;
+        int n = names.size();
+        // 量出最长文字宽
+        int maxText = 0;
+        for (String s : names) {
+            int tw = (int) Math.ceil(paint.measureText(s == null ? "" : s));
+            if (tw > maxText) maxText = tw;
+        }
+        // 宽必须比高长（至少比 chipH 高度多 1/4），否则按 chipH*1.25 起
+        int minByRatio = (int) (chipH * 1.25f);
+        // 最小可用胶囊宽：能容纳最长文字 + 内边距
+        // ★ 封顶到容器可用宽：长章节名（needW > avail）时必须收窄到整行，
+        //   否则单个胶囊会突破屏幕右边缘（选集溢出根因），超长文字由 holder 省略中间处理。
+        int maxOne = Math.max(minChip, avail - margin);
+        int needW = Math.min(maxOne, Math.max(Math.max(minChip, minByRatio), maxText + padH));
+        // 一行按 needW 最多能放几列（封顶 maxCols，至少 1）
+        int cols = Math.max(1, Math.min(maxCols, avail / Math.max(1, needW + margin)));
+        if (n <= cols) {
+            // 全部放得进一行：等宽靠左，不铺满（宽=needW，保证宽>高）
+            return needW;
+        }
+        // 超过一行：按“尽量多的列”铺满整行，等宽
+        // 列数从 cols 逐步回退，直到该列宽 >= needW（避免被最长文字挤爆）
+        int w = 0;
+        for (int c = cols; c >= 1; c--) {
+            w = avail / c - margin;
+            if (w >= needW) return w;
+        }
+        // 一列都放不下（文字实在太长）：返回 needW，让跑马灯/省略处理
+        return needW;
+    }
+    /**
      * 可用宽度：优先用容器真实测量宽度（彻底避免溢出），未测量时回退「屏宽 - 左右 padding」。
      *
      * @param measured          已测量的容器（RecyclerView / list），未测量(getWidth=0)时用兜底

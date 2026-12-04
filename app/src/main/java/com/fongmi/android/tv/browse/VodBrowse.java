@@ -91,8 +91,7 @@ class VodBrowse {
                 List<MediaItem> result = future.get(SEARCH_TIMEOUT, TimeUnit.SECONDS);
                 if (result != null) items.addAll(result);
                 if (items.size() >= SEARCH_LIMIT) break;
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return items;
     }

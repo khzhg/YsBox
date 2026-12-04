@@ -56,8 +56,7 @@ public class HkHomeSubService {
             String json = GSON.toJson(records != null ? records : new ArrayList<>());
             appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putString(KEY_SUB_RECORDS, json).apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 8.83 hasHomeSub 语义：url 为空返回 "false"；遍历记录比对 url，命中返回 "true" */
@@ -67,8 +66,7 @@ public class HkHomeSubService {
             for (HkSubscribeRecord r : getSubRecords()) {
                 if (r != null && url.equals(r.getUrl())) return "true";
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "false";
     }
 }

@@ -198,6 +198,7 @@ public class LiveConfig extends BaseConfig {
     }
 
     public void applyKeepsToGroups(List<Group> items) {
+        if (items == null || items.isEmpty()) return;
         Set<String> key = Keep.getLive().stream().map(Keep::getKey).collect(Collectors.toSet());
         items.stream().filter(group -> !group.isKeep())
                 .flatMap(group -> group.getChannel().stream())

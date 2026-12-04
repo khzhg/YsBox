@@ -103,8 +103,7 @@ public final class LabEnvCatalog {
                     if (!TextUtils.isEmpty(entry.id)) cache.put(entry.id, entry);
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return cache;
     }
 

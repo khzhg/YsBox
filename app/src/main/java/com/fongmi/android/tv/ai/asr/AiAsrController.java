@@ -201,7 +201,7 @@ public class AiAsrController {
                     Cue cue = new Cue.Builder().setText(text).build();
                     subtitleView.setCues(Collections.singletonList(cue));
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 

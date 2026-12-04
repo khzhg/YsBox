@@ -311,8 +311,7 @@ public class PluginActivity extends BaseActivity implements PluginAdapter.Listen
                     if (!lower.endsWith(".py") && !lower.endsWith(".js")) continue;
                     try {
                         copy(DocumentsContract.buildDocumentUriUsingTree(treeUri, id));
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         }
@@ -341,8 +340,7 @@ public class PluginActivity extends BaseActivity implements PluginAdapter.Listen
                     int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                     if (index >= 0) result = cursor.getString(index);
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         if (result == null) result = uri.getLastPathSegment();
         return result;

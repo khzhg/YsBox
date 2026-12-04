@@ -79,7 +79,7 @@ public class MusicVisualizerView extends View {
         running = false;
         audioOk = false;
         if (visualizer != null) {
-            try { visualizer.setEnabled(false); visualizer.release(); } catch (Throwable ignored) {}
+            try { visualizer.setEnabled(false); visualizer.release(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             visualizer = null;
         }
         waveform = null;

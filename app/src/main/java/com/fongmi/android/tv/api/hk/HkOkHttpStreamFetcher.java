@@ -173,8 +173,7 @@ public class HkOkHttpStreamFetcher implements DataFetcher<InputStream>, okhttp3.
     private void closeResponseQuietly() {
         try {
             if (responseBody != null) responseBody.close();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         responseBody = null;
     }
 
@@ -224,8 +223,7 @@ public class HkOkHttpStreamFetcher implements DataFetcher<InputStream>, okhttp3.
             try {
                 refire();
                 return;
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         // 同 client 自重试用尽仍失败：换备用解析再试一次（Canceled 已在上面排除，
         // tryAutoRetry 内再查 cancelled；接管后成败走重试请求的回调）。
@@ -253,8 +251,7 @@ public class HkOkHttpStreamFetcher implements DataFetcher<InputStream>, okhttp3.
         long len = -1;
         try {
             if (responseBody != null) len = responseBody.contentLength();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         SpiderDebug.log("hkimage", "图片响应 host=%s 状态=%d 声明字节=%d 带解密头=%s",
                 hostOf(), response.code(), len, jsBody() != null);
         String js = jsBody();
@@ -314,12 +311,10 @@ public class HkOkHttpStreamFetcher implements DataFetcher<InputStream>, okhttp3.
     public void cleanup() {
         try {
             if (stream != null) stream.close();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         try {
             if (responseBody != null) responseBody.close();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         stream = null;
         responseBody = null;
         callback = null;

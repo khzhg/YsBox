@@ -130,8 +130,7 @@ public final class LabRunner {
                 LabRegistry.Svc s = LabRegistry.get(c).svc(id);
                 return "终端：" + (s == null ? id : s.name);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return key;
     }
 
@@ -262,8 +261,7 @@ public final class LabRunner {
         RUNNING.put(key, p);
         try {
             STDIN.put(key, p.getOutputStream());
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         LabProc.track(c, key, LabProc.pidOf(p), LabProc.logFile(c, key).getAbsolutePath());
         LabKeepAlive.refresh(c);
         return p;
@@ -284,14 +282,12 @@ public final class LabRunner {
         if (stdin != null) {
             try {
                 stdin.close();
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         if (p != null) {
             try {
                 p.destroy();
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             LabProc.killTree(LabProc.pidOf(p));
         }
         LabProc.stopByState(c, key);
@@ -478,8 +474,7 @@ public final class LabRunner {
         RUNNING.put(key, process);
         try {
             STDIN.put(key, process.getOutputStream());
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         // 进程已确认起跑：通知 UI 把「启动中…」翻回「运行中」。
         // （onExit 只在进程退出时才来，常驻服务等不到它。）
         if (listener != null) listener.onStarted();
@@ -617,13 +612,11 @@ public final class LabRunner {
                     LabLiveOutputActivity.LiveBus.emit(key, s);
                     if (listener != null) listener.onOutput(s);
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             int code = -1;
             try {
                 code = process.waitFor();
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             String end = "\n[进程退出，code=" + code + "]\n";
             appendLog(key, end);
             appendFile(log, end);
@@ -652,8 +645,7 @@ public final class LabRunner {
                  OutputStreamWriter w = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {
                 w.write(s);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     // ---------------- 停止 ----------------
@@ -712,8 +704,7 @@ public final class LabRunner {
                 byte[] buf = new byte[(int) Math.min(log.length(), 512 * 1024)];
                 int n = in.read(buf);
                 if (n > 0) return new String(buf, 0, n, StandardCharsets.UTF_8);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return "";
     }

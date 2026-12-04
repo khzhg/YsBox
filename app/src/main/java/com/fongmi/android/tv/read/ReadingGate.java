@@ -75,8 +75,7 @@ public class ReadingGate {
     private static void logDivert(String fmt, Object... args) {
         try {
             com.github.catvod.crawler.SpiderDebug.log(LOG_TAG, fmt, args);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     // ---------------- 海阔 ----------------
@@ -234,10 +233,40 @@ public class ReadingGate {
             s.bookTitle = bookTitle == null ? "" : bookTitle;
             if (chapters != null) s.chapters = chapters;
             s.chapterIndex = clampIndex(index, s.chapters);
+
+            // 解析 novel://{title,content,...} 载荷：把正文直接带进会话，
+            // 首章零请求即可渲染；title 还能在 index 定位失败时按章名兜底。
+            String payload = url.substring("novel://".length()).trim();
+            String payloadTitle = "";
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(payload);
+                String content = o.optString("content", "");
+                payloadTitle = o.optString("title", "");
+                if (!TextUtils.isEmpty(content)) s.text = content;
+                if (!TextUtils.isEmpty(payloadTitle) && (chapters == null || chapters.isEmpty())) {
+                    // 无目录时也要让顶部栏显示正确章名
+                    s.chapterTitleOverride = payloadTitle;
+                }
+            } catch (Throwable ignored) {
+                // 非 JSON 载荷：整段当正文（与阅读器 parseNovelPayload 容错一致）
+                if (!TextUtils.isEmpty(payload)) s.text = payload;
+            }
+
+            // index 定位失败（恒 0）但载荷 title 有值时，按章名再定位一次
+            if (index <= 0 && !TextUtils.isEmpty(payloadTitle) && chapters != null) {
+                for (int i = 0; i < chapters.size(); i++) {
+                    ReadingSession.Chapter ch = chapters.get(i);
+                    if (ch != null && payloadTitle.equals(ch.name)) {
+                        s.chapterIndex = i;
+                        break;
+                    }
+                }
+            }
+
             ReadingSession.Chapter c = s.currentChapter();
             s.chapterUrl = c == null ? "" : c.url;
-            logDivert("divert kind=NOVEL scheme=novel site=%s chapters=%d",
-                    s.siteKey, s.chapters.size());
+            logDivert("divert kind=NOVEL scheme=novel site=%s chapters=%d idx=%d",
+                    s.siteKey, s.chapters.size(), s.chapterIndex);
             return s;
         }
 

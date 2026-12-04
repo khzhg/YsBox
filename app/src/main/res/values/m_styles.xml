@@ -61,12 +61,12 @@
         <item name="textColorAlertDialogListItem">?attr/dialogTextPrimary</item>
     </style>
 
-    <!-- 半透明磨砂（索引 2）：半透明深色玻璃 + 白色文字，复用 Frost overlay -->
+    <!-- 30% 磨砂（新索引 1）：30% 深色玻璃 + 白色文字，复用 Frost overlay -->
     <style name="Theme.App.DialogTranslucentFrost" parent="Theme.App">
         <item name="alertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Frost</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Frost</item>
         <item name="dialogSurface">@drawable/bg_dialog_translucent_frost</item>
-        <item name="dialogSurfaceColor">#1A1D24</item>
+        <item name="dialogSurfaceColor">#4D1A1D24</item>
         <item name="dialogTextPrimary">#F2F6FC</item>
         <item name="dialogTextSecondary">#AEB9C9</item>
         <item name="dialogTextHint">#7D8899</item>
@@ -162,6 +162,8 @@
 
     <!-- 原始：系统默认 Material 观感，但补齐 dialog* 语义属性，避免自绘布局 inflate 时因 ?attr 解析不到而崩溃 -->
     <style name="Theme.App.DialogOriginal" parent="Theme.App">
+        <item name="alertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Original</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.FongMi.Dialog.Original</item>
         <item name="dialogSurface">@drawable/bg_dialog_original</item>
         <item name="dialogSurfaceColor">#FFFBFE</item>
         <item name="dialogTextPrimary">#1C1B1F</item>
@@ -574,23 +576,9 @@
         
         <item name="cornerSizeTopRight">20dp</item>
     </style>
-    <style name="ThemeOverlay.FongMi.Dialog.White" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <style name="ThemeOverlay.FongMi.Dialog.White" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="dialogCornerRadius">20dp</item>
-        <item name="android:windowBackground">@drawable/bg_dialog_white</item>
-        <item name="android:textColor">#101216</item>
-        <item name="android:textColorPrimary">#101216</item>
-        <item name="android:textColorSecondary">#5F6368</item>
-        <item name="android:textColorAlertDialogListItem">#101216</item>
-        <item name="textColorAlertDialogListItem">#101216</item>
         <item name="android:colorAccent">#6750A4</item>
-        <item name="android:editTextStyle">@style/XingChen.DialogEditText.White</item>
-        <item name="android:windowAnimationStyle">@style/HkDialogFade</item>
-        <item name="buttonBarPositiveButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="buttonBarNegativeButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="buttonBarNeutralButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="android:buttonBarPositiveButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="android:buttonBarNegativeButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="android:buttonBarNeutralButtonStyle">@style/XingChen.DialogButton.IOS</item>
 
         <!-- 统一弹窗语义色 -->
         <item name="dialogSurface">@drawable/bg_dialog_white</item>
@@ -605,12 +593,6 @@
         <item name="dialogInputSurface">@drawable/bg_dialog_input_white</item>
         <item name="dialogDivider">#1F000000</item>
         <item name="dialogCardSurface">@drawable/dialog_option_card_light</item>
-        <item name="buttonBarPositiveButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="buttonBarNegativeButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="buttonBarNeutralButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="android:buttonBarPositiveButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="android:buttonBarNegativeButtonStyle">@style/XingChen.DialogButton.IOS</item>
-        <item name="android:buttonBarNeutralButtonStyle">@style/XingChen.DialogButton.IOS</item>
         <item name="colorSurface">#FFFFFF</item>
         <item name="colorSurfaceVariant">#FFFFFF</item>
         <item name="colorOnSurface">#101216</item>
@@ -806,6 +788,7 @@
     <!-- ========== 弹窗风格 8: M3 深色（Material3 深色配色，无自定义边框） ========== -->
     <style name="ThemeOverlay.FongMi.Dialog.OriginalDark" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="dialogCornerRadius">20dp</item>
+        <item name="android:editTextStyle">@style/XingChen.DialogEditText.Amoled</item>
         <item name="android:windowBackground">@drawable/bg_dialog_original_dark</item>
         <item name="dialogSurface">@drawable/bg_dialog_original_dark</item>
         <item name="dialogSurfaceColor">#1C1B1F</item>

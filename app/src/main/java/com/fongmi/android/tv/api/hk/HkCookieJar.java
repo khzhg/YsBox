@@ -81,8 +81,7 @@ public class HkCookieJar implements CookieJar {
         memory.clear();
         try {
             prefs.edit().clear().apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 清空指定 host 的 Cookie。 */
@@ -91,8 +90,7 @@ public class HkCookieJar implements CookieJar {
         memory.remove(host);
         try {
             prefs.edit().remove(host).apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void persist(String host, List<Cookie> list) {
@@ -106,8 +104,7 @@ public class HkCookieJar implements CookieJar {
                         .append(c.httpOnly()).append("\t").append(c.hostOnly());
             }
             prefs.edit().putString(host, sb.toString()).apply();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private List<Cookie> restore(String host) {
@@ -128,8 +125,7 @@ public class HkCookieJar implements CookieJar {
                 if (Boolean.parseBoolean(p[6])) b.httpOnly();
                 list.add(b.build());
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return list;
     }
 }

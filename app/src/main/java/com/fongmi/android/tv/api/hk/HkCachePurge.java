@@ -50,8 +50,7 @@ public final class HkCachePurge {
             // 触发即落标记：保证同版本内只清这一次；清理若整体抛错，purge 内回滚标记待下版再试
             Prefers.put(KEY_PURGED_FOR_CODE, current);
             Task.execute(HkCachePurge::purge);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static void purge() {
@@ -72,19 +71,16 @@ public final class HkCachePurge {
             // 阶段二：阅读器漫画章节图片缓存（与阶段一不是同一目录，见类注释）。
             deleted += purgeComicChapterCaches();
             done = true;
-        } catch (Throwable ignored) {
-        } finally {
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } finally {
             if (!done) {
                 // 整体失败（连目录都没摸到）：回滚标记，下一个版本再试，不在本版本内反复折腾
                 try {
                     Prefers.put(KEY_PURGED_FOR_CODE, 0);
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             try {
                 SpiderDebug.log("hkpurge", "hk image cache purge deleted=%s done=%s", deleted, done);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -118,14 +114,11 @@ public final class HkCachePurge {
                                 count += deleteChildren(ch);
                                 if (ch.delete()) count++;
                             }
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return count;
     }
 
@@ -153,8 +146,7 @@ public final class HkCachePurge {
                 } else if (f.delete()) {
                     count++;
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return count;
     }

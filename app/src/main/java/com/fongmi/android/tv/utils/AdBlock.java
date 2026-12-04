@@ -39,8 +39,7 @@ public class AdBlock {
                 if (k != null && !k.trim().isEmpty()) clean.add(k.trim());
             }
             keywords = clean;
-        } catch (Exception ignored) {
-        } finally {
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } finally {
             loaded = true;
         }
     }
@@ -57,8 +56,7 @@ public class AdBlock {
                 }
             }
             prefs.edit().remove(LEGACY_KEY_ENABLED).remove(LEGACY_KEY_KEYWORDS).apply();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static void ensureLoaded() {

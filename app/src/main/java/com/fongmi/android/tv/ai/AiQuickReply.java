@@ -92,8 +92,7 @@ public class AiQuickReply {
                     try {
                         com.fongmi.android.tv.ui.dialog.AiChatDialog.show(
                                 ((FragmentActivity) act).getSupportFragmentManager());
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             });
 
@@ -118,8 +117,7 @@ public class AiQuickReply {
             activityHolder = new WeakReference<>(activity);
 
             scheduleAutoDismiss();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static WeakReference<Activity> activityHolder;
@@ -139,8 +137,7 @@ public class AiQuickReply {
                     aView.setText(answer == null || answer.isEmpty() ? "（空回复）" : answer);
                 }
                 scheduleAutoDismiss();
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -158,8 +155,7 @@ public class AiQuickReply {
                 ViewGroup parent = (ViewGroup) root.getParent();
                 if (parent != null) parent.removeView(root);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         overlayRef = null;
         activityHolder = null;
     }

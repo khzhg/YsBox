@@ -118,6 +118,31 @@ public class ActionSpec {
     public String url = "";
     /** webview 的文字缩放百分比。 */
     public int textZoom = 0;
+    /** browser 类型：是否显示地址栏。 */
+    public boolean bar;
+    /** browser 类型：是否允许横竖屏旋转。 */
+    public boolean rotate;
+    /** browser 类型：页面缩放比例（0.x）。 */
+    public float scale;
+    /** browser 类型：是否显示底部按钮。 */
+    public boolean showButton = true;
+    /** msgbox 类型：富文本内容（HTML）。 */
+    public String htmlMsg = "";
+    /** msgbox 类型：图片网址。 */
+    public String msgImageUrl = "";
+    /** order 类型：待排序的数据项。 */
+    public final List<Item> orderData = new ArrayList<>();
+    /** download 类型：下载项（name/url）与请求头。 */
+    public final List<Item> downloadItems = new ArrayList<>();
+    public org.json.JSONObject downloadHeaders;
+    /** remote 类型：远程推送的条目（name/id）。 */
+    public final List<Item> remoteItems = new ArrayList<>();
+    /** comment 类型：评论列表（title/subtitle/logo/content/remarks）。 */
+    public final List<Item> comments = new ArrayList<>();
+    public String subtitle = "";
+    public String remarks = "";
+    /** input 类型：图片点击取坐标返回时用的字段名。 */
+    public String coordId = "";
 
     /** 一项（输入项 / 菜单项）。 */
     public static class Item {
@@ -132,6 +157,22 @@ public class ActionSpec {
         public String help = "";
         public String validation = "";
         public int inputType = 0;
+        /** multiInputX 高级类型：多选项 / 列数 / 宽度。 */
+        public boolean multiSelect;
+        public int selectColumn;
+        public int selectWidth;
+        public boolean onlyQuickSelect;
+        public boolean multiLine;
+        public int multiLineCount;
+        /** order 排序项 id。 */
+        public String itemId = "";
+        /** download 项的网址。 */
+        public String itemUrl = "";
+        /** comment 项：头像 / 副标题(评分) / 内容 / 时间。 */
+        public String logo = "";
+        public String subtitle = "";
+        public String content = "";
+        public String date = "";
     }
 
     /** 解析条目 id。解析失败返回 null，调用方应退回普通点击行为。 */
@@ -182,9 +223,62 @@ public class ActionSpec {
         a.toast = str(o, "toast", "");
         a.url = str(o, "url", "");
         a.textZoom = o.optInt("textZoom", 0);
+        a.bar = o.optBoolean("bar", false);
+        a.rotate = o.optBoolean("rotate", false);
+        a.scale = (float) o.optDouble("scale", 0);
+        a.showButton = !o.has("button") || o.optInt("button", 1) != 0;
+        a.htmlMsg = str(o, "htmlMsg", "");
+        a.msgImageUrl = str(o, "msgImageUrl", "");
+        // msgbox 的图片字段脚本里就叫 imageUrl，与 input 的图片共用名字，
+        // 这里按类型分流：msgbox 时把它当消息配图。
+        if ("msgbox".equals(a.type) && TextUtils.isEmpty(a.msgImageUrl)) {
+            a.msgImageUrl = str(o, "imageUrl", "");
+        }
+        a.coordId = str(o, "coordId", "");
+        a.subtitle = str(o, "subtitle", "");
+        a.remarks = str(o, "remarks", "");
         fillItems(a.input, o.optJSONArray("input"));
         fillItems(a.option, o.optJSONArray("option"));
         fillData(a.data, o.optJSONObject("data"));
+        fillItems(a.orderData, o.optJSONArray("data"));
+        // download：data 可能是 {items:[...], headers:{}} 结构
+        JSONObject dl = o.optJSONObject("data");
+        if (dl != null && dl.has("items")) {
+            fillItems(a.downloadItems, dl.optJSONArray("items"));
+            a.downloadHeaders = dl.optJSONObject("headers");
+        }
+        // remote：url 是 JSON 字符串数组
+        String remoteUrl = str(o, "url", "");
+        if ("remote".equals(a.type) && !TextUtils.isEmpty(remoteUrl)) {
+            try {
+                JSONArray ra = new JSONArray(remoteUrl);
+                for (int i = 0; i < ra.length(); i++) {
+                    JSONObject ro = ra.optJSONObject(i);
+                    if (ro == null) continue;
+                    Item it = new Item();
+                    it.name = str(ro, "name", "");
+                    it.itemId = str(ro, "id", "");
+                    it.itemUrl = it.itemId;
+                    a.remoteItems.add(it);
+                }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        }
+        // comment：list 数组
+        JSONArray comments = o.optJSONArray("list");
+        if ("comment".equals(a.type) && comments != null) {
+            for (int i = 0; i < comments.length(); i++) {
+                JSONObject co = comments.optJSONObject(i);
+                if (co == null) continue;
+                Item it = new Item();
+                it.itemId = str(co, "id", "");
+                it.name = str(co, "title", "");
+                it.subtitle = str(co, "subtitle", "");
+                it.logo = str(co, "logo", "");
+                it.content = str(co, "content", "");
+                it.date = str(co, "remarks", "");
+                a.comments.add(it);
+            }
+        }
         return a;
     }
 
@@ -204,6 +298,14 @@ public class ActionSpec {
                 it.help = str(jo, "help", "");
                 it.validation = str(jo, "validation", "");
                 it.inputType = jo.optInt("inputType", 0);
+                it.multiSelect = jo.optBoolean("multiSelect", false);
+                it.selectColumn = jo.optInt("selectColumn", 0);
+                it.selectWidth = jo.optInt("selectWidth", 0);
+                it.onlyQuickSelect = jo.optBoolean("onlyQuickSelect", false);
+                it.multiLine = jo.has("multiLine");
+                it.multiLineCount = jo.optInt("multiLine", 0);
+                it.itemId = str(jo, "id", "");
+                it.itemUrl = str(jo, "url", str(jo, "id", ""));
                 out.add(it);
             } else if (raw != null) {
                 // 简写形式 "菜单3$menu3"
@@ -251,6 +353,11 @@ public class ActionSpec {
         return "menu".equals(type);
     }
 
+    /** select 多选菜单：option 带 selected 标记，渲染成复选框，需点确定提交。 */
+    public boolean isSelect() {
+        return "select".equals(type);
+    }
+
     public boolean isWebView() {
         return "webview".equals(type);
     }
@@ -265,6 +372,30 @@ public class ActionSpec {
 
     public boolean isEdit() {
         return "edit".equals(type);
+    }
+
+    public boolean isOrder() {
+        return "order".equals(type);
+    }
+
+    public boolean isBrowser() {
+        return "browser".equals(type);
+    }
+
+    public boolean isDownload() {
+        return "download".equals(type);
+    }
+
+    public boolean isRemote() {
+        return "remote".equals(type);
+    }
+
+    public boolean isFloatPlay() {
+        return "floatPlay".equals(type);
+    }
+
+    public boolean isComment() {
+        return "comment".equals(type);
     }
 
     @Override

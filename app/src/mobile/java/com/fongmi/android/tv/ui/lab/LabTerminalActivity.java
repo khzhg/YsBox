@@ -227,8 +227,7 @@ public class LabTerminalActivity extends AppCompatActivity {
         for (byte[] b : copy) {
             try {
                 LabRunner.writeStdin(runKey, b);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -242,8 +241,7 @@ public class LabTerminalActivity extends AppCompatActivity {
                     final String s = new String(cbuf, 0, n);
                     runOnUiThread(() -> append(s));
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             // 只清自己这一代的进程引用：新 shell 已接管时，旧 pump 退出不许把新进程置空
             if (process == p) {
                 process = null;
@@ -336,8 +334,7 @@ public class LabTerminalActivity extends AppCompatActivity {
                 }
                 startShell();
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void navigateHistory(int direction) {

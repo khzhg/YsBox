@@ -143,8 +143,7 @@ public final class IsoPageCache implements RemoteIsoSource {
             }
             try {
                 page(index);
-            } catch (IOException ignored) {
-            }
+            } catch (IOException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 

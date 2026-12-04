@@ -41,8 +41,7 @@ public class JsLoader {
         if (spider != null) {
             try {
                 spider.destroy();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 

@@ -115,8 +115,7 @@ public class HkUpdateLogPopup {
                 }
                 if (!TextUtils.isEmpty(log.title) || !log.records.isEmpty()) logs.add(log);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return logs;
     }
 

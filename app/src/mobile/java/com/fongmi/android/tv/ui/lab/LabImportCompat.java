@@ -1139,8 +1139,7 @@ public final class LabImportCompat {
             JSONObject pj = null;
             try {
                 pj = new JSONObject(new String(pkgJsonFiles.get(npmEntry), java.nio.charset.StandardCharsets.UTF_8));
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (pj != null && isNpmPackageJson(pj)) {
                 ImportItem it = fromNodeProject(pj, npmEntry, names);
                 if (it.command == null || it.command.trim().isEmpty()) {

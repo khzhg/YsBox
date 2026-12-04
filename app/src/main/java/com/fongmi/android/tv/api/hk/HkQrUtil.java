@@ -46,8 +46,7 @@ public class HkQrUtil {
             } catch (Throwable t) {
                 try {
                     ToastUtil.show(activity, "处理失败", Toast.LENGTH_SHORT);
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         });
     }
@@ -119,8 +118,7 @@ public class HkQrUtil {
                         activity.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("scan", content));
                 ToastUtil.show(activity, "已复制", Toast.LENGTH_SHORT);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             dialog.dismiss();
         });
         buttons.addView(btnCopy);

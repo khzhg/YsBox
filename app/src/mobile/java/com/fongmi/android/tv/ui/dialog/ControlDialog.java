@@ -148,8 +148,7 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
             // 未激活轨道给个低透明度同色，避免默认灰与主题色打架
             binding.speed.setTrackInactiveTintList(ColorStateList.valueOf(
                     (accent & 0x00FFFFFF) | 0x40000000));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     @Override

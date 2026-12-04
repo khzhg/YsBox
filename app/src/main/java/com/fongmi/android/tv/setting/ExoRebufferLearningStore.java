@@ -96,8 +96,7 @@ final class ExoRebufferLearningStore {
         entries.clear();
         try {
             backend.clear();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     synchronized int entryCount(long nowEpochMs) {
@@ -120,8 +119,7 @@ final class ExoRebufferLearningStore {
             entries.clear();
             try {
                 backend.clear();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return;
         }
         entries.putAll(decoded.entries());
@@ -169,8 +167,7 @@ final class ExoRebufferLearningStore {
         try {
             if (entries.isEmpty()) backend.clear();
             else backend.write(encode(entries.values()));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static DecodeResult decode(String raw) {

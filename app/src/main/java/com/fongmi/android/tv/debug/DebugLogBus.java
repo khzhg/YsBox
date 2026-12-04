@@ -209,8 +209,7 @@ public class DebugLogBus {
             for (Listener l : new ArrayList<>(listeners)) {
                 try {
                     l.onCleared();
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         });
     }

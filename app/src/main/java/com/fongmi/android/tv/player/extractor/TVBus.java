@@ -39,8 +39,7 @@ public class TVBus implements Source.Extractor, Listener {
             tvcore = new TVCore(getPath(core.getSo())).listener(this).auth(core.getAuth()).name(core.getName()).pass(core.getPass()).domain(core.getDomain()).broker(core.getBroker());
             for (Core.Option option : core.getOption()) tvcore.option(option.getKey(), option.getValues());
             tvcore.serv(0).play(8902).mode(1).init();
-        } catch (Exception ignored) {
-        } finally {
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } finally {
             App.get().setHook(null);
         }
     }

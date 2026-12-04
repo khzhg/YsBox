@@ -57,6 +57,30 @@ public class ComicReaderActivity extends AppCompatActivity {
     private TextView pageBar;
     private LinearLayout bottomBar;
     private boolean uiVisible = true;
+
+    // ===== 主题配色（与小说阅读器同一套：羊皮纸/白纸/护眼绿/夜间）=====
+    /** 正文/图片区底色 */
+    private int themeBg = 0xFF1A1A1A;
+    /** 顶栏与底栏底色 */
+    private int chromeBg = 0xFF262626;
+    /** 顶栏底栏文字色 */
+    private int chromeFg = 0xFFC8C8C8;
+    /** 工具卡片底色 */
+    private int cardBg = 0xFF373737;
+    /** 强调色（章节名、进度） */
+    private int accentColor = 0xFF7BA7F0;
+    /** 当前主题：0羊皮纸 1白纸 2护眼绿 3夜间 */
+    private int themeIndex = 3;
+    /** 顶/底栏引用（切主题统一刷新） */
+    private View topPanelView;
+    private View bottomPanelView;
+    /** 工具栏卡片集合（切主题统一刷新） */
+    private final java.util.List<View> toolButtons = new java.util.ArrayList<>();
+    /** 根布局 */
+    private FrameLayout rootView;
+    /** 翻页进度条与百分比 */
+    private android.widget.SeekBar progressBar;
+    private TextView progressText;
     /** 满屏适宽（true=自适应屏宽，false=原图尺寸可放大） */
     private boolean fitWidth = true;
     /** 全屏深浸 */
@@ -81,12 +105,24 @@ public class ComicReaderActivity extends AppCompatActivity {
     private android.content.SharedPreferences prefs;
     /** 正在拉本章图片（防重复请求） */
     private boolean loadingImages;
+    /** 横向翻页吸附器（PagerSnapHelper 会占用 OnFlingListener，须持有引用以便解绑）。 */
+    private androidx.recyclerview.widget.SnapHelper snapHelper;
+    /** 正在自动续接下一章（防止触底重复触发）。 */
+    private boolean autoNexting;
     /** 图片 Referer 兜底（防盗链图源需要） */
     private String referer = "";
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Android 14 预测式返回(enableOnBackInvokedCallback=true)下系统返回不再走
+        // onBackPressed/onKeyDown，必须用 OnBackPressedDispatcher 才能拦截。
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (backToHomeIfDisabled()) return;
+                finish();
+            }
+        });
         loadPrefs();
         String id = getIntent().getStringExtra(EXTRA_ID);
         session = ReadingSession.get(id);
@@ -96,6 +132,7 @@ public class ComicReaderActivity extends AppCompatActivity {
             return;
         }
         buildUi();
+        applyTheme();
         // 图片 Referer：优先用会话里的，兜底用站点地址（防盗链必需）
         referer = session.referer == null ? "" : session.referer;
         if (TextUtils.isEmpty(referer) && !TextUtils.isEmpty(session.pageUrl)) {
@@ -105,98 +142,218 @@ public class ComicReaderActivity extends AppCompatActivity {
         isFs = true;
         com.fongmi.android.tv.utils.Util.hideSystemUI(this);
         if (horizontal) applyDirection();
-        loadChapter();
+        // 漫画直达：会话标记 pendingDetail 时，先显示加载态，后台补全章节表后再拉本章图片
+        // （与小说同构：用户看到的就是漫画阅读页，没有详情页中转）
+        if (session.pendingDetail) loadDetailInBackground();
+        else loadChapter();
+    }
+
+    /**
+     * 漫画直达：后台拉详情页补全章节表。
+     *
+     * 小说阅读器走同样的路径——分类页点条目时只带 siteKey + vodId，
+     * 章节列表由阅读器自己 detailContent 补全，避免详情页中转闪一下。
+     * 漫画这里多一步：补全章节后还要对首章调 playerContent 拿图片列表。
+     */
+    private void loadDetailInBackground() {
+        titleBar.setText(session.bookTitle);
+        pageBar.setText("正在加载目录…");
+        com.fongmi.android.tv.utils.Task.execute(() -> {
+            Throwable err = null;
+            try {
+                com.fongmi.android.tv.bean.Result result =
+                        com.fongmi.android.tv.api.SiteApi.detailContent(
+                                session.pendingSiteKey, session.pendingVodId);
+                com.fongmi.android.tv.bean.Vod vod = result == null ? null : result.getVod();
+                java.util.List<com.fongmi.android.tv.bean.Flag> flags = vod == null ? null : vod.getFlags();
+                com.fongmi.android.tv.bean.Flag active = null;
+                if (flags != null) {
+                    for (com.fongmi.android.tv.bean.Flag f : flags) {
+                        if (f != null && f.getEpisodes() != null && !f.getEpisodes().isEmpty()) {
+                            active = f;
+                            break;
+                        }
+                    }
+                }
+                if (active != null && vod != null) {
+                    java.util.List<ReadingSession.Chapter> chapters = new ArrayList<>();
+                    for (com.fongmi.android.tv.bean.Episode ep : active.getEpisodes()) {
+                        if (ep == null) continue;
+                        chapters.add(new ReadingSession.Chapter(ep.getName(), ep.getUrl()));
+                    }
+                    if (!chapters.isEmpty()) {
+                        session.chapters = chapters;
+                        session.chapterIndex = 0;
+                        session.chapterUrl = chapters.get(0).url;
+                        session.playFlag = active.getFlag() == null ? "" : active.getFlag();
+                        session.detailId = vod.getId() == null ? "" : vod.getId();
+                        session.siteKey = session.pendingSiteKey;
+                        if (!TextUtils.isEmpty(vod.getName())) session.bookTitle = vod.getName();
+                        if (!TextUtils.isEmpty(vod.getPic())) session.coverUrl = vod.getPic();
+                        session.pendingDetail = false;
+                    }
+                }
+            } catch (Throwable e) {
+                err = e;
+            }
+            final Throwable finalErr = err;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (session.pendingDetail) {
+                    pageBar.setText("加载目录失败"
+                            + (finalErr == null ? "" : "：" + finalErr.getMessage()));
+                    return;
+                }
+                titleBar.setText(session.bookTitle);
+                loadChapter();
+            });
+        });
     }
 
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#121212"));
+        rootView = root;
+        root.setBackgroundColor(themeBg);
 
         list = new RecyclerView(this);
         list.setLayoutManager(new LinearLayoutManager(this));
-        list.setBackgroundColor(Color.parseColor("#121212"));
+        list.setBackgroundColor(themeBg);
         adapter = new ComicAdapter();
         list.setAdapter(adapter);
         root.addView(list, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // 顶部信息条
+        // ===== 顶栏：与小说阅读器同结构 —— 书名加粗 + 章节名强调色 =====
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.VERTICAL);
-        top.setBackgroundColor(0xCC000000);
-        top.setPadding(dp(14), dp(10), dp(14), dp(10));
+        top.setBackgroundColor(chromeBg);
+        top.setPadding(dp(16), dp(14), dp(16), dp(12));
+        top.setElevation(dp(3));
 
         titleBar = new TextView(this);
-        titleBar.setTextColor(Color.WHITE);
-        titleBar.setTextSize(15);
+        titleBar.setTextColor(chromeFg);
+        titleBar.setTextSize(16);
+        titleBar.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         titleBar.setSingleLine(true);
         titleBar.setEllipsize(TextUtils.TruncateAt.END);
         top.addView(titleBar);
 
         pageBar = new TextView(this);
-        pageBar.setTextColor(0xFFAAAAAA);
+        pageBar.setTextColor(accentColor);
         pageBar.setTextSize(12);
-        pageBar.setPadding(0, dp(2), 0, 0);
+        pageBar.setPadding(0, dp(3), 0, 0);
+        pageBar.setSingleLine(true);
+        pageBar.setEllipsize(TextUtils.TruncateAt.END);
         top.addView(pageBar);
 
         FrameLayout.LayoutParams topLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         topWrap = top;
+        topPanelView = top;
         root.addView(top, topLp);
 
-        // 底部操作条
-        bottomBar = new LinearLayout(this);
-        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setBackgroundColor(0xCC000000);
-        bottomBar.setPadding(dp(8), dp(8), dp(8), dp(8));
-        bottomBar.addView(action("\u4e0a\u4e00\u7ae0", v -> switchChapter(-1)));
-        bottomBar.addView(action("\u76ee\u5f55", v -> showChapters()));
-        bottomBar.addView(action("\u4e0b\u4e00\u7ae0", v -> switchChapter(1)));
+        // ===== 底栏：进度条 + 卡片工具（与小说完全同构）=====
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.VERTICAL);
+        bottom.setBackgroundColor(chromeBg);
+        bottom.setPadding(dp(14), dp(10), dp(14), dp(12));
+        bottom.setElevation(dp(3));
 
-        LinearLayout toolBar = new LinearLayout(this);
-        toolBar.setOrientation(LinearLayout.HORIZONTAL);
-        toolBar.setBackgroundColor(0xCC000000);
-        toolBar.setPadding(dp(8), 0, dp(8), dp(8));
-        toolBar.addView(action("\u8df3\u9875", v -> showPageJump()));
-        toolBar.addView(action("\u5bbd\u5ea6", v -> toggleFitWidth()));
-        toolBar.addView(action("\u5168\u5c4f", v -> toggleFullscreen()));
-        toolBar.addView(action("\u66f4\u591a", v -> showComicMore()));
+        // 进度行：翻页进度条 + 百分比
+        LinearLayout progressRow = new LinearLayout(this);
+        progressRow.setOrientation(LinearLayout.HORIZONTAL);
+        progressRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        // 两块合成一个容器再加进 root：同一个 View 只能有一个父容器
+        progressBar = new android.widget.SeekBar(this);
+        progressBar.setMax(100);
+        progressBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
+                if (fromUser && adapter != null) {
+                    int total = adapter.getItemCount();
+                    if (total > 0) list.scrollToPosition(Math.min(total - 1, total * p / 100));
+                }
+            }
+
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) { }
+        });
+        progressRow.addView(progressBar,
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        progressText = new TextView(this);
+        progressText.setTextColor(chromeFg);
+        progressText.setTextSize(12);
+        progressText.setPadding(dp(10), 0, 0, 0);
+        progressText.setText("0%");
+        progressRow.addView(progressText);
+        bottom.addView(progressRow);
+
+        // 两行卡片工具：第一行 4 个高频键，第二行 6 个常用功能
+        String[] labels = {"上一章", "目录", "下一章", "宽度",
+                "跳页", "全屏", "主题", "自动", "方向", "更多"};
+        int[] icons = {0x2039, 0x2630, 0x203A, 0x2921,
+                0x0023, 0x25F1, 0x25D0, 0x25B6, 0x21BA, 0x22EF};
+        Runnable[] actions = {
+                () -> switchChapter(-1),
+                this::showChapters,
+                () -> switchChapter(1),
+                this::toggleFitWidth,
+                this::showPageJump,
+                this::toggleFullscreen,
+                this::cycleTheme,
+                this::toggleAutoScroll,
+                this::toggleDirection,
+                this::showComicMore
+        };
+        for (int start = 0; start < labels.length; start += (start == 0 ? 4 : 6)) {
+            int end = Math.min(start + (start == 0 ? 4 : 6), labels.length);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            if (start > 0) {
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rlp.topMargin = dp(2);
+                row.setLayoutParams(rlp);
+            }
+            for (int i = start; i < end; i++) {
+                final int idx = i;
+                View card = getLayoutInflater().inflate(
+                        com.fongmi.android.tv.R.layout.novel_tool_item, row, false);
+                TextView icon = card.findViewById(com.fongmi.android.tv.R.id.tool_icon);
+                TextView name = card.findViewById(com.fongmi.android.tv.R.id.tool_name);
+                icon.setText(String.valueOf((char) icons[i]));
+                name.setText(labels[i]);
+                card.setBackgroundColor(cardBg);
+                icon.setTextColor(chromeFg);
+                name.setTextColor(chromeFg);
+                card.setOnClickListener(v -> actions[idx].run());
+                if (!toolButtons.contains(card)) toolButtons.add(card);
+                row.addView(card, new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            bottom.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
         LinearLayout botWrap = new LinearLayout(this);
         botWrap.setOrientation(LinearLayout.VERTICAL);
-        botWrap.addView(bottomBar);
-        botWrap.addView(toolBar);
+        botWrap.addView(bottom);
+        bottomBar = bottom;
+        bottomPanelView = bottom;
         bottomWrap = botWrap;
 
         FrameLayout.LayoutParams botWrapLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         root.addView(botWrap, botWrapLp);
 
-        // 轻点正文收起/展开上下栏
-        list.setOnTouchListener(new android.view.View.OnTouchListener() {
-            private float dx0, dy0;
-            private long t0;
+        // 功能栏默认隐藏；轻点图片即可呼出/收起（沉浸看图）
+        topWrap.setVisibility(View.GONE);
+        botWrap.setVisibility(View.GONE);
 
-            @Override
-            public boolean onTouch(View v, android.view.MotionEvent e) {
-                switch (e.getActionMasked()) {
-                    case android.view.MotionEvent.ACTION_DOWN -> {
-                        dx0 = e.getX();
-                        dy0 = e.getY();
-                        t0 = System.currentTimeMillis();
-                    }
-                    case android.view.MotionEvent.ACTION_UP -> {
-                        float ddx = Math.abs(e.getX() - dx0);
-                        float ddy = Math.abs(e.getY() - dy0);
-                        if (ddx < dp(12) && ddy < dp(12) && System.currentTimeMillis() - t0 < 300) togglePanel();
-                    }
-                    default -> {
-                    }
-                }
-                return false;
-            }
-        });
+        // 轻点图片切换上下栏：由 Adapter 里 ImageView 的 OnClickListener 处理
+        // （此处不再挂 RecyclerView 的 OnTouch，避免与图片点击双重触发；长按存图在 ImageView 上）
 
         // 滚到底部自动衔接下一章
         list.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
@@ -240,10 +397,15 @@ public class ComicReaderActivity extends AppCompatActivity {
         if (session == null) return;
         titleBar.setText(session.bookTitle);
         List<String> imgs = resolveImages();
-        adapter.submit(imgs, session.pageUrl);
+        if (!autoNexting) {
+            // 正常切章：整表替换
+            adapter.submit(imgs, session.pageUrl);
+        }
         pageBar.setText(chapterLabel() + "   " + imgs.size() + " \u5f20");
-        int start = Math.max(0, Math.min(session.startPage, imgs.size() - 1));
-        if (start > 0) list.scrollToPosition(start);
+        if (!autoNexting) {
+            int start = Math.max(0, Math.min(session.startPage, imgs.size() - 1));
+            if (start > 0) list.scrollToPosition(start);
+        }
         saveProgress(imgs.size());
         // 图片为空：按章节地址现取（切章后最常见，会话里不会随章带图）
         if (imgs.isEmpty()) requestChapterImages();
@@ -297,9 +459,15 @@ public class ComicReaderActivity extends AppCompatActivity {
                     return;
                 }
                 session.images = imgs;
-                adapter.submit(imgs, session.pageUrl);
+                if (autoNexting) {
+                    // 自动续接：追加到列表末尾，用户继续往下滑就是新章，无感衔接
+                    adapter.append(imgs, session.pageUrl);
+                } else {
+                    adapter.submit(imgs, session.pageUrl);
+                }
                 pageBar.setText(chapterLabel() + "   " + imgs.size() + " \u5f20");
-                list.scrollToPosition(0);
+                if (!autoNexting) list.scrollToPosition(0);
+                autoNexting = false;
                 saveProgress(imgs.size());
             });
         });
@@ -360,7 +528,7 @@ public class ComicReaderActivity extends AppCompatActivity {
             ReadingSession.Chapter c = session.chapters.get(i);
             names[i] = TextUtils.isEmpty(c.name) ? ("\u7b2c" + (i + 1) + "\u7ae0") : c.name;
         }
-        new androidx.appcompat.app.AlertDialog.Builder(this)
+        themeDialog()
                 .setTitle("\u76ee\u5f55")
                 .setSingleChoiceItems(names, session.chapterIndex, (d, which) -> {
                     session.chapterIndex = which;
@@ -395,6 +563,50 @@ public class ComicReaderActivity extends AppCompatActivity {
         }
     }
 
+    /** 轮换四主题（羊皮纸→白纸→护眼绿→夜间），并持久化。 */
+    private void cycleTheme() {
+        themeIndex = (themeIndex + 1) % 4;
+        applyTheme();
+        savePrefs();
+        Toast.makeText(this, "主题：" + themeName(), Toast.LENGTH_SHORT).show();
+    }
+
+    private String themeName() {
+        switch (themeIndex) {
+            case 1: return "白纸";
+            case 2: return "护眼绿";
+            case 3: return "夜间";
+            default: return "羊皮纸";
+        }
+    }
+
+    /**
+     * 应用当前主题：配色表与小说阅读器完全一致。
+     * 漫画默认夜间（themeIndex=3），看彩图不刺眼。
+     */
+    private void applyTheme() {
+        switch (themeIndex) {
+            case 1 -> { themeBg = 0xFFFFFFFF; chromeBg = 0xFFF2F2F2; chromeFg = 0xFF444444; cardBg = 0xFFE2E2E2; accentColor = 0xFF2F7CF6; }
+            case 2 -> { themeBg = 0xFFCCE8CF; chromeBg = 0xFFDCEBDD; chromeFg = 0xFF2F4F3F; cardBg = 0xFFC6DDC8; accentColor = 0xFF1B7A4B; }
+            case 3 -> { themeBg = 0xFF1A1A1A; chromeBg = 0xFF262626; chromeFg = 0xFFC8C8C8; cardBg = 0xFF373737; accentColor = 0xFF7BA7F0; }
+            default -> { themeBg = 0xFFF5F2E8; chromeBg = 0xFFEDE3CB; chromeFg = 0xFF5B5344; cardBg = 0xFFDED2B4; accentColor = 0xFF2F7CF6; }
+        }
+        if (rootView != null) rootView.setBackgroundColor(themeBg);
+        if (list != null) list.setBackgroundColor(themeBg);
+        if (topPanelView != null) topPanelView.setBackgroundColor(chromeBg);
+        if (bottomPanelView != null) bottomPanelView.setBackgroundColor(chromeBg);
+        if (titleBar != null) titleBar.setTextColor(chromeFg);
+        if (pageBar != null) pageBar.setTextColor(accentColor);
+        if (progressText != null) progressText.setTextColor(chromeFg);
+        for (View card : toolButtons) {
+            card.setBackgroundColor(cardBg);
+            TextView icon = card.findViewById(com.fongmi.android.tv.R.id.tool_icon);
+            TextView name = card.findViewById(com.fongmi.android.tv.R.id.tool_name);
+            if (icon != null) icon.setTextColor(chromeFg);
+            if (name != null) name.setTextColor(chromeFg);
+        }
+    }
+
     /** 切换适宽 / 原图（原图模式可以双指放大看细节）。 */
     private void toggleFitWidth() {
         fitWidth = !fitWidth;
@@ -412,15 +624,14 @@ public class ComicReaderActivity extends AppCompatActivity {
         android.widget.EditText input = new android.widget.EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         input.setHint("1 - " + total);
-        new androidx.appcompat.app.AlertDialog.Builder(this)
+        themeDialog()
                 .setTitle("跳页")
                 .setView(input)
                 .setPositiveButton("跳转", (d, w) -> {
                     int target = 1;
                     try {
                         target = Integer.parseInt(input.getText().toString().trim());
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     target = Math.max(1, Math.min(target, total));
                     list.scrollToPosition(target - 1);
                     session.startPage = target - 1;
@@ -430,14 +641,18 @@ public class ComicReaderActivity extends AppCompatActivity {
     }
 
     /** 滚到本章底部：提示衔接下一章，不自动跳（防误触）。 */
+    /** 触底：静默自动续接下一章（不弹提示，像连续长图一样往下读）。 */
     private void onReachBottom() {
-        if (bottomReached) return;
+        if (autoNexting || loadingImages) return;
         boolean hasNext = session.chapters != null
                 && session.chapterIndex < session.chapters.size() - 1;
         if (!hasNext) return;
-        bottomReached = true;
-        Toast.makeText(this, "已到本章末尾，可点「下一章」继续", Toast.LENGTH_SHORT).show();
-        list.postDelayed(() -> bottomReached = false, 1500);
+        autoNexting = true;
+        // 记住当前已加载的图片数，续接后只滚到新章的起始位置
+        session.chapterIndex++;
+        session.startPage = 0;
+        session.images = new ArrayList<>();
+        loadChapter();
     }
 
     // ==================== 自动滚屏 / 方向 / 设置 ====================
@@ -498,13 +713,20 @@ public class ComicReaderActivity extends AppCompatActivity {
 
     /** 按 horizontal 重建 LayoutManager。 */
     private void applyDirection() {
+        // 归因：SnapHelper 会占用 RecyclerView 的 OnFlingListener，重复 attach 会抛
+        // "An instance of OnFlingListener already set"。切回纵向时必须先解绑。
+        if (snapHelper != null) {
+            snapHelper.attachToRecyclerView(null);
+            snapHelper = null;
+        }
         if (horizontal) {
             androidx.recyclerview.widget.LinearLayoutManager lm =
                     new androidx.recyclerview.widget.LinearLayoutManager(this,
                             androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false);
-            // 横向翻页启用吸附，一屏一页
-            new androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(list);
             list.setLayoutManager(lm);
+            // 横向翻页启用吸附，一屏一页（先设 LayoutManager 再吸附）
+            snapHelper = new androidx.recyclerview.widget.PagerSnapHelper();
+            snapHelper.attachToRecyclerView(list);
         } else {
             androidx.recyclerview.widget.LinearLayoutManager lm =
                     new androidx.recyclerview.widget.LinearLayoutManager(this, TOOL_VERTICAL, false);
@@ -517,15 +739,15 @@ public class ComicReaderActivity extends AppCompatActivity {
     private static final int TOOL_HORIZONTAL = androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL;
     private static final int TOOL_VERTICAL = androidx.recyclerview.widget.LinearLayoutManager.VERTICAL;
 
-    /** 漫画阅读设置面板。 */
+    /** 漫画阅读设置面板（跟随胶囊背景）。 */
     private void showComicSettings() {
         final String[] speeds = {"慢", "中", "快"};
         final long[] intervals = {100L, 60L, 30L};
-        new androidx.appcompat.app.AlertDialog.Builder(this)
+        themeDialog()
                 .setTitle("漫画设置")
                 .setItems(new String[]{"自动滚屏速度", "翻到第一页"}, (d, w) -> {
                     if (w == 0) {
-                        new androidx.appcompat.app.AlertDialog.Builder(this)
+                        themeDialog()
                                 .setTitle("滚屏速度")
                                 .setItems(speeds, (dd, ww) -> {
                                     autoScrollIntervalMs = intervals[ww];
@@ -543,6 +765,16 @@ public class ComicReaderActivity extends AppCompatActivity {
                 .show();
     }
 
+    // ==================== 主题化弹窗（跟随胶囊背景） ====================
+
+    /**
+     * 统一弹窗构造器：走 App 全局弹窗体系，跟随用户在设置里选的弹窗风格
+     * （胶囊背景/白霜/霓虹/ios 等），与软件其它弹窗观感一致。
+     */
+    private androidx.appcompat.app.AlertDialog.Builder themeDialog() {
+        return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.builder(this);
+    }
+
     // ==================== 设置持久化 ====================
 
     private void loadPrefs() {
@@ -551,8 +783,8 @@ public class ComicReaderActivity extends AppCompatActivity {
             fitWidth = prefs.getBoolean("fit_width", true);
             horizontal = prefs.getBoolean("horizontal", false);
             autoScrollIntervalMs = prefs.getLong("auto_interval", 60L);
-        } catch (Throwable ignored) {
-        }
+            themeIndex = prefs.getInt("theme_index", 3);
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void savePrefs() {
@@ -562,9 +794,9 @@ public class ComicReaderActivity extends AppCompatActivity {
                     .putBoolean("fit_width", fitWidth)
                     .putBoolean("horizontal", horizontal)
                     .putLong("auto_interval", autoScrollIntervalMs)
+                    .putInt("theme_index", themeIndex)
                     .apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
 /**
@@ -575,37 +807,81 @@ public class ComicReaderActivity extends AppCompatActivity {
      */
     private void showComicMore() {
         String[] items = {
-                "自动滚屏",
-                "阅读方向（纵向 / 横向）",
-                "滚屏速度",
-                "缩放到适应",
-                "复制当前页地址",
-                "回到本章第一张",
-                "重新加载本章"
+                "\u4e0a\u4e00\u7ae0",
+                "\u4e0b\u4e00\u7ae0",
+                "\u76ee\u5f55\uff08\u7ae0\u8282\u5217\u8868\uff09",
+                "\u8df3\u5230\u6307\u5b9a\u9875",
+                "\u81ea\u52a8\u6eda\u5c4f",
+                "\u9605\u8bfb\u65b9\u5411\uff08\u7eb5\u5411 / \u6a2a\u5411\uff09",
+                "\u6eda\u5c4f\u901f\u5ea6",
+                "\u7f29\u653e\u5230\u9002\u5e94",
+                "\u4e3b\u9898\u5207\u6362",
+                "\u4fdd\u5b58\u5f53\u524d\u9875\u5230\u76f8\u518c",
+                "\u590d\u5236\u5f53\u524d\u9875\u5730\u5740",
+                "\u56de\u5230\u672c\u7ae0\u7b2c\u4e00\u5f20",
+                "\u91cd\u65b0\u52a0\u8f7d\u672c\u7ae0",
+                "\u7ae0\u8282\u8fdb\u5ea6\u4fe1\u606f"
         };
-        new androidx.appcompat.app.AlertDialog.Builder(this)
+        themeDialog()
                 .setTitle("更多")
                 .setItems(items, (d, w) -> {
                     switch (w) {
-                        case 0 -> toggleAutoScroll();
-                        case 1 -> toggleDirection();
-                        case 2 -> showComicSettings();
-                        case 3 -> {
+                        case 0 -> switchChapter(-1);
+                        case 1 -> switchChapter(1);
+                        case 2 -> showChapters();
+                        case 3 -> showPageJump();
+                        case 4 -> toggleAutoScroll();
+                        case 5 -> toggleDirection();
+                        case 6 -> showComicSettings();
+                        case 7 -> {
                             zoom = 1f;
                             fitWidth = true;
                             adapter.notifyDataSetChanged();
                             Toast.makeText(this, "已恢复适应屏宽", Toast.LENGTH_SHORT).show();
                         }
-                        case 4 -> copyCurrentPage();
-                        case 5 -> list.scrollToPosition(0);
-                        case 6 -> {
+                        case 8 -> cycleTheme();
+                        case 9 -> saveCurrentVisiblePage();
+                        case 10 -> copyCurrentPage();
+                        case 11 -> list.scrollToPosition(0);
+                        case 12 -> {
                             session.images = new ArrayList<>();
                             loadChapter();
                         }
+                        case 13 -> showProgressInfo();
                         default -> {
                         }
                     }
                 })
+                .show();
+    }
+
+    /** 保存当前可见页到相册。 */
+    private void saveCurrentVisiblePage() {
+        androidx.recyclerview.widget.LinearLayoutManager lm =
+                (androidx.recyclerview.widget.LinearLayoutManager) list.getLayoutManager();
+        if (lm == null) return;
+        int pos = lm.findFirstVisibleItemPosition();
+        java.util.List<String> urls = adapter.snapshot();
+        if (pos < 0 || pos >= urls.size()) {
+            Toast.makeText(this, "当前页无地址", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        saveImage(urls.get(pos), pos + 1);
+    }
+
+    /** 显示当前阅读进度（章节 + 页码 + 总章数）。 */
+    private void showProgressInfo() {
+        int total = session.chapters == null ? 0 : session.chapters.size();
+        int cur = session.chapterIndex + 1;
+        int pages = adapter.getItemCount();
+        String msg = "第 " + cur + " / " + total + " 章"
+                + "\n本章 " + pages + " 张"
+                + "\n方向：" + (horizontal ? "横向翻页" : "纵向长条")
+                + "\n主题：" + themeName();
+        themeDialog()
+                .setTitle("阅读进度")
+                .setMessage(msg)
+                .setPositiveButton("知道了", null)
                 .show();
     }
 
@@ -709,12 +985,24 @@ public class ComicReaderActivity extends AppCompatActivity {
             r.siteKey = session.siteKey;
             r.detailId = session.detailId;
             ReadingStore.save(r);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+    }
+
+    /** 返回：开关关闭时直接清栈回分类页，不经过、不闪现详情页。 */
+    private boolean backToHomeIfDisabled() {
+        try {
+            if (!com.fongmi.android.tv.setting.Setting.isComicReturnDetail()) {
+                com.fongmi.android.tv.ui.activity.VideoActivity.backToHomeCategory(this);
+                return true;
+            }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        return false;
     }
 
     @Override
     public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        // 返回键统一由 OnBackPressedDispatcher 回调处理（兼容 Android 14 预测式返回）。
+        // 这里不重复处理 KEYCODE_BACK，避免低版本上双重 finish。
         // 音量键翻页：横屏看漫画时单手也能翻
         androidx.recyclerview.widget.LinearLayoutManager lm =
                 list == null ? null : (androidx.recyclerview.widget.LinearLayoutManager) list.getLayoutManager();
@@ -763,6 +1051,10 @@ public class ComicReaderActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         autoHandler.removeCallbacksAndMessages(null);
+        // 注意：不要在 onDestroy 里置位 sFinishDetailOnReturn。
+        // 返回时底层详情页 onStart() 早于本阅读器 onDestroy()，此时置位太晚，
+        // 详情页消费不到会残留到下一次，造成"第一次有详情页、后面没有"的错乱。
+        // 置位统一放在 onKeyDown/onBackPressed（返回键按下瞬间）。
         super.onDestroy();
     }
 
@@ -777,6 +1069,15 @@ public class ComicReaderActivity extends AppCompatActivity {
             urls.addAll(data);
             this.pageUrl = pageUrl;
             notifyDataSetChanged();
+        }
+
+        /** 追加一页（自动续接下一章用）：接到末尾并局部刷新，不重建整表。 */
+        void append(List<String> data, String pageUrl) {
+            if (data == null || data.isEmpty()) return;
+            int start = urls.size();
+            urls.addAll(data);
+            if (pageUrl != null && !pageUrl.isEmpty()) this.pageUrl = pageUrl;
+            notifyItemRangeInserted(start, data.size());
         }
 
         /** 当前图片列表副本（复制地址 / 外部消费用，避免外部直接改内部表）。 */
@@ -832,7 +1133,8 @@ public class ComicReaderActivity extends AppCompatActivity {
                 return;
             }
             h.iv.postDelayed(() -> h.pb.setVisibility(View.GONE), 400);
-            // 长按保存到相册
+            // 轻点图片：切换上下栏；长按：保存到相册（两者不冲突）
+            h.iv.setOnClickListener(v -> togglePanel());
             h.iv.setOnLongClickListener(v -> {
                 saveImage(url, position + 1);
                 return true;

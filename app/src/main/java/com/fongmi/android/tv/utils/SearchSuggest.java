@@ -44,8 +44,7 @@ public class SearchSuggest {
                     if (!TextUtils.isEmpty(title)) items.add(Word.Data.create(title));
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return items;
     }
 
@@ -69,13 +68,11 @@ public class SearchSuggest {
         try {
             JsonObject args = item.getAsJsonObject("action").getAsJsonObject("actionArgs");
             title = args.getAsJsonObject("search_keyword").getAsJsonPrimitive("strVal").getAsString();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (!TextUtils.isEmpty(title)) return clean(title);
         try {
             title = item.getAsJsonObject("cell_info").getAsJsonPrimitive("title").getAsString();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return clean(title);
     }
 

@@ -38,9 +38,23 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
     private boolean fixedChipWidth;
     /** 详情页 Flexbox：胶囊宽度随文字长度自适应（短字窄、长字宽），自动换行 */
     private boolean autoWidth;
-    /** 详情页统一胶囊宽度(px)：由全集最宽文字算出，所有胶囊同宽，n 个刚好铺满整行 */
+    /** 详情页统一胶囊宽度(px)：由容器真实宽度算出，所有胶囊同宽，n 个刚好铺满整行 */
     private int uniformChipW;
+    /** 宿主 RecyclerView：用于读取容器真实内容宽度，避免写死屏宽导致右侧留空 */
+    private androidx.recyclerview.widget.RecyclerView hostRv;
     public int getUniformChipW() { return uniformChipW; }
+
+    @Override
+    public void onAttachedToRecyclerView(@NonNull androidx.recyclerview.widget.RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        hostRv = recyclerView;
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull androidx.recyclerview.widget.RecyclerView recyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView);
+        if (hostRv == recyclerView) hostRv = null;
+    }
     public EpisodeAdapter autoWidth() {
         this.autoWidth = true;
         return this;
@@ -87,17 +101,21 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
     public void addAll(List<Episode> items) {
         mItems.clear();
         mItems.addAll(items);
-        if (detailMode) EpisodeTitleCompact.applyForce(items);
-        else EpisodeTitleCompact.apply(items);
+        if (detailMode) {
+            // 完全取消过滤：显示原始完整名称（含字幕组等全部信息）。
+            // 清空 displayName 让 getDisplayName() 回退到 getRawDisplayName()。
+            for (Episode e : items) if (e != null) e.setDisplayName(null);
+        } else {
+            EpisodeTitleCompact.apply(items);
+        }
         uniformChipW = 0; // 集数变了，统一宽度需重算
         notifyDataSetChanged();
     }
 
     /**
      * 计算详情页统一胶囊宽度：
-     *  原则（按用户要求）：先自适应量出最长文字，尽量多放胶囊、左右铺满对齐；
-     *  只有当「放 n 个明显空、再放 1 个只差一点点」时才小幅压缩胶囊宽度换取多放一个；
-     *  绝不出现「一行没铺满却把文字压得显示不全」的情况。
+     *  列数 = min(选项数, 6)，每行严丝合缝铺满容器，左右对齐；
+     *  与文字长度无关，超长文字靠跑马灯，短文字居中。
      * 返回的是每个胶囊的内容宽度（不含 item margin）。
      */
     private int computeUniformChipW(android.widget.TextView sample) {
@@ -108,10 +126,17 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
             names.add(nm == null ? "" : nm);
         }
         int padH = sample.getPaddingLeft() + sample.getPaddingRight();
-        int avail = com.fongmi.android.tv.utils.ResUtil.getScreenWidth()
-                - com.fongmi.android.tv.utils.ResUtil.dp2px(32);
-        // 与分类/筛选/播放队列共用同一套等宽铺满算法（减少重复造轮）
-        return com.fongmi.android.tv.ui.dialog.ChipWidthHelper.uniform(
+        // 用容器真实内容宽度：getWidth 已含 paddingStart/End，需要减掉才是内容区。
+        int avail;
+        if (hostRv != null && hostRv.getWidth() > 0) {
+            avail = hostRv.getWidth() - hostRv.getPaddingStart() - hostRv.getPaddingEnd();
+        } else {
+            // 未测量兜底：屏宽 - 容器 padding(12dp*2)
+            avail = com.fongmi.android.tv.utils.ResUtil.getScreenWidth()
+                    - com.fongmi.android.tv.utils.ResUtil.dp2px(24);
+        }
+        if (avail <= 0) avail = com.fongmi.android.tv.utils.ResUtil.getScreenWidth() * 3 / 4;
+        return com.fongmi.android.tv.ui.dialog.ChipWidthHelper.uniformTight(
                 names, new android.text.TextPaint(sample.getPaint()), padH,
                 avail, com.fongmi.android.tv.utils.ResUtil.dp2px(3) * 2,
                 com.fongmi.android.tv.utils.ResUtil.dp2px(48), 6,
@@ -196,6 +221,7 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
             AdapterEpisodeGridBinding binding = AdapterEpisodeGridBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
             // 弹窗内跟随弹窗风格；详情页/非弹窗才跟随「胶囊背景」(chip_style)
             if (dialogMode) com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(binding.text);
+            else if (autoWidth) com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(binding.text, 8f, false);
             else com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(binding.text, 8f);
             if (autoWidth && uniformChipW <= 0) {
                 // 首次创建时（此时 chip 主题/字号/内边距已就绪）算出统一宽度

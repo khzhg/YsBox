@@ -67,8 +67,7 @@ public class SocketHttpStreamServer implements StreamServer<SocketHttpStreamServ
         stopped = true;
         try {
             if (serverSocket != null) serverSocket.close();
-        } catch (IOException ignored) {
-        }
+        } catch (IOException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     @Override
@@ -80,8 +79,7 @@ public class SocketHttpStreamServer implements StreamServer<SocketHttpStreamServ
                 router.received(new SocketUpnpStream(router.getProtocolFactory(), socket));
             } catch (SocketException e) {
                 break;
-            } catch (IOException ignored) {
-            }
+            } catch (IOException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -144,8 +142,7 @@ public class SocketHttpStreamServer implements StreamServer<SocketHttpStreamServ
             } finally {
                 try {
                     socket.close();
-                } catch (IOException ignored) {
-                }
+                } catch (IOException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
 

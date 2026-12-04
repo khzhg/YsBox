@@ -188,16 +188,14 @@ public class HkListActivity extends AppCompatActivity
             if (!hkLoadingDialog.isShowing() && !isFinishing()) hkLoadingDialog.show();
             hkLoadingWatchdog.removeCallbacks(hkLoadingWatchdogRun);
             hkLoadingWatchdog.postDelayed(hkLoadingWatchdogRun, 60000);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void hideHkLoading() {
         try {
             hkLoadingWatchdog.removeCallbacks(hkLoadingWatchdogRun);
             if (hkLoadingDialog != null && hkLoadingDialog.isShowing()) hkLoadingDialog.dismiss();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     @Override
@@ -322,8 +320,7 @@ public class HkListActivity extends AppCompatActivity
                     o.put("url", url);
                     o.put("pic", "");
                     arr.put(o);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 VideoActivity.startHkPlay(activity, hostRuleTitle(activity), "默认",
                         url, title, title, "", arr.toString(), 0);
             }
@@ -339,8 +336,7 @@ public class HkListActivity extends AppCompatActivity
                     try {
                         HkRule r = new Gson().fromJson(ruleJson, HkRule.class);
                         if (r != null && r.getTitle() != null) ruleTitle = r.getTitle();
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 if (TextUtils.isEmpty(ruleTitle)) {
                     ruleTitle = !TextUtils.isEmpty(film) ? film : hostRuleTitle(activity);
@@ -456,8 +452,7 @@ public class HkListActivity extends AppCompatActivity
                     try {
                         com.github.catvod.crawler.SpiderDebug.log("hk", "merge same-content chapters episodes=%d lines=%d",
                                 episodeCount, mergePlan.lineNames == null ? 0 : mergePlan.lineNames.length);
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 // 多线路展开：章节地址是播放数据（urls/names/headers）时按 names 展开成线路，
                 // 与 8.83 播放器内按集解析、线路序号对所有集统一的语义一致；普通集走原扁平载荷不变
@@ -480,8 +475,7 @@ public class HkListActivity extends AppCompatActivity
                             o.put("url", rawUrls.get(i));
                             o.put("pic", ch.pic == null ? "" : ch.pic);
                             arr.put(o);
-                        } catch (Exception ignored) {
-                        }
+                        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                     payload = arr.toString();
                     firstLineUrl = selUrl;
@@ -493,8 +487,7 @@ public class HkListActivity extends AppCompatActivity
                         try {
                             fromPayload = flagsRoot.getJSONArray("flags").getJSONObject(0)
                                     .getJSONArray("episodes").getJSONObject(selIdx).optString("url", "");
-                        } catch (Exception ignored) {
-                        }
+                        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                     firstLineUrl = !TextUtils.isEmpty(fromPayload) ? fromPayload
                             : expandedUrl(playDatas.get(selIdx), rawUrls.get(selIdx), 0);
@@ -567,8 +560,7 @@ public class HkListActivity extends AppCompatActivity
                         try {
                             HkRule r = new Gson().fromJson(request.ruleJson, HkRule.class);
                             if (r != null && !TextUtils.isEmpty(r.getTitle())) ruleTitle = r.getTitle();
-                        } catch (Exception ignored) {
-                        }
+                        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                     s.sourceName = ruleTitle;
                     s.ruleTitle = ruleTitle;
@@ -801,8 +793,7 @@ public class HkListActivity extends AppCompatActivity
                     .setPositiveButton("打开", (d, w) -> startRule(activity, rule, title))
                     .setNegativeButton("关闭", null)
                     .show();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -834,8 +825,7 @@ public class HkListActivity extends AppCompatActivity
                     Activity activity = currentActivity();
                     if (activity != null) importRuleText(activity, text);
                 });
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }).start();
     }
 
@@ -920,8 +910,7 @@ public class HkListActivity extends AppCompatActivity
             }
             String path = android.net.Uri.parse(u).getLastPathSegment();
             if (!TextUtils.isEmpty(path)) return path;
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "播放";
     }
 
@@ -1036,8 +1025,7 @@ public class HkListActivity extends AppCompatActivity
                                 })
                                 .setNegativeButton("关闭", null)
                                 .show();
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 });
             } catch (Exception e) {
                 App.post(() -> HkRouteBlocker.toastShortBottom(activity,
@@ -1101,8 +1089,7 @@ public class HkListActivity extends AppCompatActivity
                     .setView(root)
                     .setPositiveButton("关闭", null)
                     .show();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     static void loadImageAt(android.widget.ImageView iv, TextView indicator,
@@ -1239,8 +1226,7 @@ public class HkListActivity extends AppCompatActivity
             if (audioUrls != null && audioUrls.length() > 0) {
                 audio = audioUrls.optString(line < audioUrls.length() ? line : 0, "").trim();
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (kvs.isEmpty() && subtitle.isEmpty() && audio.isEmpty()) return u;
         try {
             JSONObject mini = new JSONObject();
@@ -1727,8 +1713,7 @@ public class HkListActivity extends AppCompatActivity
         try {
             App.get().getSharedPreferences(PREF_LAST_CLICK, Context.MODE_PRIVATE)
                     .edit().putString(lastClickKey(ruleUrl, pageTitle), value).apply();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static String getLastClick(String ruleUrl, String pageTitle) {
@@ -1744,8 +1729,7 @@ public class HkListActivity extends AppCompatActivity
                     return (String) entry.getValue();
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return null;
     }
 
@@ -1760,8 +1744,7 @@ public class HkListActivity extends AppCompatActivity
         // 文件首行写规则指纹，读时核对，防跨规则认领（旧格式无指纹行自然核不上、作废一次自愈）
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(tempRuleCacheFile())) {
             out.write((key + "\n" + ruleJson).getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static String readTempRuleCache(String expectedKey) {
@@ -1852,8 +1835,7 @@ public class HkListActivity extends AppCompatActivity
                             switchRule(target);
                         }
                     }
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             });
             RecyclerView tabsRv = findViewById(R.id.hk_rv_miniapp_tabs);
             tabsRv.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
@@ -1867,8 +1849,7 @@ public class HkListActivity extends AppCompatActivity
                 try {
                     ((LinearLayoutManager) tabsRv.getLayoutManager())
                             .scrollToPositionWithOffset(finalSel, 0);
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             });
             View all = findViewById(R.id.hk_btn_miniapp_all);
             if (all != null) all.setOnClickListener(v -> showMiniappSwitchDialog());

@@ -178,8 +178,7 @@ public final class HkEngineBridge implements HkArticleListModel.EngineBridge {
     public void log(Object msg, Object extra) {
         try {
             SpiderDebug.log("hk", "%s", String.valueOf(msg));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     @Override

@@ -248,8 +248,7 @@ public final class LabRegistry {
                     try {
                         f.renameTo(new File(f.getParentFile(),
                                 f.getName() + ".corrupt-" + System.currentTimeMillis()));
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         }
@@ -304,8 +303,7 @@ public final class LabRegistry {
         if (driftText == null && corrupt != null) {
             try {
                 driftText = readText(corrupt);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         java.util.Set<String> pkgIds = new java.util.HashSet<>();
         Map<String, Svc> byId = new LinkedHashMap<>();
@@ -326,8 +324,7 @@ public final class LabRegistry {
                     s.runtime = m.runtime == null ? "none" : m.runtime;
                     s.autoStartDefault = m.autoStart;
                     byId.put(s.id, s);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         int driftCandidates = 0;
@@ -427,8 +424,7 @@ public final class LabRegistry {
                     long lv = fv.getAsLong();
                     if (lv >= 1 && lv <= 65535 && port == 0) port = (int) lv;
                     else if (lv > 65535) bigLong = true;
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         // 环境行不当服务：名字+版本+装机时间戳（大长数），字符串少且没端口
@@ -471,8 +467,7 @@ public final class LabRegistry {
                     Svc s = null;
                     try {
                         s = g.fromJson(en.getValue(), Svc.class);
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     if (s != null && s.id != null && !s.id.isEmpty()) {
                         r.svcs.put(en.getKey(), s);
                     } else {
@@ -482,8 +477,7 @@ public final class LabRegistry {
                                 if (rt.name == null) rt.name = en.getKey();
                                 r.runtimes.put(en.getKey(), rt);
                             }
-                        } catch (Exception ignored) {
-                        }
+                        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                 }
             } else if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isBoolean()) {

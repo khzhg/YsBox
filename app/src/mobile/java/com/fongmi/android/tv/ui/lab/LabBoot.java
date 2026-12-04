@@ -29,8 +29,7 @@ public final class LabBoot {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
                 boot(c);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }, 3000);
     }
 
@@ -46,8 +45,7 @@ public final class LabBoot {
         new Thread(() -> {
             try {
                 boot(c);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }).start();
     }
 
@@ -63,8 +61,7 @@ public final class LabBoot {
                 String runtime = p.runtime == null ? "none" : p.runtime;
                 if (!"none".equals(runtime) && !LabRuntimeManager.isInstalled(c, runtime)) continue;
                 LabRunner.start(c, p.id, null);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         // 自定义命令里开了开机自动运行的，也拉起来（变量值走缓存）。
         // 与服务本体同一道门：只看总开关＋命令自己的 autoExecute，
@@ -79,11 +76,9 @@ public final class LabBoot {
                         if (!cc.autoExecute) continue;
                         if (LabRunner.isCommandRunning(c, p.id, cc.id)) continue;
                         LabRunner.startCommand(c, p.id, LabCustomCommands.toCommand(cc), cached, null);
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         LabKeepAlive.refresh(c);
     }

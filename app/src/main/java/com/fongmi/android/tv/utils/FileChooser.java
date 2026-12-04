@@ -119,8 +119,7 @@ public final class FileChooser {
         if (ContentResolver.SCHEME_CONTENT.equalsIgnoreCase(uri.getScheme())) {
             try {
                 App.get().getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            } catch (SecurityException ignored) {
-            }
+            } catch (SecurityException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return uri;
     }

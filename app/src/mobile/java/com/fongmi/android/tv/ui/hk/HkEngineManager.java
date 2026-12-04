@@ -46,8 +46,7 @@ public final class HkEngineManager {
         long mtime = -1;
         try {
             mtime = HkRuleManager.get().ruleModified(rule == null ? null : rule.getTitle());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         HkJsRuntime rt = RUNTIMES.get(key);
         if (rt != null && mtime != -1) {
             Long seen = RUNTIME_FILE_MTIMES.get(key);

@@ -293,8 +293,7 @@ public class SiteHealthStore {
         try {
             Map<String, Health> restored = App.gson().fromJson(Prefers.getString(KEY), TYPE);
             if (restored != null) items.putAll(restored);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static void markDirty() {

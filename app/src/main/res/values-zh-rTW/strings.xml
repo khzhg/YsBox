@@ -536,10 +536,17 @@
     <string name="setting_mini_app">海闊小程式</string>
     <string name="setting_drama_detail_page">短劇詳情頁</string>
     <string name="setting_music_detail_page">音樂詳情頁</string>
+    <string name="setting_view_log">查看運行日誌</string>
+    <string name="setting_handoff_log">運行日誌</string>
+    <string name="setting_novel_detail_page">小說詳情頁</string>
     <string name="setting_music_detect">音樂辨識關鍵字</string>
     <string name="setting_music_detect_hint">標題或檔案名稱含關鍵字即進入音樂播放器</string>
     <string name="setting_drama_detect">短劇辨識關鍵字</string>
     <string name="setting_drama_detect_hint">標題或檔案名稱含關鍵字即進入短劇播放器</string>
+    <string name="setting_novel_detect">小說直達關鍵字</string>
+    <string name="setting_novel_detect_hint">標題或檔案名含關鍵字即從分類頁直達雅讀頁</string>
+    <string name="setting_cover_markers">封面標識</string>
+    <string name="setting_cover_markers_hint">播放連結含標識（如 pics,novel）即讓詳情頁播放層只顯示封面</string>
     <string name="plugin_search_hint">搜尋腳本名稱</string>
     <string name="setting_mini_app_on">已開啟</string>
     <string name="setting_mini_app_off">已關閉</string>

@@ -201,8 +201,7 @@ public class HkHttp {
                 for (String ip : value.split("\\s+")) {
                     try {
                         out.add(InetAddress.getByName(ip));
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 if (!out.isEmpty()) return out;
             }
@@ -220,8 +219,7 @@ public class HkHttp {
                 List<InetAddress> alt = doh.lookup(hostname);
                 if (hasUsableAddress(alt)) return stripAnyLocal(alt);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return sys;
     }
 
@@ -305,8 +303,7 @@ public class HkHttp {
             for (String ip : new String[]{"223.5.5.5", "223.6.6.6", "2400:3200::1", "2400:3200:baba::1"}) {
                 try {
                     bootstrap.add(InetAddress.getByName(ip));
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             HttpUrl url = HttpUrl.parse("https://dns.alidns.com/dns-query");
             if (url == null) return null;
@@ -417,8 +414,7 @@ public class HkHttp {
             for (String ip : value.split("\\s+")) {
                 try {
                     ips.add(InetAddress.getByName(ip));
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             List<InetAddress> fixed = ips;
             String boundHost = host;
@@ -445,8 +441,7 @@ public class HkHttp {
         if (!AUTO_DNS_INITED.compareAndSet(false, true)) return;
         try {
             DNS_POOL.execute(() -> maintainAutoDomain(context));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 名单文件维护（8.83 loadAutoDNSFromFile + loadAutoDNSFromRemote 的串行等价，终态一致）。 */
@@ -471,8 +466,7 @@ public class HkHttp {
                 reseedAutoDomain();
                 loadEffectiveAutoDns(text);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 名单文件位置：原版 <外部文件根>/rules/dns0.txt；星辰海阔根在 filesDir/plugins/hk 下，结构照搬。 */
@@ -506,12 +500,10 @@ public class HkHttp {
     static void loadEffectiveAutoDns(String text) {
         try {
             loadAutoDNS(AUTO_DNS_BUNDLED);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         try {
             loadAutoDNS(text);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -546,8 +538,7 @@ public class HkHttp {
             if (v.matches("[0-9a-fA-F.:]+")) {
                 try {
                     if (InetAddress.getByName(v) != null) return true;
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         return false;
@@ -585,8 +576,7 @@ public class HkHttp {
             if (parent != null && !parent.exists()) parent.mkdirs();
             java.nio.file.Files.write(file.toPath(),
                     text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -638,8 +628,7 @@ public class HkHttp {
                             if (!cleanAlt.isEmpty()) return cleanAlt;
                             if (alt != null && !alt.isEmpty()) return alt;
                         }
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     throw (UnknownHostException) c;
                 }
                 throw new UnknownHostException(String.valueOf(c));
@@ -730,12 +719,10 @@ public class HkHttp {
                         Class<?> c = Class.forName("okhttp3.brotli.BrotliInterceptor");
                         Object inst = c.getField("INSTANCE").get(null);
                         b.addInterceptor((okhttp3.Interceptor) inst);
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     try {
                         b.cookieJar(HkCookieJar.get(App.get()));
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     imageClient = b.build();
                 }
             }
@@ -799,8 +786,7 @@ public class HkHttp {
                                             }
                                         }
                                         com.github.catvod.crawler.SpiderDebug.log("hk", "dns %s -> %s", domainName, sb);
-                                    } catch (Throwable ignored) {
-                                    }
+                                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                                 }
                             });
                             // retryOnConnectionFailure 不显式关闭：8.83 HttpHelper 原文未设置
@@ -810,12 +796,10 @@ public class HkHttp {
                         Class<?> c = Class.forName("okhttp3.brotli.BrotliInterceptor");
                         Object inst = c.getField("INSTANCE").get(null);
                         b.addInterceptor((okhttp3.Interceptor) inst);
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     try {
                         b.cookieJar(HkCookieJar.get(App.get()));
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     // 按源定向：与图片 client 同套选择器链
                     b.proxySelector(SourceGate.wrapSelector(GlobalProxy.wrapSelector(java.net.ProxySelector.getDefault())));
                     client = b.build();
@@ -847,8 +831,7 @@ public class HkHttp {
             if (m != null && "hk".equals(m.kind)) {
                 ReadingProxyGate.recordUrl(url, m.kind, m.id);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -898,16 +881,14 @@ public class HkHttp {
         try {
             okhttp3.HttpUrl hu = okhttp3.HttpUrl.parse(url);
             com.github.catvod.crawler.SpiderDebug.log("hk", "fetch start host=%s", hu == null ? "?" : hu.host());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         boolean redirect = req.isRedirect();
         // Req.getTimeout() 默认 10000ms；8.83 用传入的 timeout 设 read/write/connect
         int timeout = 10000;
         try {
             Integer t = req.getTimeout();
             if (t != null) timeout = t;
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         OkHttpClient c = clientFor(url);
         if (!redirect || timeout != 10000) {
             OkHttpClient.Builder b = c.newBuilder()
@@ -943,8 +924,7 @@ public class HkHttp {
         try {
             Object tag = HkHttpHelper.getTagFromThread();
             if (tag != null) rb.tag(Object.class, tag);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static RequestBody getPostBody(Req req, String contentType) {
@@ -1034,8 +1014,7 @@ public class HkHttp {
         String kw = keyword == null ? "" : keyword;
         try {
             kw = URLEncoder.encode(kw, "UTF-8");
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return url.replace("**", kw);
     }
 
@@ -1154,8 +1133,7 @@ public class HkHttp {
             for (Map.Entry<String, String> h : headers.entrySet()) {
                 try {
                     rb.header(h.getKey(), h.getValue());
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         applyThreadTag(rb);
@@ -1206,8 +1184,7 @@ public class HkHttp {
         for (Map.Entry<String, String> h : e.headers.entrySet()) {
             try {
                 rb.header(h.getKey(), h.getValue());
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         if ("POST".equals(e.method)) {
             rb.post(RequestBody.create(new byte[0], null));
@@ -1238,8 +1215,7 @@ public class HkHttp {
             try {
                 okhttp3.MediaType ct = body.contentType();
                 if (ct != null && ct.charset() != null) cs = ct.charset();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return new String(bytes, cs);
         }
     }

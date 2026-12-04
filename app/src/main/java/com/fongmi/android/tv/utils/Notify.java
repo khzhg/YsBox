@@ -72,8 +72,7 @@ public class Notify {
     public static void dismiss() {
         try {
             if (get().mDialog != null) get().mDialog.dismiss();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void create(Context context) {

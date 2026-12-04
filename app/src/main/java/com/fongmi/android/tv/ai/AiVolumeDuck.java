@@ -29,8 +29,7 @@ public final class AiVolumeDuck {
             if (target == current) return;
             savedVolume = current;
             am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public static synchronized void restore(Context context) {
@@ -42,8 +41,7 @@ public final class AiVolumeDuck {
         try {
             AudioManager am = audioManager(context);
             if (am != null) am.setStreamVolume(AudioManager.STREAM_MUSIC, restore, 0);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static AudioManager audioManager(Context context) {

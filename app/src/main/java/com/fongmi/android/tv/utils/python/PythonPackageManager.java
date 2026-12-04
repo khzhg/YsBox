@@ -203,8 +203,7 @@ public class PythonPackageManager {
                         else if (line.startsWith("Version:")) version = line.substring(8).trim();
                     }
                     if (name != null) return new PythonPackage(name, version, dir);
-                } catch (IOException ignored) {
-                }
+                } catch (IOException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         String folder = dir.getName();

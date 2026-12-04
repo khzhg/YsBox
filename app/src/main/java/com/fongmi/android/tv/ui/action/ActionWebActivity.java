@@ -129,8 +129,7 @@ public class ActionWebActivity extends AppCompatActivity {
         open.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
         top.addView(open);
 
@@ -166,8 +165,7 @@ public class ActionWebActivity extends AppCompatActivity {
             if (zoom > 0 && zoom <= 100) s.setTextZoom(zoom);
             CookieManager.getInstance().setAcceptCookie(true);
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -193,8 +191,7 @@ public class ActionWebActivity extends AppCompatActivity {
                 web.goBack();
                 return;
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         super.onBackPressed();
     }
 
@@ -206,8 +203,7 @@ public class ActionWebActivity extends AppCompatActivity {
                 web.destroy();
                 web = null;
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         super.onDestroy();
     }
 

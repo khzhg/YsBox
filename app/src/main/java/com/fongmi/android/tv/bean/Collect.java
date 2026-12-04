@@ -39,6 +39,7 @@ public class Collect implements Parcelable, Diffable<Collect> {
     }
 
     public static Collect create(List<Vod> list) {
+        if (list == null || list.isEmpty()) return new Collect(new Site(), new ArrayList<>());
         return new Collect(list.get(0).getSite(), list);
     }
 

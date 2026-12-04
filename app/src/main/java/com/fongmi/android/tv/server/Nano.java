@@ -74,8 +74,7 @@ public class Nano extends NanoHTTPD {
             String ct = session.getHeaders().get("content-type");
             if (ct != null) session.getHeaders().put("content-type", ct.replace("multipart/form-data", "multipart/form-data; charset=utf-8"));
             session.parseBody(files);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private Response getAssets(String path) {

@@ -51,8 +51,7 @@ public class AiChatDialog extends BaseBottomSheetDialog {
         try {
             AiChatDialog d = new AiChatDialog();
             d.show(manager, "ai_chat");
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 长按悬浮球：直接打开并自动开始语音输入 */
@@ -61,8 +60,7 @@ public class AiChatDialog extends BaseBottomSheetDialog {
             AiChatDialog d = new AiChatDialog();
             d.autoVoice = true;
             d.show(manager, "ai_chat");
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     @Override
@@ -100,8 +98,7 @@ public class AiChatDialog extends BaseBottomSheetDialog {
             } else {
                 binding.tvWatching.setVisibility(View.GONE);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void send() {
@@ -364,8 +361,7 @@ public class AiChatDialog extends BaseBottomSheetDialog {
     private void stopListening() {
         try {
             if (recognizer != null) recognizer.stopListening();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         listening = false;
         binding.btnMic.setText("🎙");
         setMicStatus(null);
@@ -380,16 +376,14 @@ public class AiChatDialog extends BaseBottomSheetDialog {
                 binding.tvMicStatus.setVisibility(View.VISIBLE);
                 binding.tvMicStatus.setText(text);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     @Override
     public void onDestroyView() {
         try {
             if (recognizer != null) recognizer.destroy();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         recognizer = null;
         AiVolumeDuck.restore(getContext());
         super.onDestroyView();

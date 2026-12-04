@@ -119,8 +119,7 @@ public final class PlaybackSystemConditionCoordinator {
             if (registration.closed.get()) continue;
             try {
                 registration.listener.onSystemConditionUpdate(update);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 

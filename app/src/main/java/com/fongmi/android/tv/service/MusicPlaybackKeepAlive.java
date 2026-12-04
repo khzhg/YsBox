@@ -50,15 +50,13 @@ public class MusicPlaybackKeepAlive extends Service {
                     "Ys:MusicBubblePlayback");
             wakeLock.setReferenceCounted(false);
             wakeLock.acquire();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void releaseWakeLock() {
         try {
             if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         wakeLock = null;
     }
 
@@ -153,7 +151,6 @@ public class MusicPlaybackKeepAlive extends Service {
                     .setName(c.getString(R.string.music_bubble_keepalive_channel))
                     .setShowBadge(false)
                     .build());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 }

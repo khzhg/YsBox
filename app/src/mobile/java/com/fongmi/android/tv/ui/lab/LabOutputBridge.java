@@ -101,8 +101,7 @@ public final class LabOutputBridge {
                 ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("lab", url));
                 Notify.show("已复制地址");
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -140,7 +139,6 @@ public final class LabOutputBridge {
     private static void runUi(Activity act, Runnable r) {
         try {
             act.runOnUiThread(r);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 }

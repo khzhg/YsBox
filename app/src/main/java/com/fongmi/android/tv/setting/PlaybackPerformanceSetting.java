@@ -698,14 +698,12 @@ public class PlaybackPerformanceSetting {
             try {
                 applyAutoProfile(kernels[index]);
                 Prefers.put(profileKey(kernels[index]), PROFILE_AUTO);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         if (migrateGlobal) {
             try {
                 Prefers.put(KEY_PROFILE, PROFILE_AUTO);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         if (PlaybackProfileAbSetting.isEnrolled()) {
             PlaybackProfileAbSetting.putEnrolled(false);
@@ -769,8 +767,7 @@ public class PlaybackPerformanceSetting {
         }
         try {
             Prefers.put(KEY_PROFILE, rawProfile(PlayerSetting.getPlayer()));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static PlaybackProfileMergePolicy.Resolution

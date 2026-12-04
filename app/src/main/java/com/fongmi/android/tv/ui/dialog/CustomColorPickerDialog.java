@@ -78,6 +78,10 @@ public final class CustomColorPickerDialog {
         LinearLayout previewCard;
         TextView previewTitle;
         TextView previewChip;
+        TextView previewChipUnselected;
+        TextView previewPos;
+        TextView previewNeg;
+        View previewActiveTarget;
         SeekBar hue, sat, val, alp;
         final float[] hsv = new float[3];
 
@@ -172,7 +176,7 @@ public final class CustomColorPickerDialog {
                     int alpha = Math.round(alp.getProgress() * 255f / 100f);
                     int rgb = Color.HSVToColor(hsv);
                     colors[active] = Color.argb(alpha, Color.red(rgb), Color.green(rgb), Color.blue(rgb));
-                    valueText.setText(String.format("#%08X", colors[active]));
+                    valueText.setText(labels[active] + "  " + String.format("#%08X", colors[active]));
                     refreshSwatches();
                 }
             };
@@ -267,26 +271,78 @@ public final class CustomColorPickerDialog {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             cpl.bottomMargin = dp(a, 12);
             previewCard.setLayoutParams(cpl);
-
+            // 点弹窗卡片空白处 = 调「弹窗背景」，点标题 = 调「弹窗文字」
+            previewCard.setOnClickListener(v -> setActive("弹窗背景|背景色", previewCard));
+            previewCard.setClickable(true);
             previewTitle = new TextView(a);
-            previewTitle.setText("预览 · 弹窗标题");
+            previewTitle.setText("预览 · 点我调弹窗标题");
             previewTitle.setTextSize(15);
             previewTitle.setGravity(Gravity.CENTER);
+            previewTitle.setOnClickListener(v -> setActive("弹窗文字|文字色", previewTitle));
             previewCard.addView(previewTitle);
-
             LinearLayout chipRow = new LinearLayout(a);
             chipRow.setOrientation(LinearLayout.HORIZONTAL);
             chipRow.setGravity(Gravity.CENTER);
             chipRow.setPadding(0, dp(a, 12), 0, 0);
+            // 未选中胶囊 = 常态（调胶囊背景）；选中胶囊 = 点击态（调胶囊文字/强调色描边）
+            previewChipUnselected = new TextView(a);
+            previewChipUnselected.setText("未选中");
+            previewChipUnselected.setTextSize(13);
+            previewChipUnselected.setPadding(dp(a, 16), dp(a, 8), dp(a, 16), dp(a, 8));
+            previewChipUnselected.setBackground(new GradientDrawable());
+            previewChipUnselected.setOnClickListener(v -> setActive("胶囊背景|背景色", previewChipUnselected));
+            LinearLayout.LayoutParams unParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            unParams.rightMargin = dp(a, 8);
+            previewChipUnselected.setLayoutParams(unParams);
+            chipRow.addView(previewChipUnselected);
             previewChip = new TextView(a);
-            previewChip.setText("选中的胶囊");
+            previewChip.setText("选中");
             previewChip.setTextSize(13);
             previewChip.setPadding(dp(a, 16), dp(a, 8), dp(a, 16), dp(a, 8));
             previewChip.setBackground(new GradientDrawable());
+            previewChip.setOnClickListener(v -> setActive("强调色", previewChip));
             chipRow.addView(previewChip);
             previewCard.addView(chipRow);
-
+            // 确定/取消按钮 = 强调色
+            LinearLayout btnRow = new LinearLayout(a);
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            btnRow.setGravity(Gravity.END);
+            btnRow.setPadding(0, dp(a, 12), 0, 0);
+            previewNeg = new TextView(a);
+            previewNeg.setText("取消");
+            previewNeg.setTextSize(12);
+            previewNeg.setPadding(dp(a, 14), dp(a, 5), dp(a, 14), dp(a, 5));
+            previewNeg.setBackground(new GradientDrawable());
+            previewNeg.setOnClickListener(v -> setActive("强调色", previewNeg));
+            btnRow.addView(previewNeg);
+            previewPos = new TextView(a);
+            previewPos.setText("确定");
+            previewPos.setTextSize(12);
+            previewPos.setPadding(dp(a, 14), dp(a, 5), dp(a, 14), dp(a, 5));
+            previewPos.setBackground(new GradientDrawable());
+            previewPos.setOnClickListener(v -> setActive("强调色", previewPos));
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            pp.setMarginStart(dp(a, 8));
+            previewPos.setLayoutParams(pp);
+            btnRow.addView(previewPos);
+            previewCard.addView(btnRow);
             root.addView(previewCard);
+        }
+        /** 按标签关键字切到对应色槽；多个候选以 "|" 分隔按顺序匹配。点预览元素直接调该颜色。 */
+        void setActive(String keywords, View target) {
+            for (String kw : keywords.split("\\|")) {
+                for (int i = 0; i < labels.length; i++) {
+                    if (labels[i] != null && labels[i].contains(kw)) {
+                        active = i;
+                        previewActiveTarget = target;
+                        syncFromResult();
+                        refreshSwatches();
+                        return;
+                    }
+                }
+            }
         }
 
         /** 预览随当前编辑色实时刷新：按 labels 顺序的颜色映射渲染弹窗/胶囊 */
@@ -314,7 +370,43 @@ public final class CustomColorPickerDialog {
                 gd.setColor(chipBg);
                 gd.setStroke(dp(a, 1), accent);
             }
-            previewChip.setTextColor(chipText);
+            // 未选中胶囊 = 常态：胶囊背景填充 + 胶囊文字；选中胶囊 = 点击态：实心强调色 + 白字
+            if (previewChipUnselected != null && previewChipUnselected.getBackground() instanceof GradientDrawable) {
+                GradientDrawable ug = (GradientDrawable) previewChipUnselected.getBackground();
+                ug.setCornerRadius(dp(a, 10));
+                ug.setColor(chipBg);
+                ug.setStroke(dp(a, 1), border);
+                previewChipUnselected.setTextColor(chipText);
+            }
+            if (previewChip != null && previewChip.getBackground() instanceof GradientDrawable) {
+                GradientDrawable sg = (GradientDrawable) previewChip.getBackground();
+                sg.setCornerRadius(dp(a, 10));
+                sg.setColor(accent);
+                sg.setStroke(dp(a, 1), accent);
+                previewChip.setTextColor(Color.WHITE);
+            }
+            // 确定/取消按钮：强调色文字 + 透明底
+            if (previewPos != null && previewNeg != null) {
+                previewPos.setTextColor(accent);
+                previewNeg.setTextColor(accent);
+                GradientDrawable pd = new GradientDrawable();
+                pd.setCornerRadius(dp(a, 8));
+                pd.setColor(0x00000000);
+                previewPos.setBackground(pd);
+                GradientDrawable nd = new GradientDrawable();
+                nd.setCornerRadius(dp(a, 8));
+                nd.setColor(0x00000000);
+                previewNeg.setBackground(nd);
+            }
+            // 当前点击的预览元素：外圈高亮框，明确告知正在调哪个
+            View[] targets = {previewCard, previewTitle, previewChipUnselected, previewChip, previewPos, previewNeg};
+            for (View t : targets) {
+                if (t == null) continue;
+                if (t instanceof TextView) {
+                    // 不改背景（会覆盖胶囊/按钮配色），用文字加粗表达选中
+                    ((TextView) t).setTypeface(null, t == previewActiveTarget ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                }
+            }
         }
 
         /** 按标签关键字在 colors 中找对应颜色，找不到按索引兜底 */
@@ -334,7 +426,7 @@ public final class CustomColorPickerDialog {
             val.setProgress(Math.round(hsv[2] * 100));
             alp.setProgress(Color.alpha(c) * 100 / 255);
             updating = false;
-            valueText.setText(String.format("#%08X", c));
+            valueText.setText(labels[active] + "  " + String.format("#%08X", c));
         }
 
         /** 一键套用推荐配色：按当前调色盘类型，把一整套协调色写入所有槽位。 */

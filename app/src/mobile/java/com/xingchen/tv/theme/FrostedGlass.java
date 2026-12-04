@@ -27,8 +27,7 @@ public final class FrostedGlass {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 bg.setRenderEffect(RenderEffect.createBlurEffect(RADIUS, RADIUS, Shader.TileMode.CLAMP));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -37,8 +36,7 @@ public final class FrostedGlass {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 bg.setRenderEffect(null);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 }

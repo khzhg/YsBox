@@ -13,7 +13,7 @@ import com.fongmi.android.tv.setting.Setting;
  * 背景由 drawable/dialog_btn_style_neon.xml 负责（常态淡边框、按下渐变边框），
  * 文字渐变无法用 colorStateList 表达，必须用 LinearGradient 着色器，故放在这里。
  *
- * 只在 Setting.getDialogStyle()==4（霓虹）时生效，其它风格直接 return，不影响原观感。
+ * 只在 DialogThemeHelper.STYLE_NEON（霓虹）时生效，其它风格直接 return，不影响原观感。
  */
 public final class NeonButtonStyler {
 
@@ -24,7 +24,7 @@ public final class NeonButtonStyler {
     }
 
     public static boolean isNeon() {
-        return Setting.getDialogStyle() == 4;
+        return Setting.getDialogStyle() == com.fongmi.android.tv.ui.dialog.DialogThemeHelper.STYLE_NEON;
     }
 
     /**

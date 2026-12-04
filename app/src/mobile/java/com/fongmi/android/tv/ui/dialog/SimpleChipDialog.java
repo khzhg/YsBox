@@ -105,8 +105,7 @@ public class SimpleChipDialog extends BaseBottomSheetDialog {
                 String nm = (it == null || it.name == null) ? "" : it.name;
                 maxText = Math.max(maxText, (int) Math.ceil(paint.measureText(nm)));
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         // 与选集胶囊同一套：由最宽文字反推每行能放几个，再拉伸铺满，
         // 列数随内容自适应，尽量避免文字滚动，满行两端对齐。
         int baseChip = Math.max(minChip, maxText + padH);

@@ -751,6 +751,20 @@
                             tools:visibility="visible" />
                     </androidx.appcompat.widget.LinearLayoutCompat>
 
+<com.google.android.material.tabs.TabLayout
+                        android:id="@+id/episodeTabs"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="2dp"
+                        android:background="@color/transparent"
+                        app:tabIndicatorAnimationMode="elastic"
+                        app:tabIndicatorColor="?attr/colorPrimary"
+                        app:tabIndicatorFullWidth="false"
+                        app:tabIndicatorHeight="2dp"
+                        app:tabMode="scrollable"
+                        app:tabSelectedTextColor="?attr/colorPrimary"
+                        app:tabTextColor="#B3FFFFFF"
+                        android:visibility="gone" />
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/episode"
                         android:layout_width="match_parent"

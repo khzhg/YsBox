@@ -203,6 +203,13 @@ public class Spider extends com.github.catvod.crawler.Spider {
         catch (Throwable te) { dbg("[QJS-DBG] wasm probe eval failed: " + te); }
         try { dbg("[QJS-DBG] wasm=" + ctx.getProperty(ctx.getGlobalObject(), "__WASM__")); }
         catch (Throwable te) { dbg("[QJS-DBG] wasm read failed: " + te); }
+        // 注入 Web 标准全局对象：QuickJS 默认没有 performance/atob/btoa，
+        // 一些采集/加密脚本（如 rsa 加密检测）会直接调用 performance.now() 计时。
+        try {
+            ctx.evaluate("if (typeof globalThis.performance === 'undefined') {"
+                    + "globalThis.performance = { now: function(){ return Date.now(); } };"
+                    + "}");
+        } catch (Throwable pe) { dbg("[QJS-DBG] performance polyfill failed: " + pe); }
         ctx.evaluate(Asset.read("js/lib/http.js"));
         ctx.getGlobalObject().setProperty("local", Local.class);
         ctx.setModuleLoader(new QuickJSContext.BytecodeModuleLoader() {

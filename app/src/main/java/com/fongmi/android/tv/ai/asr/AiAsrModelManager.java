@@ -151,7 +151,7 @@ public class AiAsrModelManager {
     private static void downloadFile(String url, File dest, String expectedSha, ProgressListener listener) throws Exception {
         Exception primaryError = null;
         try {
-            attemptDownload(url, dest, listener);
+            AsrDownloader.attemptDownload(url, dest, 15 * 60 * 1000, listener::onProgress);
         } catch (Exception e) {
             primaryError = e;
         }
@@ -159,10 +159,10 @@ public class AiAsrModelManager {
             // 主源失败，切备用源重试一次
             if (dest.exists()) dest.delete();
             try {
-                attemptDownload(MODEL_URL_BACKUP, dest, listener);
+                AsrDownloader.attemptDownload(MODEL_URL_BACKUP, dest, 15 * 60 * 1000, listener::onProgress);
             } catch (Exception e) {
-                throw new Exception("下载失败（主源：" + shortMsg(primaryError) +
-                        "；备用源：" + shortMsg(e) + "）");
+                throw new Exception("下载失败（主源：" + AsrDownloader.shortMsg(primaryError) +
+                        "；备用源：" + AsrDownloader.shortMsg(e) + "）");
             }
         }
         // SHA-256 校验
@@ -172,50 +172,7 @@ public class AiAsrModelManager {
         }
     }
 
-    /** 单次下载尝试（15 分钟超时），失败抛异常 */
-    private static void attemptDownload(String url, File dest, ProgressListener listener) throws Exception {
-        if (dest.exists()) dest.delete();
-        final Exception[] error = new Exception[1];
-        final boolean[] done = new boolean[1];
-        Download.create(url, dest).start(new Download.Callback() {
-            @Override
-            public void progress(int progress) {
-                listener.onProgress(progress);
-            }
 
-            @Override
-            public void success(File file) {
-                synchronized (done) {
-                    done[0] = true;
-                    done.notifyAll();
-                }
-            }
-
-            @Override
-            public void error(String msg) {
-                synchronized (done) {
-                    error[0] = new Exception(TextUtils.isEmpty(msg) ? "下载失败" : msg);
-                    done.notifyAll();
-                }
-            }
-        });
-        synchronized (done) {
-            long deadline = System.currentTimeMillis() + 15 * 60 * 1000; // 15 分钟
-            while (!done[0] && error[0] == null) {
-                long wait = deadline - System.currentTimeMillis();
-                if (wait <= 0) break;
-                done.wait(wait);
-            }
-        }
-        if (error[0] != null) throw error[0];
-        if (!done[0]) throw new Exception("下载超时");
-    }
-
-    /** 异常信息摘要（避免超长堆栈污染提示文案） */
-    private static String shortMsg(Exception e) {
-        String m = e == null || e.getMessage() == null ? "未知错误" : e.getMessage();
-        return m.length() > 60 ? m.substring(0, 60) + "…" : m;
-    }
 
     private static boolean verifySha256(File file, String expected) {
         try {

@@ -221,8 +221,7 @@ public final class LabPackageInstaller {
                                     // 登记落笔即算装成，此后不再查取消旗
                                     try {
                                         LabRunner.stopPackage(ctx, manifest.id);
-                                    } catch (Exception ignored) {
-                                    }
+                                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                                     swapIntoPlace(staging, dest);
                                     createDeclaredDirs(ctx, dest, manifest.mkdir);
                                     LabRegistry.Svc pkg = new LabRegistry.Svc();
@@ -283,8 +282,7 @@ public final class LabPackageInstaller {
     public static void uninstall(Context ctx, String id) {
         try {
             LabRunner.stopPackage(ctx, id);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         deleteDir(LabPaths.packageDir(ctx, id));
         LabRegistry.get(ctx).removeSvc(ctx, id);
     }
@@ -470,8 +468,7 @@ public final class LabPackageInstaller {
                     // 此后取消只停剩下的条目，不回滚这一条
                     try {
                         LabRunner.stopPackage(ctx, m.id);
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     swapIntoPlace(staging, dest);
                     createDeclaredDirs(ctx, dest, m.mkdir);
                     LabRegistry.Svc pkg = new LabRegistry.Svc();
@@ -554,8 +551,7 @@ public final class LabPackageInstaller {
                         || canon.equals(sd) || canon.startsWith(sd + File.separator)) {
                     dir.mkdirs();
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -737,8 +733,7 @@ public final class LabPackageInstaller {
         try {
             // 整目录递归 755（参照物优化过：逐文件 chmod 在 node 这类大包上会卡）
             new ProcessBuilder("chmod", "-R", "755", dir.getAbsolutePath()).start().waitFor();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     static void deleteDir(File f) {

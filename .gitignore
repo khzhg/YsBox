@@ -45,3 +45,6 @@ google-services.json
 dist/
 _tools/build.sh
 build_music_player.sh
+
+# 本地UI预览临时文件（不入库）
+_preview/

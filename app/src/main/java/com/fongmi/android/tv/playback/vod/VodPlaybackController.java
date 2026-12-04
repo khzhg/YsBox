@@ -126,8 +126,7 @@ public class VodPlaybackController {
     public void cancelPendingPlayback() {
         try {
             state.clearPlayRequest();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void applyPlaybackResult(Result result, VodPlayRequest request) {
@@ -433,7 +432,7 @@ public class VodPlaybackController {
                 state.beginEpisodePreload(episode);
                 host.requestPreload(VodPlayRequest.create(host.getVodKey(), state.getFlag(), episode));
             }, 1500L);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 把批量预加载的一集交给播放器做媒体源预缓冲（磁盘缓存）。 */
@@ -443,7 +442,7 @@ public class VodPlaybackController {
             long startPositionMs = getPreloadStartPositionMs(result);
             MediaMetadata metadata = VodPlaybackMedia.metadata(state.getHistory(), episode);
             host.preloadPlayback(result, startPositionMs, metadata);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private boolean isPendingPreload(PlaybackResult<VodPlayRequest> preload) {

@@ -440,6 +440,14 @@ public final class ChipThemeHelper {
      *  - 幂等：重复 apply 刷新背景/文字色，不重复叠加内边距。
      */
     public static void apply(TextView view, float radiusDp) {
+        apply(view, radiusDp, true);
+    }
+
+    /**
+     * 同 {@link #apply(TextView, float)}，但 marquee=false 时不安装跑马灯、不设置 selected 开关，
+     * 供「超长省略中间、不滚动」的胶囊（如详情页选集）使用。
+     */
+    public static void apply(TextView view, float radiusDp, boolean marquee) {
         Context ctx = view.getContext();
         float density = ctx.getResources().getDisplayMetrics().density;
         int accent = designAccent(ctx, getStyle());
@@ -491,18 +499,25 @@ public final class ChipThemeHelper {
         int px = Math.round(pad[0] * density), py = Math.round(pad[1] * density);
         view.setPadding(px, py, px, py);
         if (!(view instanceof com.google.android.material.chip.Chip)) {
-            try {
-                view.setSingleLine();
-                view.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-                view.setMarqueeRepeatLimit(-1);
-            } catch (Throwable ignored) { }
-            view.setHorizontalFadingEdgeEnabled(true);
-            if (view.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) {
-                view.setTag(com.fongmi.android.tv.R.id.tag_chip_applied, Boolean.TRUE);
-                installAutoMarquee(view);
+            view.setSingleLine();
+            if (marquee) {
+                try {
+                    view.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+                    view.setMarqueeRepeatLimit(-1);
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+                view.setHorizontalFadingEdgeEnabled(true);
+                if (view.getTag(com.fongmi.android.tv.R.id.tag_chip_applied) == null) {
+                    view.setTag(com.fongmi.android.tv.R.id.tag_chip_applied, Boolean.TRUE);
+                    installAutoMarquee(view);
+                }
+            } else {
+                // 省略中间模式：不滚动、不加 fading edge、不装 marquee 监听器
+                view.setEllipsize(null);
+                view.setHorizontalFadingEdgeEnabled(false);
+                view.setSelected(false);
             }
         }
-        updateMarquee(view);
+        if (marquee) updateMarquee(view);
     }
     /** 弹窗内胶囊：跟随弹窗风格明暗，与弹窗表面拉开对比；选中态=弹窗强调色实底。 */
     /**
@@ -542,8 +557,7 @@ public final class ChipThemeHelper {
             view.setTextColor(new ColorStateList(
                     new int[][]{{android.R.attr.state_activated}, {android.R.attr.state_focused}, {}},
                     new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF}));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public static void applyDialog(TextView view, float radiusDp) {

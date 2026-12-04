@@ -175,8 +175,7 @@ public final class HkGlideUtil {
                 if (placeholder instanceof GifDrawable) {
                     ((GifDrawable) placeholder).stop();
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -204,8 +203,7 @@ public final class HkGlideUtil {
                             });
                         });
                         return;
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 try {
                     if (resource instanceof GifDrawable) {
@@ -213,8 +211,7 @@ public final class HkGlideUtil {
                         gif.setLoopCount(-1);
                         gif.start();
                     }
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 imageView.setImageDrawable(resource);
             }
         });
@@ -269,8 +266,7 @@ public final class HkGlideUtil {
                             gif.setLoopCount(-1);
                             gif.start();
                         }
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     imageView.setTag(resource.getIntrinsicWidth() + "×" + resource.getIntrinsicHeight());
                     imageView.setPadding(0, 0, 0, 0);
                     imageView.setImageDrawable(resource);
@@ -298,8 +294,7 @@ public final class HkGlideUtil {
                         gif.setLoopCount(-1);
                         gif.start();
                     }
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 imageView.setPadding(0, 0, 0, 0);
                 imageView.setImageDrawable(resource);
                 imageView.setAdjustViewBounds(true);
@@ -326,8 +321,7 @@ public final class HkGlideUtil {
                         gif.setLoopCount(-1);
                         gif.start();
                     }
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 imageView.setImageDrawable(resource);
             }
         });

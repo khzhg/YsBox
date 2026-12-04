@@ -69,8 +69,7 @@ public final class HkTextViewUtils {
             } else {
                 try {
                     textView.getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         };
         builder.setSpan(new HkUrlSpan(span.getURL(), handler), start, end, 0x21);

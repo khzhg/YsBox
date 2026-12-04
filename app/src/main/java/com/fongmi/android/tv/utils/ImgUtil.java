@@ -200,8 +200,7 @@ public class ImgUtil {
     private static void clearRuleIconRequest(ImageView view) {
         try {
             Glide.with(view).clear(view);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public static Object getUrl(String url) {

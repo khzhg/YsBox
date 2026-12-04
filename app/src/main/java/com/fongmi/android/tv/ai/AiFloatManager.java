@@ -223,8 +223,7 @@ public class AiFloatManager {
             try {
                 ViewGroup parent = (ViewGroup) floatView.getParent();
                 if (parent != null) parent.removeView(floatView);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             floatView = null;
         }
     }
@@ -235,8 +234,7 @@ public class AiFloatManager {
                 com.fongmi.android.tv.ui.dialog.AiChatDialog.show(
                         ((FragmentActivity) activity).getSupportFragmentManager());
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 长按按住说话：直接启动语音识别，不弹对话框（微信式） */
@@ -249,8 +247,7 @@ public class AiFloatManager {
             try {
                 ActivityCompat.requestPermissions(activity,
                         new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             ToastUtil.show(ctx, "需要麦克风权限，请允许后重试", Toast.LENGTH_SHORT);
             return;
         }
@@ -281,8 +278,7 @@ public class AiFloatManager {
                             for (int i = 0; i < 5; i++) bars.append(i < level ? "▮" : "▯");
                             recordTip.setText("🎤 正在录音，松开发送 " + bars);
                         }
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() {}
@@ -332,8 +328,7 @@ public class AiFloatManager {
         if (!voiceRecording) return;
         try {
             if (voiceRecognizer != null) voiceRecognizer.stopListening();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         // onResults/onError 回调里会清理 UI；加个超时兜底
         longPressHandler.postDelayed(() -> {
             if (voiceRecording) {
@@ -342,8 +337,7 @@ public class AiFloatManager {
                 AiVolumeDuck.restore(activityRef.get());
                 try {
                     if (voiceRecognizer != null) voiceRecognizer.cancel();
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 Activity act = activityRef.get();
                 if (act != null) ToastUtil.show(act, "识别超时，请重试", Toast.LENGTH_SHORT);
             }
@@ -359,15 +353,13 @@ public class AiFloatManager {
         AiVolumeDuck.restore(activityRef.get());
         try {
             if (voiceRecognizer != null) voiceRecognizer.cancel();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void destroyRecognizer() {
         try {
             if (voiceRecognizer != null) voiceRecognizer.destroy();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         voiceRecognizer = null;
     }
 
@@ -400,8 +392,7 @@ public class AiFloatManager {
             tip.setLayoutParams(lp);
             ((ViewGroup) activity.getWindow().getDecorView()).addView(tip);
             recordTip = tip;
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void hideRecordingUI() {
@@ -416,15 +407,13 @@ public class AiFloatManager {
                 if (parent != null) parent.removeView(recordTip);
                 recordTip = null;
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void toast(Context ctx, String msg) {
         try {
             ToastUtil.show(ctx, msg, Toast.LENGTH_SHORT);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**

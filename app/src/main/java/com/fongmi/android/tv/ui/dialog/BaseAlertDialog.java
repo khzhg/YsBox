@@ -27,6 +27,54 @@ public abstract class BaseAlertDialog extends DialogFragment {
         return dialog;
     }
 
+    /**
+     * 统一：将弹窗内容包进可滚动容器，内容超高时可上下滑动，最高 70% 屏幕。
+     * MaterialAlertDialogBuilder.setView() 的内容会进 android.R.id.custom 这个 FrameLayout。
+     */
+    protected void wrapCustomViewInScroll(Dialog dialog) {
+        try {
+            if (dialog == null) return;
+            android.widget.FrameLayout custom = dialog.findViewById(android.R.id.custom);
+            if (custom == null || custom.getChildCount() == 0) return;
+            android.view.View child = custom.getChildAt(0);
+            if (child instanceof android.widget.ScrollView || child instanceof androidx.core.widget.NestedScrollView
+                    || containsScrollable(child)) return;
+            android.view.ViewGroup parent = (android.view.ViewGroup) child.getParent();
+            if (parent != null) parent.removeView(child);
+            androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(dialog.getContext());
+            scroll.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+            scroll.setFillViewport(false);
+            scroll.addView(child, new android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            int max = (int) (ResUtil.getScreenHeight() * 0.7f);
+            custom.addView(scroll, new android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, max));
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+    }
+
+    /** 内容自带滚动器（RecyclerView/ScrollView/AdapterView）则不再包外层，避免嵌套滚动冲突。 */
+    private static boolean containsScrollable(android.view.View v) {
+        if (v instanceof androidx.recyclerview.widget.RecyclerView
+                || v instanceof android.widget.ScrollView
+                || v instanceof android.widget.HorizontalScrollView
+                || v instanceof android.widget.ListView
+                || v instanceof android.widget.GridView
+                || v instanceof android.widget.ExpandableListView) return true;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (containsScrollable(g.getChildAt(i))) return true;
+            }
+        }
+        return false;
+    }
+    @Override
+    public void onStart() {
+        super.onStart();
+        // 弹窗视图在 show() 后才 inflate，这里统一包一次可滚动容器
+        if (getDialog() != null) wrapCustomViewInScroll(getDialog());
+    }
+
     protected MaterialAlertDialogBuilder builder() {
         // 用带弹窗风格主题的 Context 建 builder：每个 Theme.App.Dialog* 已内联
         // 正确的 materialAlertDialogTheme，指向当前风格的真实 overlay（背景/圆角/语义色/按钮样式），

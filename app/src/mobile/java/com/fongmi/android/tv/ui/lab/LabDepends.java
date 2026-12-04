@@ -155,8 +155,7 @@ public final class LabDepends {
                 }
                 try {
                     marker(root, d).createNewFile();
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             } else {
                 File dest = saveDest(pkgDir, d);
                 if (dest == null) dest = new File(pkgDir, name);
@@ -231,9 +230,15 @@ public final class LabDepends {
     }
 
     private static InputStream singleFileStream(File archive, String lowerName) throws Exception {
+        // raw 必须先建立再包装：若 GZIP/XZ 构造抛异常，要保证 raw 被关闭，否则文件句柄泄漏。
         InputStream raw = new BufferedInputStream(new FileInputStream(archive));
-        if (lowerName.endsWith(".gz")) return new GZIPInputStream(raw);
-        return new XZCompressorInputStream(raw);
+        try {
+            if (lowerName.endsWith(".gz")) return new GZIPInputStream(raw);
+            return new XZCompressorInputStream(raw);
+        } catch (Exception e) {
+            try { raw.close(); } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            throw e;
+        }
     }
 
     private static void extractTar(File archive, File outDir) throws Exception {
@@ -242,13 +247,21 @@ public final class LabDepends {
         InputStream raw = new BufferedInputStream(new FileInputStream(archive));
         InputStream in = raw;
         String n = archive.getName().toLowerCase();
-        if (n.endsWith(".tar.gz") || n.endsWith(".tgz")) {
-            in = new GZIPInputStream(raw);
-        } else if (n.endsWith(".tar.xz")) {
-            in = new XZCompressorInputStream(raw);
-        }
-        try (InputStream tin = new BufferedInputStream(in)) {
-            extractTarStream(tin, outDir);
+        try {
+            if (n.endsWith(".tar.gz") || n.endsWith(".tgz")) {
+                in = new GZIPInputStream(raw);
+            } else if (n.endsWith(".tar.xz")) {
+                in = new XZCompressorInputStream(raw);
+            }
+            try (InputStream tin = new BufferedInputStream(in)) {
+                extractTarStream(tin, outDir);
+            }
+        } catch (Exception e) {
+            // 包装流构造失败时 in 尚未被 try-with-resources 接管，需手动关掉底层
+            if (in == raw) {
+                try { raw.close(); } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            }
+            throw e;
         }
     }
 
@@ -420,8 +433,7 @@ public final class LabDepends {
         try {
             new ProcessBuilder("chmod", "-R", "755", root.getAbsolutePath()).start().waitFor();
             return;
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         chmodFallback(root);
     }
 
@@ -445,8 +457,7 @@ public final class LabDepends {
         try {
             f.setExecutable(true, false);
             f.setReadable(true, false);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public static void copyFile(File src, File dst) throws Exception {

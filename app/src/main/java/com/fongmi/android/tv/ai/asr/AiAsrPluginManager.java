@@ -173,7 +173,7 @@ public class AiAsrPluginManager {
 
         Exception primaryError = null;
         try {
-            attemptDownload(PLUGIN_BASE_URL + relPath, tmp, listener);
+            AsrDownloader.attemptDownload(PLUGIN_BASE_URL + relPath, tmp, 10 * 60 * 1000, listener::onProgress);
         } catch (Exception e) {
             primaryError = e;
         }
@@ -181,10 +181,10 @@ public class AiAsrPluginManager {
             // 主源失败，切备用源重试一次
             if (tmp.exists()) tmp.delete();
             try {
-                attemptDownload(PLUGIN_MIRROR_URL + relPath, tmp, listener);
+                AsrDownloader.attemptDownload(PLUGIN_MIRROR_URL + relPath, tmp, 10 * 60 * 1000, listener::onProgress);
             } catch (Exception e) {
-                throw new Exception("下载失败（主源：" + shortMsg(primaryError) +
-                        "；备用源：" + shortMsg(e) + "）");
+                throw new Exception("下载失败（主源：" + AsrDownloader.shortMsg(primaryError) +
+                        "；备用源：" + AsrDownloader.shortMsg(e) + "）");
             }
         }
 
@@ -195,50 +195,7 @@ public class AiAsrPluginManager {
         if (!tmp.renameTo(dest)) throw new Exception("文件保存失败");
     }
 
-    /** 单次下载尝试（10 分钟超时），失败抛异常 */
-    private static void attemptDownload(String url, File tmp, ProgressListener listener) throws Exception {
-        final Exception[] error = new Exception[1];
-        final boolean[] done = new boolean[1];
-        Download.create(url, tmp).start(new Download.Callback() {
-            @Override
-            public void progress(int progress) {
-                listener.onProgress(progress);
-            }
 
-            @Override
-            public void success(File file) {
-                synchronized (done) {
-                    done[0] = true;
-                    done.notifyAll();
-                }
-            }
-
-            @Override
-            public void error(String msg) {
-                synchronized (done) {
-                    error[0] = new Exception(msg);
-                    done.notifyAll();
-                }
-            }
-        });
-
-        synchronized (done) {
-            long deadline = System.currentTimeMillis() + 10 * 60 * 1000; // 10 分钟超时
-            while (!done[0] && error[0] == null) {
-                long wait = deadline - System.currentTimeMillis();
-                if (wait <= 0) break;
-                done.wait(wait);
-            }
-        }
-        if (error[0] != null) throw error[0];
-        if (!done[0]) throw new Exception("下载超时");
-    }
-
-    /** 异常信息摘要（避免超长堆栈污染提示文案） */
-    private static String shortMsg(Exception e) {
-        String m = e == null || e.getMessage() == null ? "未知错误" : e.getMessage();
-        return m.length() > 60 ? m.substring(0, 60) + "…" : m;
-    }
 
     /** 加载插件：先 so，后 dex */
     private static IAiAsrBridge loadPlugin(Context context) throws Exception {
@@ -278,8 +235,7 @@ public class AiAsrPluginManager {
         if (b != null) {
             try {
                 b.release();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         loadFailed = false;
         deleteRecursive(pluginDir(context));

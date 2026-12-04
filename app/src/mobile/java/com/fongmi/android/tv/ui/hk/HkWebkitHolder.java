@@ -242,8 +242,7 @@ public class HkWebkitHolder implements HkWebViewHelper.ServiceWorkerInterceptor 
                 String decoded = url;
                 try {
                     decoded = URLDecoder.decode(url, "UTF-8");
-                } catch (UnsupportedEncodingException ignored) {
-                }
+                } catch (UnsupportedEncodingException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 HkRouteBlocker.isRoute(act, decoded);
             } else {
                 HkRouteBlocker.isRoute(act, url);
@@ -408,7 +407,7 @@ public class HkWebkitHolder implements HkWebViewHelper.ServiceWorkerInterceptor 
     /** 给独立创建的 WebView 注入验证码定位 JS（供 HkPageActivity.showWebViewDialog / T_WEB 内嵌 WebView 复用）。 */
     public static void injectCaptchaFix(android.webkit.WebView webView) {
         if (webView == null) return;
-        try { webView.evaluateJavascript(CAPTCHA_FIX_JS, null); } catch (Throwable ignored) {}
+        try { webView.evaluateJavascript(CAPTCHA_FIX_JS, null); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -422,7 +421,7 @@ public class HkWebkitHolder implements HkWebViewHelper.ServiceWorkerInterceptor 
             String css = PAGE_STYLE_CSS[style < 0 || style >= PAGE_STYLE_CSS.length ? 0 : style];
             String js = "(function(){var s=document.createElement(\"style\");s.textContent=\"" + css + "\";document.head.appendChild(s);})();";
             webView.evaluateJavascript(js, null);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     // 5种风格对应的页面CSS：0=经典深色 1=纯白Material 2=暗色模式 3=iOS风格 4=霓虹渐变
@@ -605,8 +604,7 @@ public class HkWebkitHolder implements HkWebViewHelper.ServiceWorkerInterceptor 
                 String result = "";
                 try {
                     if (urlInterceptorEvaluator != null) result = urlInterceptorEvaluator.eval(x5Code, url);
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 if (result != null && !result.isEmpty() && !"null".equals(result)
                         && !"undefined".equals(result) && !"false".equals(result)) {
                     if (!"true".equals(result)) {
@@ -864,8 +862,7 @@ public class HkWebkitHolder implements HkWebViewHelper.ServiceWorkerInterceptor 
             try {
                 // 带完成旗等待：主线程先跑完时立刻返回，不再白等满 2 秒；只有主线程真卡住才等到超时
                 if (!done[0]) lock.wait(2000);
-            } catch (InterruptedException ignored) {
-            }
+            } catch (InterruptedException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return box[0];
     }
@@ -924,8 +921,7 @@ public class HkWebkitHolder implements HkWebViewHelper.ServiceWorkerInterceptor 
                             android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
                     intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
                     act.startActivity(intent);
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
 
             /** 原版 VideoInterface.open 同款：{title,url} 打开规则页面。 */
@@ -941,8 +937,7 @@ public class HkWebkitHolder implements HkWebViewHelper.ServiceWorkerInterceptor 
                     Activity act = reference.get();
                     if (act == null) return;
                     act.runOnUiThread(() -> h.openBridgePage(title, url));
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
     }

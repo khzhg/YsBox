@@ -73,8 +73,7 @@ public class HkParseStatusPopup {
         if (sShowingDialog != null && sShowingDialog.isShowing()) {
             try {
                 sShowingDialog.dismiss();
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         sShowingDialog = null;
         View root = LayoutInflater.from(context).inflate(R.layout.hk_view_parse_status_popup, null);

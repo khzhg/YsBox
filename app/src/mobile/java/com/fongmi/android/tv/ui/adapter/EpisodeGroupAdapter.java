@@ -83,7 +83,7 @@ public class EpisodeGroupAdapter extends RecyclerView.Adapter<EpisodeGroupAdapte
             group.selected = selectedIndex >= start && selectedIndex < end;
             groups.add(group);
         }
-        if (groups.stream().noneMatch(group -> group.selected)) groups.get(0).selected = true;
+        if (!groups.isEmpty() && groups.stream().noneMatch(group -> group.selected)) groups.get(0).selected = true;
         return groups;
     }
 

@@ -61,8 +61,7 @@ public class Source {
                 for (Future<List<Episode>> future : executor.invokeAll(items, 30, TimeUnit.SECONDS)) {
                     try {
                         flag.getEpisodes().addAll(future.get());
-                    } catch (CancellationException ignored) {
-                    }
+                    } catch (CancellationException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         }

@@ -91,8 +91,7 @@ public class HkRuleManager {
                     // 放那会重复扫还占规则的执行线程。
                     try {
                         HkMediaCacheCleaner.scheduleClean(new File(HkJsRuntime.getFilePath("hiker://files/")));
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         }
@@ -184,8 +183,7 @@ public class HkRuleManager {
             File f = new File(getConfigDir(), safeFileName(title) + ".json");
             java.nio.file.Files.write(f.toPath(),
                     (json == null || json.trim().isEmpty() ? "{}" : json.trim()).getBytes("UTF-8"));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -287,11 +285,9 @@ public class HkRuleManager {
                     byte[] bytes = Files.readAllBytes(f.toPath());
                     HkRule other = gson.fromJson(new String(bytes, StandardCharsets.UTF_8), HkRule.class);
                     if (other != null && title.equals(other.getTitle())) f.delete();
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -409,8 +405,7 @@ public class HkRuleManager {
                             }
                             zin.closeEntry();
                         }
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 } else if (lower.equals("data.zip")) {
                     // 内层 zip：data/ 下的规则数据文件（plugins/、template/ 等），相对路径原样带出
                     try (ZipInputStream zin = new ZipInputStream(new ByteArrayInputStream(bytes))) {
@@ -426,8 +421,7 @@ public class HkRuleManager {
                             }
                             zin.closeEntry();
                         }
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 } else if (lower.endsWith(".json")) {
                     try {
                         data.rules.addAll(parseJsonList(new String(bytes, StandardCharsets.UTF_8)));
@@ -454,8 +448,7 @@ public class HkRuleManager {
             if (data.requireJson != null) {
                 try {
                     Files.write(new File(dataDir, "require.json").toPath(), data.requireJson);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             if (!data.libs.isEmpty()) {
                 File libsDir = new File(dataDir, "libs");
@@ -463,8 +456,7 @@ public class HkRuleManager {
                 for (Map.Entry<String, byte[]> e : data.libs.entrySet()) {
                     try {
                         Files.write(new File(libsDir, e.getKey()).toPath(), e.getValue());
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
             if (!data.dataFiles.isEmpty()) {
@@ -479,8 +471,7 @@ public class HkRuleManager {
                         File parent = out.getParentFile();
                         if (parent != null) parent.mkdirs();
                         Files.write(out.toPath(), e.getValue());
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         }
@@ -568,8 +559,7 @@ public class HkRuleManager {
             String title = "";
             try {
                 if (el.getAsJsonObject().has("title")) title = el.getAsJsonObject().get("title").getAsString();
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             String label = title.isEmpty() ? "第" + idx + "项" : "「" + title + "」";
             try {
                 String raw = gson.toJson(el);
@@ -745,8 +735,7 @@ public class HkRuleManager {
                 }
             }
             // 其它通道暂不单独取原文：返回 null → 调用方回退口令原文
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return null;
     }
 
@@ -887,8 +876,7 @@ public class HkRuleManager {
                         String json = unwrapShareText(resp.body().string());
                         if (json != null && !json.isEmpty()) return json;
                     }
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             throw new IllegalArgumentException("云端未返回有效规则");
         }
@@ -926,8 +914,7 @@ public class HkRuleManager {
             String data = obj.get("data").getAsString().trim();
             if (data.isEmpty()) return null;
             return unwrapShareText(data);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return null;
     }
 
@@ -943,8 +930,7 @@ public class HkRuleManager {
                     .replace("&quot;", "\"").replace("&#39;", "'");
             if (text.isEmpty()) return null;
             return unwrapShareText(text);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return null;
     }
 
@@ -1040,8 +1026,7 @@ public class HkRuleManager {
             try {
                 byte[] bytes = Base64.decode(padded, flag);
                 return new String(bytes, StandardCharsets.UTF_8);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return null;
     }
@@ -1079,8 +1064,7 @@ public class HkRuleManager {
                 if (obj.has("status") && obj.get("status").getAsInt() == 1) {
                     return "云2oooole/apidb/" + key;
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             throw new IllegalArgumentException("上传失败：服务器返回异常");
         }
     }
@@ -1263,8 +1247,7 @@ public class HkRuleManager {
                     + " parse failed: " + fileName + " | " + e.getClass().getSimpleName() + ": " + e.getMessage() + "\n";
             java.nio.file.Files.write(log.toPath(), msg.getBytes(StandardCharsets.UTF_8),
                     java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 按标题取规则（标题即文件名）。 */
@@ -1299,8 +1282,7 @@ public class HkRuleManager {
         if (ok) SAVE_STAMP.incrementAndGet();
         try {
             deleteRecursive(getDataDir(title));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         try {
             Context ctx = appContext();
             if (ctx != null) ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

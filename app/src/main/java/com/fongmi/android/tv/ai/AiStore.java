@@ -56,8 +56,7 @@ public class AiStore {
             Type type = new TypeToken<List<AiProvider>>() {}.getType();
             List<AiProvider> list = GSON.fromJson(json, type);
             if (list != null) return list;
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         try {
             com.google.gson.JsonElement root = com.google.gson.JsonParser.parseString(json);
             if (root == null || !root.isJsonArray()) return null;
@@ -66,8 +65,7 @@ public class AiStore {
                 try {
                     AiProvider p = GSON.fromJson(el, AiProvider.class);
                     if (p != null) out.add(p);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             return out.isEmpty() ? null : out;
         } catch (Exception e) {

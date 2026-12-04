@@ -182,8 +182,7 @@ public final class HkRouteBlocker {
                         HkListActivity.openX5PlayPage((Activity) context, "", url);
                         return;
                     }
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 try {
                     Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -344,8 +343,7 @@ public final class HkRouteBlocker {
                             for (com.google.gson.JsonElement el : arr) {
                                 if (el.isJsonPrimitive()) titles.add(el.getAsString());
                             }
-                        } catch (Exception ignored) {
-                        }
+                        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     } else {
                         for (String t : trimmed.split(",")) {
                             if (!t.trim().isEmpty()) titles.add(t.trim());

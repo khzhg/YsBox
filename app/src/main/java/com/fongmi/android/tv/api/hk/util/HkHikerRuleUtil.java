@@ -118,8 +118,7 @@ public final class HkHikerRuleUtil {
                 sb.append(json);
                 first = false;
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return sb.append("]").toString();
     }
 

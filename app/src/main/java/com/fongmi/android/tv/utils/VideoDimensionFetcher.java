@@ -80,8 +80,7 @@ public class VideoDimensionFetcher {
                         MAIN.post(() -> callback.onResult(url, wh[0], wh[1]));
                     }
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -138,7 +137,7 @@ public class VideoDimensionFetcher {
                 long bw = 0;
                 Matcher bm = BANDWIDTH.matcher(line);
                 if (bm.find()) {
-                    try { bw = Long.parseLong(bm.group(1)); } catch (Exception ignored) {}
+                    try { bw = Long.parseLong(bm.group(1)); } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 if (bw >= bestBw) { bestBw = bw; bestW = w; bestH = h; }
             }

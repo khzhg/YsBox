@@ -174,8 +174,7 @@ public class HkWebViewHolder {
                 } else {
                     try {
                         height = Integer.parseInt(seg);
-                    } catch (NumberFormatException ignored) {
-                    }
+                    } catch (NumberFormatException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         }

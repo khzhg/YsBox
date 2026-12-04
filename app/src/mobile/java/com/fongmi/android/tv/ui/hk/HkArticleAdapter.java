@@ -348,8 +348,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                 if (pos >= 0 && pos < list.size() && onItemClickListener != null) {
                     onItemClickListener.onUrlClick(holder.itemView, pos, url);
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         };
     }
 
@@ -367,8 +366,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                     int off = (Integer) v.getTag();
                     if (onItemClickListener != null) onItemClickListener.onClick(v, pos + off);
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
         view.setOnLongClickListener(v -> {
             try {
@@ -377,8 +375,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                     int off = (Integer) v.getTag();
                     if (onItemClickListener != null) onItemClickListener.onLongClick(v, pos + off);
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return true;
         });
     }
@@ -609,8 +606,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                                 context.getResources().getColorStateList(R.color.grey_black), gd, null);
                         tv.setBackground(ripple);
                         colored = true;
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 if (!colored) {
                     tv.setBackground(context.getResources().getDrawable(R.drawable.ripple_gray_corners));
@@ -667,8 +663,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                         tv.setBackground(ripple);
                         tv.setTag(i + "@@@" + title + "@@@" + bgColor);
                         colored = true;
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 if (!colored) {
                     tv.setBackground(context.getResources().getDrawable(R.drawable.ripple_gray_corners));
@@ -686,8 +681,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                             int idx = Integer.parseInt(String.valueOf(v.getTag()).split("@@@")[0]);
                             if (onItemClickListener != null) onItemClickListener.onClick(v, pos + idx);
                         }
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 });
                 tv.setOnLongClickListener(v -> {
                     try {
@@ -696,8 +690,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                             int idx = Integer.parseInt(String.valueOf(v.getTag()).split("@@@")[0]);
                             if (onItemClickListener != null) onItemClickListener.onLongClick(v, pos + idx);
                         }
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     return true;
                 });
                 if (tv.getParent() != null) {
@@ -980,8 +973,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
             int height = 0;
             try {
                 height = Integer.parseInt(item.getExtra("height"));
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (height == -1) heightLines = -1;
             else if (height > 0) heightLines = height;
             else heightLines = 3;
@@ -1057,8 +1049,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                 if (pos >= 0 && pos < list.size() && onItemClickListener != null) {
                     onItemClickListener.onClick(v, pos);
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
     }
 
@@ -1180,8 +1171,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
             chip.setOnClickListener(v -> {
                 try {
                     holder.edit.setText((String) v.getTag());
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             });
         }
     }
@@ -1727,8 +1717,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
             if (g != null) {
                 col = polyList.get(g).indexOf(list.get(position)) % 3 - 1;
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (col == -1) {
             lp.setMargins(mA, m3, -com.fongmi.android.tv.utils.ResUtil.dp2px(4) / 3, 0);
         } else if (col == 1) {
@@ -2114,8 +2103,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
         int textSize = 0;
         try {
             textSize = sizeStr == null || sizeStr.isEmpty() ? 0 : Integer.parseInt(sizeStr.trim());
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (textSize > 0) {
             h.title.setTextSize(2, textSize);
         } else {
@@ -2155,15 +2143,13 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
             try {
                 int pos = holder.getAdapterPosition();
                 if (pos >= 0 && onItemClickListener != null) onItemClickListener.onClick(v, pos);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
         view.setOnLongClickListener(v -> {
             try {
                 int pos = holder.getAdapterPosition();
                 if (pos >= 0 && onItemClickListener != null) onItemClickListener.onLongClick(v, pos);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return true;
         });
     }
@@ -2246,8 +2232,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                         || HkColType.FLEX_BUTTON.code.equals(type)) {
                     return true;
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return false;
     }
@@ -2315,8 +2300,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                     HkItem first = polyList.get(gi).get(0);
                     if (first != list.get(position)) return isLand() ? -10 : -1;
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return type;
         }
         if (type == HkColType.CARD_PIC_2_2_LEFT.itemType) {
@@ -2327,8 +2311,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                     HkItem last = g.get(g.size() - 1);
                     if (last != list.get(position)) return isLand() ? -10 : -1;
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return type;
         }
         if (type == HkColType.ICON_3_SMALL.itemType) {
@@ -2338,8 +2321,7 @@ public abstract class HkArticleAdapter extends RecyclerView.Adapter<RecyclerView
                     List<HkItem> g = polyList.get(gi);
                     if (g != null && !g.isEmpty() && g.size() >= 4) return -3;
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return type;
         }
         return type;

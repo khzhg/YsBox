@@ -68,8 +68,8 @@ public class MusicBubbleManager {
         hsv[2] = Math.min(1f, hsv[2] + 0.12f);   // 稍亮一档用于发光
         mgr.accentColorLight = Color.HSVToColor(hsv);
         if (mgr.showing) {
-            try { mgr.refreshProgressArc(); } catch (Throwable ignored) { }
-            try { mgr.applyAccentToViews(); } catch (Throwable ignored) { }
+            try { mgr.refreshProgressArc(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            try { mgr.applyAccentToViews(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
     /** 把强调色刷到悬浮球各控件（视图已创建时调用）。 */
@@ -103,14 +103,14 @@ public class MusicBubbleManager {
         // owner 若已销毁则视为无效
         Object o = detailActiveOwner;
         if (o instanceof android.app.Activity) {
-            try { if (((android.app.Activity) o).isFinishing() || ((android.app.Activity) o).isDestroyed()) return false; } catch (Throwable ignored) { }
+            try { if (((android.app.Activity) o).isFinishing() || ((android.app.Activity) o).isDestroyed()) return false; } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return true;
     }
     /** 详情页注册：让悬浮球遥控详情页播放层（传 null 恢复为悬浮球自带 ExoPlayer） */
     public static void setExternalControl(PlaybackControl c) {
         externalControl = c;
-        try { get().refreshProgressArc(); } catch (Throwable ignored) { }
+        try { get().refreshProgressArc(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
     private static volatile SiblingCallback sSiblingCallback;
     private final WindowManager windowManager;
@@ -135,7 +135,7 @@ public class MusicBubbleManager {
                 hsv[2] = Math.min(1f, hsv[2] + 0.12f);
                 sDefaultAccentLight = Color.HSVToColor(hsv);
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
     private int accentColor = sDefaultAccent;
     private int accentColorLight = sDefaultAccentLight;
@@ -273,7 +273,7 @@ public class MusicBubbleManager {
 
     private void detachAutoNextListener(ExoPlayer player) {
         if (player != null && heldPlayerListener != null) {
-            try { player.removeListener(heldPlayerListener); } catch (Throwable ignored) { }
+            try { player.removeListener(heldPlayerListener); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         heldPlayerListener = null;
         heldListenerPlayer = null;
@@ -353,7 +353,7 @@ public class MusicBubbleManager {
         this.heldEpisode = null;   // 音乐播放：不显示剧集选集信息
         if (old != null && old != player) { detachAutoNextListener(old); safeRelease(old); }
         attachAutoNextListener(player);
-        if (player != null && !player.isPlaying()) { try { player.play(); } catch (Throwable ignored) {} }
+        if (player != null && !player.isPlaying()) { try { player.play(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } }
         // 若悬浮球正在显示，刷新标题/歌手/封面信息；未显示则不动（由 onStop 的 hold 负责显示）
         if (showing) {
             if (titleText != null) titleText.setText(android.text.TextUtils.isEmpty(title) ? "正在播放" : title);
@@ -408,7 +408,7 @@ heldLrc = null;
         if (cb == null) return null;
         Object o = sSiblingOwner;
         if (o instanceof android.app.Activity) {
-            try { if (((android.app.Activity) o).isFinishing() || ((android.app.Activity) o).isDestroyed()) return null; } catch (Throwable ignored) { }
+            try { if (((android.app.Activity) o).isFinishing() || ((android.app.Activity) o).isDestroyed()) return null; } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return cb;
     }
@@ -454,8 +454,8 @@ heldLrc = null;
         ExoPlayer p = heldPlayer;
         if (p != null) {
             if (com.fongmi.android.tv.service.PlaybackService.isShared(p)) {
-                try { p.stop(); } catch (Throwable ignored) { }
-                try { p.clearMediaItems(); } catch (Throwable ignored) { }
+                try { p.stop(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+                try { p.clearMediaItems(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             } else {
                 safeRelease(p);
             }
@@ -464,18 +464,18 @@ heldLrc = null;
         heldUrl = null;
         heldPosition = 0;
         // 清除音乐占用，让播放服务回到普通视频状态
-        try { com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(false); } catch (Throwable ignored) { }
+        try { com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(false); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         // 通知音乐页：置停止标记并立即 finish（不等 onStart，避免后台时标记悬挂）。
-        try { com.fongmi.android.tv.ui.activity.MusicPlayerActivity.onMusicStoppedFromBubble(); } catch (Throwable ignored) { }
+        try { com.fongmi.android.tv.ui.activity.MusicPlayerActivity.onMusicStoppedFromBubble(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         hideBubble();
         // stop() 在部分机型上是异步生效的，立即撤销保活可能看到 isPlaying() 仍为 true。
         // 延后一拍再撤，避免通知栏闪一下。
         syncKeepAlive(false);
         try {
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                try { syncKeepAlive(false); } catch (Throwable ignored) { }
+                try { syncKeepAlive(false); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }, 300);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -519,8 +519,7 @@ heldLrc = null;
             } else {
                 com.fongmi.android.tv.service.MusicPlaybackKeepAlive.stop(appContext);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 播放/暂停切换后刷新保活状态（悬浮球 playBtn 调用）。 */
@@ -533,16 +532,15 @@ heldLrc = null;
             } else {
                 com.fongmi.android.tv.service.MusicPlaybackKeepAlive.stop(appContext);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void safeRelease(ExoPlayer p) {
         if (p == null) return;
         // 统一播放：共享播放器由 PlaybackService 持有，任何页面/悬浮球都不得 release 它
         if (com.fongmi.android.tv.service.PlaybackService.isShared(p)) return;
-        try { p.stop(); } catch (Throwable ignored) { }
-        try { p.release(); } catch (Throwable ignored) { }
+        try { p.stop(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        try { p.release(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public boolean isShowing() { return showing; }
@@ -581,7 +579,7 @@ heldLrc = null;
             updateCoverSpin(isPlayingNow());   // 显示即可让封面转起来，不必等 1 秒后的 tick
             handler.removeCallbacks(progressTask);
             handler.postDelayed(progressTask, 1000);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void hideBubble() {
@@ -597,7 +595,7 @@ heldLrc = null;
         handler.removeCallbacks(progressTask);
         if (coverSpin != null) { coverSpin.cancel(); coverSpin = null; }
         if (!showing || bubbleView == null) return;
-        try { windowManager.removeView(bubbleView); } catch (Throwable ignored) { }
+        try { windowManager.removeView(bubbleView); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         showing = false;
     }
 
@@ -611,8 +609,7 @@ heldLrc = null;
                 if (c.endsWith("MusicBubbleManager")) continue;
                 return c.substring(c.lastIndexOf(46) + 1) + "." + e.getMethodName() + ":" + e.getLineNumber();
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "?";
     }
 
@@ -631,7 +628,7 @@ heldLrc = null;
      */
     private void dismissBubbleByUser() {
         boolean detailForeground = false;
-        try { detailForeground = isDetailActive(); } catch (Throwable ignored) { }
+        try { detailForeground = isDetailActive(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         com.fongmi.android.tv.utils.HandoffLog.log("Bubble.dismissBubbleByUser detailForeground=%s", detailForeground);
         if (detailForeground) {
             // 详情页在前台：只关闭悬浮球 UI，共享播放器继续供详情页播放
@@ -836,9 +833,9 @@ heldLrc = null;
             public void onStopTrackingTouch(android.widget.SeekBar sb) {
                 seeking = false;
                 long dur = 0;
-                try { dur = externalControl != null ? externalControl.getDuration() : (heldPlayer != null ? heldPlayer.getDuration() : 0); } catch (Throwable e) { }
+                try { dur = externalControl != null ? externalControl.getDuration() : (heldPlayer != null ? heldPlayer.getDuration() : 0); } catch (Throwable e) { com.fongmi.android.tv.utils.SilentCatch.on(e); }
                 long target = dur * sb.getProgress() / 1000L;
-                try { if (externalControl != null) externalControl.seekTo(target); else if (heldPlayer != null) heldPlayer.seekTo(target); } catch (Throwable e) { }
+                try { if (externalControl != null) externalControl.seekTo(target); else if (heldPlayer != null) heldPlayer.seekTo(target); } catch (Throwable e) { com.fongmi.android.tv.utils.SilentCatch.on(e); }
                 scheduleCollapse();
             }
         });
@@ -909,7 +906,7 @@ heldLrc = null;
             long dur = ctrl != null ? ctrl.getDuration() : (heldPlayer != null ? heldPlayer.getDuration() : 0);
             long pos = ctrl != null ? ctrl.getPosition() : (heldPlayer != null ? heldPlayer.getCurrentPosition() : 0);
             if (dur > 0) p = (float) pos / (float) dur;
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         ringView.setProgress(p);
     }
 
@@ -921,7 +918,7 @@ heldLrc = null;
             long dur = externalControl != null ? externalControl.getDuration() : (heldPlayer != null ? heldPlayer.getDuration() : 0);
             long pos = externalControl != null ? externalControl.getPosition() : (heldPlayer != null ? heldPlayer.getCurrentPosition() : 0);
             if (dur > 0) seekBar.setProgress((int) (1000L * pos / dur));
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 长按快捷菜单 */
@@ -946,8 +943,8 @@ heldLrc = null;
                     w.setType(android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
                 else w.setType(android.view.WindowManager.LayoutParams.TYPE_PHONE);
             }
-        } catch (Throwable ignored) { }
-        try { dialog.show(); } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        try { dialog.show(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 上一首/下一首：按悬浮球当前模式选正确路径。
@@ -958,11 +955,11 @@ heldLrc = null;
      */
     private void playSibling(int step) {
         boolean detailForeground = false;
-        try { detailForeground = isDetailActive(); } catch (Throwable ignored) { }
+        try { detailForeground = isDetailActive(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (detailForeground && externalControl != null) {
             // 详情页遥控模式：交给详情页选集（只取当前有效且 owner 未销毁的 callback）
             SiblingCallback cb = currentSiblingCallback();
-            if (cb != null) { try { cb.onSibling(step); return; } catch (Throwable ignored) {} }
+            if (cb != null) { try { cb.onSibling(step); return; } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } }
         }
         // 悬浮球自带播放器模式 / 详情页不可见：用悬浮球队列自行切歌
         com.fongmi.android.tv.utils.HandoffLog.log("Bubble.playSibling step=%s detailForeground=%s heldPlayer=%s -> switchByQueue", step, detailForeground, heldPlayer != null);
@@ -987,7 +984,7 @@ heldLrc = null;
         for (int i = 0; i < size; i++) {
             try {
                 if (arr.getJSONObject(i).optString("url").equals(key)) { idx = i; break; }
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         if (idx < 0) idx = 0;
         int next = step > 0 ? (idx + 1) % size : (idx - 1 + size) % size;
@@ -1014,7 +1011,7 @@ heldLrc = null;
                         header = r.getHeader();
                     }
                 }
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             final String playUrl = realUrl;
             final java.util.Map<String, String> playHeader = header;
             handler.post(() -> {
@@ -1043,7 +1040,7 @@ heldLrc = null;
                             }
                         }
                     }
-                } catch (Throwable ignored) { }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 if (showing) applyExpandedText();
                 // 封面：异步加载
                 if (!TextUtils.isEmpty(newPic)) {
@@ -1056,7 +1053,7 @@ heldLrc = null;
                                     }
                                     @Override public void onLoadCleared(android.graphics.drawable.Drawable d) { }
                                 });
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             });
         });
@@ -1086,7 +1083,7 @@ heldLrc = null;
             heldUrl = nf.getAbsolutePath();
             heldTitle = nf.getName();
             if (titleText != null) titleText.setText(nf.getName());
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 构造带 header 的 MediaItem */
@@ -1122,7 +1119,7 @@ heldLrc = null;
                         if (moved) {
                             params.x = startX + (int) dx;
                             params.y = Math.max(0, startY + (int) dy);
-                            try { windowManager.updateViewLayout(bubbleView, params); } catch (Throwable ignored) { }
+                            try { windowManager.updateViewLayout(bubbleView, params); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                         }
                         return moved;
                     case MotionEvent.ACTION_UP:
@@ -1151,7 +1148,7 @@ heldLrc = null;
         anim.setDuration(220);
         anim.addUpdateListener(a -> {
             params.x = (int) a.getAnimatedValue();
-            try { windowManager.updateViewLayout(bubbleView, params); } catch (Throwable ignored) { }
+            try { windowManager.updateViewLayout(bubbleView, params); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         });
         anim.start();
     }
@@ -1174,7 +1171,7 @@ heldLrc = null;
             int w = bubbleView.getWidth();
             if (w > 0 && params.x + w > screenW) {
                 params.x = Math.max(0, screenW - w - dp(8));
-                try { windowManager.updateViewLayout(bubbleView, params); } catch (Throwable ignored) { }
+                try { windowManager.updateViewLayout(bubbleView, params); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }, 60);
     }
@@ -1219,7 +1216,7 @@ heldLrc = null;
             boolean playing = ctrl != null ? ctrl.isPlaying() : heldPlayer.isPlaying();
             if (playing) { if (ctrl != null) ctrl.pause(); else heldPlayer.pause(); }
             else { if (ctrl != null) ctrl.play(); else heldPlayer.play(); }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         updatePlayIcon();
         // 悬浮球自带播放器：按播放/暂停同步前台保活，保证后台继续播
         if (ctrl == null) syncKeepAliveNow();
@@ -1247,7 +1244,7 @@ heldLrc = null;
     private void updatePlayIcon() {
         if (playBtn == null) return;
         boolean playing = false;
-        try { playing = externalControl != null ? externalControl.isPlaying() : (heldPlayer != null && heldPlayer.isPlaying()); } catch (Throwable ignored) { }
+        try { playing = externalControl != null ? externalControl.isPlaying() : (heldPlayer != null && heldPlayer.isPlaying()); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         playBtn.setImageResource(playing ? R.drawable.ic_music_pause : R.drawable.ic_music_play);
         updateCoverSpin(playing);
     }
@@ -1272,7 +1269,7 @@ heldLrc = null;
             if (heldLrc != null) intent.putExtra("lrc", heldLrc);
             try {
                 heldPosition = externalControl != null ? externalControl.getPosition() : (heldPlayer != null ? heldPlayer.getCurrentPosition() : 0);
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (heldPosition > 0) intent.putExtra("position", heldPosition);
             if (!android.text.TextUtils.isEmpty(heldCover)) intent.putExtra("cover", heldCover);
             if (!android.text.TextUtils.isEmpty(heldQueueJson)) intent.putExtra("queue_json", heldQueueJson);
@@ -1286,7 +1283,7 @@ heldLrc = null;
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 appContext.startActivity(intent);
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private int dp(float v) {

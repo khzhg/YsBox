@@ -38,6 +38,8 @@ public class ActionRunner {
     private static final String BUILTIN_REFRESH = "__refresh__";
     private static final String BUILTIN_MSG = "__msg__";
     private static final String BUILTIN_CLOSE = "__close__";
+    private static final String BUILTIN_KEEP = "__keep__";
+    private static final String BUILTIN_REFRESH_LIST = "__refresh_list__";
 
     /**
      * 「关闭弹窗」类指令。
@@ -89,7 +91,23 @@ public class ActionRunner {
 
         ActionSpec spec = ActionSpec.parse(rawId);
         if (spec != null) {
-            showDialog(spec, 0);
+            // 列表项直接点击时的动作型 type：跳过对话框，直接执行
+            if (spec.isBrowser()) {
+                String url = TextUtils.isEmpty(spec.url) ? spec.content : spec.url;
+                ActionWebActivity.start(activity, url,
+                        TextUtils.isEmpty(spec.title) ? "浏览器" : spec.title,
+                        spec.scale > 0 ? Math.round(spec.scale * 100) : 0);
+            } else if (spec.isFloatPlay()) {
+                Notify.show("背景播放：" + (TextUtils.isEmpty(spec.msg) ? "已开启" : spec.msg));
+            } else if (spec.isDownload()) {
+                handleDownload(spec);
+            } else if (spec.isRemote()) {
+                handleRemote(spec);
+            } else if (spec.isComment()) {
+                handleComment(spec);
+            } else {
+                showDialog(spec, 0);
+            }
             return;
         }
         // 纯字符串动作名：直接回传数据源
@@ -210,6 +228,30 @@ public class ActionRunner {
                     return;
                 }
                 if (runBuiltin(spec, round)) return;
+                // 动作型 type：不走对话框，交给专门处理器
+                if (spec.isBrowser()) {
+                    String url = TextUtils.isEmpty(spec.url) ? spec.content : spec.url;
+                    ActionWebActivity.start(activity, url,
+                            TextUtils.isEmpty(spec.title) ? "浏览器" : spec.title,
+                            spec.scale > 0 ? Math.round(spec.scale * 100) : 0);
+                    return;
+                }
+                if (spec.isFloatPlay()) {
+                    Notify.show("背景播放：" + (TextUtils.isEmpty(spec.msg) ? "已开启" : spec.msg));
+                    return;
+                }
+                if (spec.isDownload()) {
+                    handleDownload(spec);
+                    return;
+                }
+                if (spec.isRemote()) {
+                    handleRemote(spec);
+                    return;
+                }
+                if (spec.isComment()) {
+                    handleComment(spec);
+                    return;
+                }
                 showDialog(spec, round + 1);
                 return;
             }
@@ -304,6 +346,100 @@ public class ActionRunner {
         return !TextUtils.isEmpty(spec.rawType);
     }
 
+    /**
+     * download 类型：把 data.items 里的每个 url 下载到公共 Download 目录。
+     * 用项目的 Download 工具走异步，主线程只弹提示。
+     */
+    private void handleDownload(ActionSpec spec) {
+        if (spec.downloadItems == null || spec.downloadItems.isEmpty()) {
+            Notify.show("没有可下载的文件");
+            return;
+        }
+        java.io.File dir = new java.io.File(
+                android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS), "YsBox");
+        if (!dir.exists()) dir.mkdirs();
+        int n = spec.downloadItems.size();
+        Notify.show("开始下载 " + n + " 个文件…");
+        for (final ActionSpec.Item it : spec.downloadItems) {
+            String url = TextUtils.isEmpty(it.itemUrl) ? it.name : it.itemUrl;
+            if (TextUtils.isEmpty(url)) continue;
+            String fileName = sanitize(TextUtils.isEmpty(it.name) ? nameFromUrl(url) : it.name);
+            final java.io.File target = new java.io.File(dir, fileName);
+            com.fongmi.android.tv.utils.Download.create(url, target).start(
+                    new com.fongmi.android.tv.utils.Download.Callback() {
+                        @Override
+                        public void error(String msg) {
+                            Notify.show("下载失败：" + it.name + " " + msg);
+                        }
+
+                        @Override
+                        public void success(java.io.File file) {
+                            Notify.show("已下载：" + file.getName());
+                        }
+                    });
+        }
+    }
+
+    private static String nameFromUrl(String url) {
+        try {
+            String p = android.net.Uri.parse(url).getLastPathSegment();
+            return TextUtils.isEmpty(p) ? "file_" + System.currentTimeMillis() : p;
+        } catch (Throwable e) {
+            return "file_" + System.currentTimeMillis();
+        }
+    }
+
+    private static String sanitize(String s) {
+        if (s == null) return "file";
+        return s.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+    }
+
+    /** remote 类型：列出条目，点一项回传其 id 给数据源（KTV 协同推送）。 */
+    private void handleRemote(ActionSpec spec) {
+        if (spec.remoteItems == null || spec.remoteItems.isEmpty()) {
+            Notify.show("没有可推送的条目");
+            return;
+        }
+        String[] names = new String[spec.remoteItems.size()];
+        for (int i = 0; i < names.length; i++) names[i] = spec.remoteItems.get(i).name;
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(TextUtils.isEmpty(spec.title) ? "远程推送" : spec.title)
+                .setItems(names, (d, which) -> {
+                    ActionSpec.Item it = spec.remoteItems.get(which);
+                    if (!TextUtils.isEmpty(spec.actionId)) {
+                        runChain(spec.actionId, it.itemId, 0);
+                    } else {
+                        Notify.show("已选择：" + it.name);
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    /** comment 类型：把评论列表渲染成对话框。 */
+    private void handleComment(ActionSpec spec) {
+        if (spec.comments == null || spec.comments.isEmpty()) {
+            Notify.show("暂无评论");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        if (!TextUtils.isEmpty(spec.remarks)) sb.append(spec.remarks).append("\n\n");
+        for (ActionSpec.Item it : spec.comments) {
+            sb.append("【").append(it.name).append("】");
+            if (!TextUtils.isEmpty(it.subtitle)) sb.append(" ").append(it.subtitle);
+            sb.append("\n").append(it.content);
+            if (!TextUtils.isEmpty(it.date)) sb.append("\n").append(it.date);
+            sb.append("\n\n");
+        }
+        String text = sb.toString().trim();
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(TextUtils.isEmpty(spec.title) ? "评论" : spec.title)
+                .setMessage(text.length() > 4000 ? text.substring(0, 4000) : text)
+                .setPositiveButton("关闭", null)
+                .show();
+    }
+
     private boolean runBuiltin(ActionSpec spec, int round) {
         String id = spec.actionId;
         if (TextUtils.isEmpty(id) || !id.startsWith("__")) return false;
@@ -325,6 +461,25 @@ public class ActionRunner {
             return true;
         }
         if (BUILTIN_CLOSE.equals(id)) {
+            return true;
+        }
+        if (BUILTIN_KEEP.equals(id)) {
+            // 连续对话：脚本返回新的 msg 让弹窗继续显示。当前架构下对话框已关闭，
+            // 用消息弹窗继续承接对话内容，保证用户能看到回复。
+            if (!TextUtils.isEmpty(spec.msg)) {
+                ActionSpec keep = new ActionSpec();
+                keep.actionId = "";
+                keep.type = "msgbox";
+                keep.rawType = "msgbox";
+                keep.title = TextUtils.isEmpty(spec.title) ? "对话" : spec.title;
+                keep.msg = spec.msg;
+                showDialog(keep, 0);
+            }
+            return true;
+        }
+        if (BUILTIN_REFRESH_LIST.equals(id)) {
+            if (refreshListener != null) refreshListener.run();
+            Notify.show(TextUtils.isEmpty(spec.toast) ? "已刷新" : spec.toast);
             return true;
         }
         if (BUILTIN_SEARCH.equals(id)) {
@@ -361,8 +516,7 @@ public class ActionRunner {
             JSONObject o = new JSONObject(src);
             String wd = o.optString("wd", "");
             if (!TextUtils.isEmpty(wd)) return wd;
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "";
     }
 

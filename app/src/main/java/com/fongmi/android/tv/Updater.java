@@ -90,8 +90,7 @@ public class Updater implements Download.Callback, UpdateListener {
     private void dismiss() {
         try {
             if (dialog != null) dialog.dismiss();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     @Override

@@ -17,6 +17,9 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogDetectKeywordsBinding;
 import com.fongmi.android.tv.utils.MusicDetectSetting;
+import com.fongmi.android.tv.utils.CoverMarkersSetting;
+import com.fongmi.android.tv.utils.ComicDetectSetting;
+import com.fongmi.android.tv.utils.NovelDetectSetting;
 import com.fongmi.android.tv.utils.ShortDramaDetectSetting;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -29,6 +32,9 @@ public class DetectKeywordsDialog extends BaseAlertDialog {
     public static final int MODE_MUSIC_KEYWORDS = 0;
     public static final int MODE_DRAMA_KEYWORDS = 1;
     public static final int MODE_MUSIC_EXTENSIONS = 2;
+    public static final int MODE_NOVEL_KEYWORDS = 3;
+    public static final int MODE_COVER_MARKERS = 4;
+    public static final int MODE_COMIC_KEYWORDS = 5;
 
     public interface Listener { void onChanged(); }
 
@@ -70,6 +76,15 @@ public class DetectKeywordsDialog extends BaseAlertDialog {
             case MODE_MUSIC_EXTENSIONS:
                 b.setTitle(R.string.setting_music_ext);
                 break;
+            case MODE_COVER_MARKERS:
+                b.setTitle(R.string.setting_cover_markers);
+                break;
+            case MODE_NOVEL_KEYWORDS:
+                b.setTitle(R.string.setting_novel_detect);
+                break;
+            case MODE_COMIC_KEYWORDS:
+                b.setTitle(R.string.setting_comic_detect);
+                break;
             case MODE_MUSIC_KEYWORDS:
             default:
                 b.setTitle(R.string.setting_music_detect);
@@ -105,6 +120,18 @@ public class DetectKeywordsDialog extends BaseAlertDialog {
                 binding.message.setText(R.string.setting_music_ext_hint);
                 text = MusicDetectSetting.getExtensions();
                 break;
+            case MODE_COVER_MARKERS:
+                binding.message.setText(R.string.setting_cover_markers_hint);
+                text = CoverMarkersSetting.getMarkers();
+                break;
+            case MODE_NOVEL_KEYWORDS:
+                binding.message.setText(R.string.setting_novel_detect_hint);
+                text = NovelDetectSetting.getKeywords();
+                break;
+            case MODE_COMIC_KEYWORDS:
+                binding.message.setText(R.string.setting_comic_detect_hint);
+                text = ComicDetectSetting.getKeywords();
+                break;
             case MODE_MUSIC_KEYWORDS:
             default:
                 binding.message.setText(R.string.setting_music_detect_hint);
@@ -135,6 +162,15 @@ public class DetectKeywordsDialog extends BaseAlertDialog {
             case MODE_MUSIC_EXTENSIONS:
                 MusicDetectSetting.putExtensions(text);
                 break;
+            case MODE_COVER_MARKERS:
+                CoverMarkersSetting.putMarkers(text);
+                break;
+            case MODE_NOVEL_KEYWORDS:
+                NovelDetectSetting.putKeywords(text);
+                break;
+            case MODE_COMIC_KEYWORDS:
+                ComicDetectSetting.putKeywords(text);
+                break;
             case MODE_MUSIC_KEYWORDS:
             default:
                 MusicDetectSetting.putKeywords(text);
@@ -154,6 +190,18 @@ public class DetectKeywordsDialog extends BaseAlertDialog {
             case MODE_MUSIC_EXTENSIONS:
                 MusicDetectSetting.reset();
                 defaultText = MusicDetectSetting.getExtensions();
+                break;
+            case MODE_COVER_MARKERS:
+                CoverMarkersSetting.reset();
+                defaultText = CoverMarkersSetting.getMarkers();
+                break;
+            case MODE_NOVEL_KEYWORDS:
+                NovelDetectSetting.reset();
+                defaultText = NovelDetectSetting.getKeywords();
+                break;
+            case MODE_COMIC_KEYWORDS:
+                ComicDetectSetting.reset();
+                defaultText = ComicDetectSetting.getKeywords();
                 break;
             case MODE_MUSIC_KEYWORDS:
             default:

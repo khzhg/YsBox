@@ -130,8 +130,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
     static {
         try {
             if (!ContextFactory.hasExplicitGlobal()) ContextFactory.initGlobal(new HkContextFactory());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 给当前 Context 装上求值截止时间，返回旧值供嵌套求值恢复。 */
@@ -153,8 +152,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             if (cx == null) return;
             if (old == null) cx.removeThreadLocal(DEADLINE_KEY);
             else cx.putThreadLocal(DEADLINE_KEY, old);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private final ExecutorService executor;
@@ -430,8 +428,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             lastFetchDiag = sb.toString();
             // 同步写进调试日志文件（此前只喂屏幕弹窗，日志里查不到海阔的失败）
             com.github.catvod.crawler.SpiderDebug.log("hk", "fetch %s", lastFetchDiag);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
     private volatile boolean destroyed;
     private volatile boolean preRuleDone;
@@ -535,8 +532,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             try {
                 com.fongmi.android.tv.clash.ReadingProxyGate.recordUrl(
                         rule.getUrl(), "hk", rule.getTitle());
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return prev;
     }
@@ -563,8 +559,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 rhinoCx.evaluateString(scope,
                         "try{ if (typeof Module!=='undefined' && Module._cache) Module._cache = new Map(); }catch(e){}",
                         "hk-modcache-reset", 1, null);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             restoreMark(prevMark);
             restoreEvalDeadline(oldDeadline);
         }
@@ -617,8 +612,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     }
                     return null;
                 });
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         };
         try {
             ScheduledFuture<?> f = repeat
@@ -652,8 +646,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         if (f != null) {
             try {
                 f.cancel(false);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -682,8 +675,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         for (ScheduledFuture<?> f : copy.values()) {
             try {
                 f.cancel(false);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         // 8.83 registerTask 任务一并清理
         Map<String, ScheduledFuture<?>> copy2;
@@ -694,8 +686,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         for (ScheduledFuture<?> f : copy2.values()) {
             try {
                 f.cancel(false);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -952,8 +943,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             Context cx = Context.getCurrentContext();
             if (cx == null) cx = rhinoCx;
             if (cx != null && scope != null) return cx.newObject(scope);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return new NativeObject();
     }
 
@@ -977,8 +967,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         if (v instanceof CharSequence) {
             try {
                 return Long.parseLong(v.toString().trim());
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return 0;
     }
@@ -1040,8 +1029,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     }
                 }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return null;
     }
 
@@ -1491,7 +1479,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     String key = String.valueOf(argsNativeObjectAdjust(args[0]));
                     String v = resCodeMap.get(key);
                     if (v != null) return v;
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             // 2. 从当前 scope 取 CALLBACK_KEY 查表（parseHome/parseStr 等流程注入）
             try {
@@ -1501,7 +1489,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     String v = resCodeMap.get(key);
                     if (v != null) return v;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             // 3. fallback: @rule= js: 预检时设置的正文
             if (evalResCodeBody != null) return evalResCodeBody;
             // 8.83 JSEngine.java:537：resCodeMap.get(key) 直接返回，缺省 null（有值时的回退链保留）
@@ -1514,7 +1502,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     String key = String.valueOf(argsNativeObjectAdjust(args[0]));
                     String v = resCodeMap.get(key);
                     if (v != null) return v;
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             try {
                 Object ck = scope.get("CALLBACK_KEY", scope);
@@ -1523,7 +1511,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     String v = resCodeMap.get(key);
                     if (v != null) return v;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (evalResCodeBody != null) return evalResCodeBody;
             // 8.83 JSEngine.java:537：resCodeMap.get(key) 直接返回，缺省 null（getCode 为 getResCode 官方别名）
             return null;
@@ -1651,8 +1639,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             try {
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
                         ToastUtil.show(App.get(), msg, android.widget.Toast.LENGTH_SHORT));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return null;
         });
         putFunction("log", args -> {
@@ -1687,8 +1674,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 try {
                     Object cfg = scope.get("config", scope);
                     if (cfg instanceof Scriptable) repo = scriptableString((Scriptable) cfg, "聚阅");
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 if (repo.isEmpty()) {
                     String v = publicKv.get("聚阅");
                     if (v != null) repo = v;
@@ -1887,8 +1873,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     }
                     Logger.t(TAG).d("confirm(no handler): %s", title);
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return true;
         });
         putFunction("initConfig", args -> {
@@ -1902,8 +1887,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                         try {
                             Object obj = parseJson(json);
                             ScriptableObject.putProperty(scope, "config", obj);
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                         Logger.t(TAG).d("initConfig saved for %s", rule.getTitle());
                     }
                 }
@@ -2117,7 +2101,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 try {
                     String pv = stringifyArg(args[1]);
                     SpiderDebug.log("hk", "putMyVar rule=%s key=%s value=%s", rule.getTitle(), argStr(args[0]), pv != null && pv.length() > 100 ? pv.substring(0, 100) + "…" : pv);
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             return null;
         });
@@ -2132,7 +2116,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             // 取证日志（一个APP 分类案真机取证用，下版定案后可删）：只记规则标题/键/读到的值，存里没读到标「空」，超长截断，抛错不影响主流程
             try {
                 SpiderDebug.log("hk", "getMyVar rule=%s key=%s value=%s", rule.getTitle(), (String) args[0], v == null ? "空" : (v.length() > 100 ? v.substring(0, 100) + "…" : v));
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (v == null && args.length > 1) v = argStr(args[1]);
             return v == null ? "" : v;
         });
@@ -2149,7 +2133,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             if (title.isEmpty()) {
                 try {
                     title = rule != null && rule.getTitle() != null ? rule.getTitle() : "";
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             String prefix = title + "@";
             List<String> out = new ArrayList<>();
@@ -2220,7 +2204,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 try {
                     String pv = stringifyArg(args[1]);
                     SpiderDebug.log("hk", "putMyVar rule=%s key=%s value=%s", rule.getTitle(), argStr(args[0]), pv != null && pv.length() > 100 ? pv.substring(0, 100) + "…" : pv);
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             return null;
         });
@@ -2235,7 +2219,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             try {
                 String raw = String.valueOf(r);
                 SpiderDebug.log("hk", "getMyVar rule=%s key=%s value=%s", rule.getTitle(), argStr(args[0]), target.get(resolved) == null ? "空" : (raw.length() > 100 ? raw.substring(0, 100) + "…" : raw));
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return r;
         });
         putFunction(storage0, "setItem", args -> {
@@ -2664,7 +2648,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                         String base = p.substring(p.lastIndexOf('/') + 1);
                         if (!base.isEmpty()) new File(ruleDirForTitle(rt), base).delete();
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 return null;
             });
 
@@ -2706,8 +2690,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     try {
                         String content = HkRuleManager.get().fetchPasteRawText(t);
                         if (content != null && !content.isEmpty()) return content;
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 return t;
             });
@@ -2780,8 +2763,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                                         new com.google.gson.reflect.TypeToken<java.util.List<HkM3u8ClearAdRule>>() {
                                         }.getType());
                             }
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                     if (adRules == null) adRules = HkM3u8ClearUtil.getRules();
                     String cleaned = HkM3u8ClearUtil.getProxyContent(url, headers, adRules);
@@ -2811,8 +2793,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     pageTitle = argStr(args[0]);
                     try {
                         org.greenrobot.eventbus.EventBus.getDefault().post(new com.fongmi.android.tv.api.hk.event.home.SetPageTitleEvent(pageTitle));
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 return null;
             });
@@ -2824,8 +2805,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                         CharSequence t = a.getTitle();
                         if (t != null && t.length() > 0) return t.toString();
                     }
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 return pageTitle;
             });
             putFunction("getHome", args -> {
@@ -2853,8 +2833,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                             }
                             body = sb.toString();
                         }
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 if (url == null || url.isEmpty() || "undefined".equals(url)) return body;
                 if (url.contains("?")) return url + "&" + body;
@@ -3042,14 +3021,14 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                         listeners.put(argStr(args[0]), argStr(args[1]));
                         Logger.t(TAG).d("addListener: %s", args[0]);
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 return null;
             });
             // 官方别名：listen 即 addListener
             putFunction("listen", args -> {
                 try {
                     if (args != null && args.length > 1) listeners.put(argStr(args[0]), argStr(args[1]));
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 return null;
             });
 
@@ -3177,8 +3156,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             long ms = 0;
             try {
                 if (args != null && args.length > 0) ms = Long.parseLong(argStr(args[0]));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (ms > 0) {
                 try {
                     Thread.sleep(Math.min(ms, 10000));
@@ -3251,8 +3229,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                             try {
                                 android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
                                 h.post(() -> ToastUtil.show(App.get(), "规则发布功能开发中", android.widget.Toast.LENGTH_SHORT));
-                            } catch (Throwable ignored) {
-                            }
+                            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                         });
                 return null;
             } catch (Throwable e) {
@@ -3354,8 +3331,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                         refreshPage = (Boolean) o;
                     }
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             try {
                 EventBus.getDefault().post(new com.fongmi.android.tv.api.hk.event.OnBackEvent(refreshPage, false));
             } catch (Throwable e) {
@@ -3430,8 +3406,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 String params = args != null && args.length > 0 ? argStr(args[0]) : "";
                 if (params == null) params = "";
                 org.greenrobot.eventbus.EventBus.getDefault().post(new com.fongmi.android.tv.api.hk.event.home.SetPageParamsEvent(params));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return null;
         });
         // 官方 setPagePicUrl(title)：发 SetPagePicEvent 更新页面配图；宿主存字段供上层取用
@@ -3649,8 +3624,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                         byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
                         Object o = GSON.fromJson(new String(bytes, Charset.forName("UTF-8")), Object.class);
                         if (o != null) out.add(o);
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 // returnType=JSON：原版桥接层 JSON.parse 后是真数组（1.3.42 扫尾）。
                 return parseJson(GSON.toJson(out));
@@ -3709,8 +3683,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                             }
                             return null;
                         });
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 };
                 ScheduledFuture<?> f = timerScheduler.schedule(fire, delay, TimeUnit.MILLISECONDS);
                 synchronized (jsTasks) {
@@ -3916,8 +3889,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 java.nio.file.Path p = new File(resolveHikerPath(argStr(args[0]))).toPath();
                 if (p.getParent() != null) java.nio.file.Files.createDirectories(p.getParent());
                 java.nio.file.Files.write(p, data);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return null;
         });
         putFunction("shareDirectory", args -> {
@@ -3938,8 +3910,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 it.putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, uris);
                 it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
                 App.get().startActivity(android.content.Intent.createChooser(it, ""));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return null;
         });
         putFunction("cacheCode0", args -> {
@@ -3958,7 +3929,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 if (TextUtils.isEmpty(text) || "null".equals(text)) return null;
                 int size = 512;
                 if (args.length > 1) {
-                    try { size = (int) Double.parseDouble(argStr(args[1])); } catch (Throwable ignored) {}
+                    try { size = (int) Double.parseDouble(argStr(args[1])); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     if (size <= 0) size = 512;
                 }
                 android.graphics.Bitmap bmp = com.fongmi.android.tv.utils.QRCode.getBitmap(text, size, 2);
@@ -3971,8 +3942,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 it.setDataAndType(com.fongmi.android.tv.utils.FileUtil.getShareUri(f), "image/png");
                 it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
                 App.get().startActivity(it);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return null;
         });
         putFunction("createQRCodeToFile", args -> {
@@ -4127,7 +4097,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             int n = list.size();
             int threads = Math.min(n, 16);
             if (args.length > 1) {
-                try { threads = Math.max(1, Math.min(n, (int) toDouble(args[1]))); } catch (Throwable ignored) {}
+                try { threads = Math.max(1, Math.min(n, (int) toDouble(args[1]))); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             java.util.concurrent.ExecutorService pool = Executors.newFixedThreadPool(threads);
             java.util.concurrent.ConcurrentHashMap<Integer, String> results = new java.util.concurrent.ConcurrentHashMap<>();
@@ -4175,8 +4145,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             saveKv();
             // 对齐 8.83：发 EventBus 事件，详情页收到后倒序列表
             org.greenrobot.eventbus.EventBus.getDefault().post(new com.fongmi.android.tv.api.hk.event.home.OnReversePageEvent(rev));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 8.83 require0 的 eval 分支（requireCache/rc，returnType=OBJECT）：返回模块执行结果；缺码抛错。
@@ -4247,8 +4216,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 Object u = map.get("url");
                 if (u != null && !TextUtils.isEmpty(String.valueOf(u))) realUrl = String.valueOf(u);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (TextUtils.isEmpty(body)) throw new RuntimeException("m3u8 内容为空：" + url);
         String content = convertM3u8Paths(body, realUrl, fileName, optionsJson);
         String abs = resolveHikerPath("hiker://files/cache/" + fileName);
@@ -4303,8 +4271,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             Map<String, Object> map = GSON.fromJson(result,
                     new com.google.gson.reflect.TypeToken<Map<String, Object>>() {}.getType());
             if (map != null && map.get("body") != null) return String.valueOf(map.get("body"));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         throw new RuntimeException("m3u8 内容为空：" + url);
     }
 
@@ -4395,8 +4362,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             for (java.util.concurrent.Future<?> f : futures) {
                 try {
                     f.get(90, java.util.concurrent.TimeUnit.SECONDS);
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         } finally {
             pool.shutdownNow();
@@ -4415,8 +4381,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 Logger.t(TAG).d("stub %s called (no-op in host)", name);
                 return ret;
             });
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
 
@@ -4527,8 +4492,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     map.put(java.net.URLDecoder.decode(pair, "UTF-8"), "");
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return map;
     }
 
@@ -4835,8 +4799,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             if (charset != null && !charset.trim().isEmpty()) {
                 try {
                     cs = Charset.forName(charset.trim());
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             String s = new String(bytes, cs);
             if (!s.isEmpty() && s.charAt(0) == '\uFEFF') s = s.substring(1);
@@ -4874,7 +4837,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             for (String line : content.split("\n")) {
                 String t = line.trim();
                 if (!t.isEmpty() && !t.startsWith("#") && !t.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) {
-                    try { t = base.resolve(t).toString(); } catch (Throwable ignored) {}
+                    try { t = base.resolve(t).toString(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     sb.append(t).append('\n');
                 } else {
                     sb.append(line).append('\n');
@@ -4930,8 +4893,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     }
                 }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "";
     }
 
@@ -4969,8 +4931,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             Map<String, String> map = GSON.fromJson(new String(bytes, "UTF-8"),
                     new com.google.gson.reflect.TypeToken<Map<String, String>>() {}.getType());
             if (map != null) publicKv.putAll(map);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void savePublicKv() {
@@ -4978,8 +4939,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             File f = publicKvFile();
             if (f.getParentFile() != null) f.getParentFile().mkdirs();
             java.nio.file.Files.write(f.toPath(), GSON.toJson(publicKv).getBytes("UTF-8"));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 官方 ArticleColTypeEnum 的全部 col_type code（getColTypes 用）。 */
@@ -5124,8 +5084,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     wrap.put("headers", flat);
                     opt = GSON.toJson(wrap);
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             try (okhttp3.Response res = HkHttp.to(url,
                     com.fongmi.quickjs.bean.Req.objectFrom(opt)).execute()) {
                 if (res.isSuccessful() && res.body() != null) {
@@ -5156,7 +5115,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         } catch (Throwable e) {
             // 失败/中断：临时文件直接删，最终路径上永远不会出现半截文件。
             if (tmp != null) {
-                try { tmp.delete(); } catch (Throwable ignored) {}
+                try { tmp.delete(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             if (e instanceof RuntimeException && String.valueOf(e.getMessage()).startsWith("下载文件失败")) throw (RuntimeException) e;
             throw new RuntimeException("下载文件失败：" + e.getMessage());
@@ -5177,10 +5136,10 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             long cutoff = System.currentTimeMillis() - 60L * 60 * 1000;
             for (File k : kids) {
                 if (k.isFile() && k.getName().startsWith(prefix) && k.lastModified() < cutoff) {
-                    try { k.delete(); } catch (Throwable ignored) {}
+                    try { k.delete(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /**
@@ -5615,8 +5574,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             pkg.setParentScope(target);
             pkg.setPrototype(org.mozilla.javascript.ScriptableObject.getObjectPrototype(target));
             ScriptableObject.putProperty(target, "android", pkg);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 8.83 JSEngine.generateMY("MY_HEADERS", multimap) 语义。 */
@@ -5668,8 +5626,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     .compile("\\$\\.hiker\\.MY_TITLE\\s*=\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
                     .matcher(jsCode == null ? "" : jsCode);
             if (m.find()) title = m.group(1).replace("\\\"", "\"").replace("\\\\", "\\");
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (android.text.TextUtils.isEmpty(title)) title = ruleTitle;
         if (android.text.TextUtils.isEmpty(title)) return "";
         return "var MY_TITLE = '" + escapeJsString(title) + "';\n";
@@ -5750,8 +5707,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 if (v != input && input != null) {
                     try {
                         input.close();
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 return (InputStream) v;
             }
@@ -5777,8 +5733,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 if (input != null) {
                     try {
                         input.close();
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 return new ByteArrayInputStream(bytes);
             }
@@ -5788,12 +5743,10 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 try {
                     String rs = String.valueOf(org.mozilla.javascript.Context.toString(r));
                     rt += ":" + rs.substring(0, Math.min(80, rs.length()));
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             SpiderDebug.log("hkimage", "图片解密结果非流，回退原字节 host=%s 结果类型=%s", hostOfUrl(urlString), rt);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return input;
     }
 
@@ -5970,19 +5923,16 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 try {
                     // Rhino Context 与线程绑定：enter/exit 必须在同一线程配对（即本单线程 executor）
                     if (rhinoCx != null) Context.exit();
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 rhinoCx = null;
                 scope = null;
                 return null;
             }).get(DESTROY_WAIT_SECONDS, TimeUnit.SECONDS);
-        } catch (Throwable ignored) {
-        } finally {
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } finally {
             executor.shutdownNow();
             try {
                 timerScheduler.shutdownNow();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -6026,14 +5976,12 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             ua.put("mobileUa", UA_MOBILE);
             ua.put("pcUa", UA_PC);
             ScriptableObject.putProperty(scope, "MY_UA", parseJson(GSON.toJson(ua)));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         try {
             Map<String, String> headers = new HashMap<>();
             headers.put("User-Agent", rule == null ? UA_MOBILE : rule.resolvedUa());
             ScriptableObject.putProperty(scope, "MY_HEADERS", parseJson(GSON.toJson(headers)));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         try {
             // W3：序列化的是 bindRule 绑定的当前页规则，不再是实例创建时规则。
             ScriptableObject.putProperty(scope, "MY_RULE", parseJson(GSON.toJson(rule)));
@@ -6106,8 +6054,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             // 不兜底关掉的话加载框会永远挂在页面上（18AV 真机截图）
             try {
                 HkLoading.hide(rule.getTitle());
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -6129,8 +6076,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         } catch (Throwable e) {
             try {
                 ScriptableObject.putProperty(scope, "config", rhinoCx.newObject(scope));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -6353,8 +6299,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             // putMyVar/setItem，下次读回不是数组、结构全烂（UU视频 setTabs
             // 读缓存 tabs 时 data.names 为空、读 [0] 崩，真机堆栈实证）。
             if (arg instanceof org.mozilla.javascript.Scriptable) return jsStringify(arg);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return String.valueOf(arg);
     }
 
@@ -6568,8 +6513,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     com.google.gson.JsonElement parsedOpt = com.google.gson.JsonParser.parseString(optionsJson);
                     if (parsedOpt != null && parsedOpt.isJsonObject()) optObj = parsedOpt.getAsJsonObject();
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             // 规则声明了 ua 且 options 没自带 User-Agent 时，按规则声明补上。
             // 站点常按 UA 分模板：漫小肆声明 mobile，其章节页只有移动模板里
             // 有 #cp_img 容器，桌面/okhttp UA 拿到的是另一套模板、选择器取空
@@ -6657,8 +6601,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                                 "fetch non2xx host=%s code=%d ua=%s cookies=%d path=%s body=%s",
                                 hostOfQuiet(url), res.code(), ua == null ? "" : ua, cookieCount,
                                 maskedPath(url), head);
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 if (withHeaders || withStatusCode) return wrapFetch(content, headers, realUrl, res.code(), null);
                 return content;
@@ -6696,8 +6639,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 // 逐条留底备份，绝不删整规则数据、不碰小程序本体。
                 sanitizeKvPoisonOnce();
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 认死了的毒值形状（历史写 bug 的产物，当前写路径已修好、只会是存量）： */
@@ -6740,8 +6682,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 saveKv();
             }
             marker.createNewFile();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void saveKv() {
@@ -6749,8 +6690,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             File f = kvFile();
             if (f.getParentFile() != null) f.getParentFile().mkdirs();
             java.nio.file.Files.write(f.toPath(), GSON.toJson(kv).getBytes("UTF-8"));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 // ============ D1: 8.83 JSEngine P0 core port ============
 // 8.83 JSEngine.smali P0 (D1): eval core / script wrap / require / parse entries /
@@ -6918,7 +6858,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
                             ToastUtil.show(App.get(), err == null ? "" : err,
                                     android.widget.Toast.LENGTH_LONG));
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         };
     }
@@ -7183,8 +7123,7 @@ private static void logEvalError(String where, String script, Throwable e) {
             if (excerpt.length() > 200) excerpt = excerpt.substring(0, 200);
         }
         Logger.t(TAG).e("eval fail [%s] line=%d >> %s | %s", where, line, excerpt, String.valueOf(e));
-    } catch (Throwable ignored) {
-    }
+    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
 }
 
 // 4. evalJSForObj(String, Object) — smali lines 14736-15032.
@@ -7739,8 +7678,7 @@ private String wrapTryScript(String script) {
                                 new Class<?>[]{cls}, new JsProxyHandler((Scriptable) args[1]));
                     }
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (original instanceof org.mozilla.javascript.Function) {
                 return ((org.mozilla.javascript.Function) original).call(cx, scope, scope, args);
             }
@@ -7822,8 +7760,7 @@ private String wrapTryScript(String script) {
                             if (!rl.exists()) rl.mkdirs();
                             bases.add(java.net.URI.create("file://" + rl.getAbsolutePath() + File.separator));
                         }
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     UrlModuleSourceProvider sourceProvider = new UrlModuleSourceProvider(bases, null);
                     cachingModuleScriptProvider = new StrongCachingModuleScriptProvider(sourceProvider);
                     requireProviderKey = key;
@@ -8729,8 +8666,7 @@ private void batchExecuteImpl(Object[] args) {
                 } finally {
                     try {
                         if (latch.getCount() > 0) latch.countDown();
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     Context.exit();
                 }
             });
@@ -8796,8 +8732,7 @@ private void setErrorImpl(Object[] args) {
                     try {
                         int n = Integer.parseInt(String.valueOf(argsNativeObjectAdjust(v)));
                         if (n > 0) preLine = n + 1;
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
             }
         }
@@ -8823,8 +8758,7 @@ private void setErrorImpl(Object[] args) {
             int ln = 0;
             try {
                 ln = Integer.parseInt(String.valueOf(argsNativeObjectAdjust(lineNumber)));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             ln = realLineNumber(preLine, ln, fileName);
             detail = "\n来源：" + fileName + "\n代码：" + lineSource
                     + "\n行数：" + ln + "\n详情：" + o.toString();
@@ -8855,8 +8789,7 @@ private void setErrorImpl(Object[] args) {
             try {
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
                         ToastUtil.show(App.get(), msg, android.widget.Toast.LENGTH_LONG));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         } else {
             callbackMap.remove(ck);
             try {
@@ -8946,8 +8879,7 @@ private String detectCharset(String path) {
     } finally {
         try {
             if (in != null) in.close();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 }
 

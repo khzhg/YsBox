@@ -84,8 +84,7 @@ public final class LabEnvUpdateCheck {
                 for (String env : LabRegistry.ENVS) {
                     try {
                         if (LabRuntimeManager.hasUpdate(app, env)) out.add(env);
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 prefs(app).edit()
                         .putLong("updatecheck_last", now)

@@ -43,8 +43,7 @@ public final class ThemeShareUtil {
         try {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("theme", code));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         Toast.makeText(ctx, R.string.theme_export_done, Toast.LENGTH_SHORT).show();
     }
 
@@ -65,7 +64,7 @@ public final class ThemeShareUtil {
             int chipBg = Integer.parseInt(p[6]);
             int chipText = Integer.parseInt(p[7]);
             // 校验风格档合法
-            if (dialogStyle < 0 || dialogStyle > 9) return false;
+            if (dialogStyle < com.fongmi.android.tv.ui.dialog.DialogThemeHelper.STYLE_CUSTOM || dialogStyle > com.fongmi.android.tv.ui.dialog.DialogThemeHelper.STYLE_COUNT - 1) return false;
             Setting.putDialogStyle(dialogStyle);
             Setting.putChipStyle(chipStyle);
             Setting.putDialogCustomBorder(border);

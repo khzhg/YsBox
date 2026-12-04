@@ -28,8 +28,7 @@ public final class PlaybackIntent {
             intent.putExtra("title", title).putExtra("name", title);
             intent.setType("text/plain");
             activity.startActivity(getChooser(intent));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public static void choose(Activity activity, String url, Map<String, String> headers, boolean isVod, long position, CharSequence title) {
@@ -48,8 +47,7 @@ public final class PlaybackIntent {
             intent.putExtra("headers", list.toArray(String[]::new));
             if (isVod) intent.putExtra("position", (int) position);
             activity.startActivityForResult(getChooser(intent), 1001);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public static void onExternalResult(Intent data, Runnable onNext, LongConsumer seekTo) {
@@ -59,8 +57,7 @@ public final class PlaybackIntent {
             String endBy = data.getExtras().getString("end_by", "");
             if ("playback_completion".equals(endBy)) App.post(onNext);
             if ("user".equals(endBy)) seekTo.accept(position);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static Bundle toBundle(Map<String, String> headers) {

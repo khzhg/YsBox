@@ -155,8 +155,7 @@ public class HkArticleListModel {
         // 认领只给归属、走不走仍由逐源开关裁决，没开定向的照旧直连。
         try {
             ReadingProxyGate.recordUrl(rule.getUrl(), "hk", rule.getTitle());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         if (page == 1 && mParams.length >= 4
                 && Boolean.FALSE.toString().equals(String.valueOf(mParams[3]))
                 && !TextUtils.isEmpty(rule.getPreRule())) {
@@ -209,8 +208,7 @@ public class HkArticleListModel {
             // 走不走仍由逐源开关裁决）。
             try {
                 ReadingProxyGate.recordUrl(pageUrl, "hk", rule.getTitle());
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             String findRule = rule.getFindRule();
             final Callback target = effectiveCallback;
             final int finalPage = page;

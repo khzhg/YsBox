@@ -39,8 +39,7 @@ public class XingChenDoh {
             if (legacy > 0 && legacy < URLS.length && TextUtils.isEmpty(Setting.getDoh())) {
                 Setting.putDoh(builtin(legacy).toString());
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static Doh builtin(int index) {

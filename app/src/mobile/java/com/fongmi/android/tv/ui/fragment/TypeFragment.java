@@ -152,6 +152,7 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     private void setAdapter(Result result) {
         boolean first = mScroller.first();
         int size = result.getList().size();
+        com.fongmi.android.tv.utils.HandoffLog.log("Category.load key=%s type=%s name=%s size=%s first=%s", getKey(), getTypeId(), getTypeName(), size, first);
         mBinding.progressLayout.showContent(first, size);
         mBinding.swipeLayout.setRefreshing(false);
         mScroller.endLoading(result);
@@ -208,7 +209,14 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
         } else if (item.isFolder()) {
             getParent().openFolder(item.getId(), mExtends);
         } else {
+            com.fongmi.android.tv.utils.HandoffLog.log("Category.click key=%s name=%s id=%s", getKey(), item.getName(), item.getId());
             if (getSite().isIndex()) SearchActivity.start(requireActivity(), item.getName());
+            else if (com.fongmi.android.tv.utils.NovelHelper.shouldDirectPlay(getKey(), getTypeName(), item.getName()))
+                // 小说直达：启动后台详情页，它同步拉起前台阅读器，返回自然回详情页（与音乐同构）
+                com.fongmi.android.tv.ui.activity.VideoActivity.startNovelDirect(requireActivity(), getKey(), item.getId(), item.getName(), item.getPic());
+            else if (com.fongmi.android.tv.utils.ComicHelper.shouldDirectPlay(getKey(), getTypeName(), item.getName()))
+                // 漫画直达：与小说同构，启动后台详情页并立即拉起前台漫画阅读器
+                com.fongmi.android.tv.ui.activity.VideoActivity.startComicDirect(requireActivity(), getKey(), item.getId(), item.getName(), item.getPic());
             else if (com.fongmi.android.tv.utils.MusicHelper.shouldDirectPlay(getKey(), getTypeName(), item.getName()))
                 // 前台直达音乐页(不闪详情页)：详情页在后台解析并起播共享播放器，音乐页复用它；
                 // 返回时回到后台那个详情页，走 sJustReturnedToDetail 无缝接管(不新开详情页)。

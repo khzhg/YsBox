@@ -237,6 +237,7 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
 
     private void setCollect(Result result) {
         if (result == null || result.getList().isEmpty()) return;
+        com.fongmi.android.tv.utils.HandoffLog.log("Search.result kw=%s site=%s size=%s", getKeyword(), result.getVod() == null ? "" : result.getVod().getSiteKey(), result.getList().size());
         List<Vod> items = new ArrayList<>(result.getList());
         mAllResults.addAll(items);
         mCollects.get(0).getList().addAll(items);
@@ -252,7 +253,7 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     private void setSearch(Result result) {
         if (result == null) return;
         mScroller.endLoading(result);
-        boolean same = !result.getList().isEmpty() && mCollectAdapter.getActivated().getSite().equals(result.getVod().getSite());
+        boolean same = !result.getList().isEmpty() && mCollectAdapter.getActivated().getSite().equals(result.getVod().getSiteKey());
         if (same) mCollectAdapter.getActivated().getList().addAll(result.getList());
         if (same) mSearchAdapter.setItems(new ArrayList<>(mCollectAdapter.getActivated().getList()));
     }

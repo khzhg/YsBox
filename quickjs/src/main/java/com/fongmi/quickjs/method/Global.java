@@ -17,6 +17,7 @@ import com.whl.quickjs.wrapper.JSFunction;
 import com.whl.quickjs.wrapper.JSMethod;
 import com.whl.quickjs.wrapper.JSObject;
 import com.whl.quickjs.wrapper.QuickJSContext;
+import com.google.gson.Gson;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -205,6 +206,141 @@ public class Global {
     @JSMethod
     public String rsaX(String mode, boolean pub, boolean encrypt, String input, boolean inBase64, String key, boolean outBase64) {
         return Crypto.rsa(mode, pub, encrypt, input, inBase64, key, outBase64);
+    }
+
+    /**
+     * drpy 生态全局：批量并发请求。
+     * 接受 JSON 数组字符串：[{url, options}, ...] 或 ["url", ...]。
+     * 并发发起、按原序返回响应正文数组（JSON 字符串），单项失败返回 ""。
+     */
+    @Keep
+    @JSMethod
+    public String batchFetch(String json) {
+        java.util.List<String> slots = new java.util.ArrayList<>();
+        java.util.List<Object> items = new java.util.ArrayList<>();
+        try {
+            Object parsed = new com.google.gson.Gson().fromJson(json, Object.class);
+            if (parsed instanceof java.util.List) items.addAll((java.util.List<?>) parsed);
+            else if (parsed != null) items.add(parsed);
+        } catch (Throwable e) {
+            dbg("[batchFetch] parse err: " + e);
+            return "[]";
+        }
+        for (int i = 0; i < items.size(); i++) slots.add("");
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(items.size());
+        Gson gson = new com.google.gson.Gson();
+        for (int i = 0; i < items.size(); i++) {
+            final int idx = i;
+            final Object item = items.get(i);
+            try {
+                String url;
+                String optJson = null;
+                if (item instanceof java.util.Map) {
+                    java.util.Map<?, ?> m = (java.util.Map<?, ?>) item;
+                    Object u = m.get("url");
+                    url = u == null ? "" : String.valueOf(u);
+                    Object o = m.get("options");
+                    if (o == null) o = m.get("opts");
+                    optJson = o == null ? null : gson.toJson(o);
+                } else {
+                    url = item == null ? "" : String.valueOf(item);
+                }
+                final Req req = optJson == null ? new Req() : Req.objectFrom(optJson);
+                okhttp3.Call call = Connect.to(url, req);
+                call.enqueue(new okhttp3.Callback() {
+                    @Override
+                    public void onResponse(@NonNull okhttp3.Call c, @NonNull okhttp3.Response res) {
+                        try {
+                            String content = new String(res.body().bytes(), req.getCharset());
+                            slots.set(idx, content);
+                        } catch (Throwable ignored) {
+                        } finally {
+                            res.close();
+                            latch.countDown();
+                        }
+                    }
+                    @Override
+                    public void onFailure(@NonNull okhttp3.Call c, @NonNull java.io.IOException e) {
+                        latch.countDown();
+                    }
+                });
+            } catch (Throwable e) {
+                latch.countDown();
+            }
+        }
+        try {
+            latch.await(30, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return gson.toJson(slots);
+    }
+
+    /** drpy 生态全局：JSProxyStream —— 生成走本地代理的流地址（工厂函数）。 */
+    @Keep
+    @JSMethod
+    public String JSProxyStream(String url, JSObject options) {
+        String base = getProxy(false);
+        String u = url == null ? "" : url;
+        String opt = options == null ? "" : options.stringify();
+        try {
+            return base + "&url=" + Uri.encode(u) + (opt.isEmpty() ? "" : "&header=" + Uri.encode(opt));
+        } catch (Throwable e) {
+            return u;
+        }
+    }
+
+    /** drpy 生态全局：JSFile —— 返回本地文件读写能力对象（path/read/write/exists）。 */
+    @Keep
+    @JSMethod
+    public JSObject JSFile(String path) {
+        JSObject obj = ctx.createNewJSObject();
+        obj.setProperty("path", path == null ? "" : path);
+        // 读写能力由全局函数 JSFileRead/JSFileWrite/JSFileExists 提供
+        return obj;
+    }
+
+    /** JSFile.read 的宿主实现。 */
+    @Keep
+    @JSMethod
+    public String JSFileRead(String path) {
+        try {
+            java.io.File f = com.github.catvod.utils.Path.local(path);
+            return f.isFile() ? com.github.catvod.utils.Path.read(f) : "";
+        } catch (Throwable e) {
+            return "";
+        }
+    }
+
+    /** JSFile.write 的宿主实现。 */
+    @Keep
+    @JSMethod
+    public boolean JSFileWrite(String path, String content) {
+        try {
+            java.io.File f = com.github.catvod.utils.Path.local(path);
+            java.io.File parent = f.getParentFile();
+            if (parent != null) parent.mkdirs();
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f, false);
+            try {
+                out.write(String.valueOf(content == null ? "" : content).getBytes("UTF-8"));
+            } finally {
+                out.close();
+            }
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** JSFile.exists 的宿主实现。 */
+    @Keep
+    @JSMethod
+    public boolean JSFileExists(String path) {
+        try {
+            return com.github.catvod.utils.Path.local(path).exists();
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     private void requestAsync(String url, JSObject options, JSFunction complete) {

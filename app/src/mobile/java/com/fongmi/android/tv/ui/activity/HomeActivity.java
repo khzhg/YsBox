@@ -125,8 +125,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
                         com.fongmi.android.tv.ui.activity.HkPageActivity.startImport(this, text);
                     })
                     .show();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     @Override
@@ -315,8 +314,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
                     }
                     break;
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return super.dispatchTouchEvent(ev);
     }
 

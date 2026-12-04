@@ -57,8 +57,7 @@ public class Clock {
             long time = System.currentTimeMillis();
             if (callback != null) callback.onTimeChanged(time);
             if (view != null) view.setText(format.format(LocalDateTime.now()));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public Clock stop() {

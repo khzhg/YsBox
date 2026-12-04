@@ -58,14 +58,12 @@ public final class LogcatCapture {
         if (p != null) {
             try {
                 p.destroy();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         if (t != null) {
             try {
                 t.interrupt();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -85,8 +83,7 @@ public final class LogcatCapture {
             if (reader != null) {
                 try {
                     reader.close();
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
     }

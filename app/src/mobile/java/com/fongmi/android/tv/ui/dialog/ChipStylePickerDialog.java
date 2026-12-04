@@ -192,11 +192,11 @@ public final class ChipStylePickerDialog {
                     com.fongmi.android.tv.ui.fragment.SettingAppearanceFragment.editChipColors(activity,
                             () -> {
                                 try { if (listener != null) listener.onPick(ChipThemeHelper.STYLE_CUSTOM); }
-                                catch (Exception ignored) {}
+                                catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                             });
                 } else {
                     Setting.putChipStyle(style);
-                    try { if (listener != null) listener.onPick(style); } catch (Exception ignored) {}
+                    try { if (listener != null) listener.onPick(style); } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     RefreshEvent.theme();
                 }
             });

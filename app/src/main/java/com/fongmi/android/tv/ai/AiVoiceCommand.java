@@ -244,8 +244,7 @@ public class AiVoiceCommand {
                 if (s >= 0.25f && s <= 5f) {
                     return new Command(ACTION_SPEED_SET, (long) (s * 100), "已设为 " + m.group(1) + " 倍速");
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         // 倍速加快 / 减慢
         if (t.contains("加速播放") || t.contains("倍速加快") || t.contains("加快倍速")

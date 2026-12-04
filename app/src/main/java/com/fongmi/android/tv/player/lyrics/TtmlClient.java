@@ -136,8 +136,7 @@ public class TtmlClient {
             try {
                 factory.setXIncludeAware(false);
                 factory.setExpandEntityReferences(false);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             Document document = factory.newDocumentBuilder().parse(new InputSource(new StringReader(ttml)));
             NodeList paragraphs = document.getElementsByTagNameNS("*", "p");
             long globalOffset = readGlobalOffset(document);
@@ -205,8 +204,7 @@ public class TtmlClient {
     private static void setFeature(DocumentBuilderFactory factory, String name, boolean value) {
         try {
             factory.setFeature(name, value);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static boolean skipRole(Element element) {

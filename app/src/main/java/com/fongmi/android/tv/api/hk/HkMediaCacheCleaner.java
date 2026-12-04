@@ -55,8 +55,7 @@ public final class HkMediaCacheCleaner {
             public void run() {
                 try {
                     clean(root);
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }, "hk-media-clean");
         t.setDaemon(true);
@@ -130,8 +129,7 @@ public final class HkMediaCacheCleaner {
                 } else if (isVideoFile(f.getName()) && now - f.lastModified() >= WRITE_GRACE_MS) {
                     out.add(f);
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -158,8 +156,7 @@ public final class HkMediaCacheCleaner {
         for (File f : files) {
             try {
                 total += f.length();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return total;
     }

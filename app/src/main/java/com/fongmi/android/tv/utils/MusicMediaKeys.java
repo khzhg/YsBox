@@ -17,5 +17,5 @@ public class MusicMediaKeys {
     /** 元数据由 player 的 MediaItem 提供，这里保留空实现以兼容调用点 */
     public void setMetadata(String title, String artist) { }
 
-    public void release() { if (session != null) { try { session.release(); } catch (Throwable ignored) {} session = null; } }
+    public void release() { if (session != null) { try { session.release(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } session = null; } }
 }

@@ -168,8 +168,7 @@ protected void initEvent() {
         try {
             Animation anim = AnimationUtils.loadAnimation(requireContext(), R.anim.selfcheck_rotate);
             binding.checkAll.startAnimation(anim);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         binding.checkAll.setEnabled(false);
 
         final java.util.concurrent.atomic.AtomicInteger done = new java.util.concurrent.atomic.AtomicInteger();
@@ -222,8 +221,7 @@ protected void initEvent() {
                 binding.checkAll.clearAnimation();
                 binding.checkAll.setImageResource(R.drawable.ic_site_check);
                 binding.checkAll.setEnabled(true);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             com.fongmi.android.tv.utils.Notify.show("自检完成 " + total + " 个站点，可用 " + ok + " 个");
         });
     }

@@ -307,8 +307,7 @@ public class PlayerManager implements ParseCallback {
                     return "";
                 }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "";
     }
 
@@ -645,7 +644,7 @@ public class PlayerManager implements ParseCallback {
                 && (forceMusic || com.fongmi.android.tv.utils.MusicFormat.isMusic(spec.getUrl()));
         setMediaItem(timeout, startPositionMs);
         if (music) {
-            try { ml.onMusicDetected(spec.getUrl(), spec.getHeaders()); } catch (Throwable ignored) { }
+            try { ml.onMusicDetected(spec.getUrl(), spec.getHeaders()); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -736,7 +735,7 @@ public class PlayerManager implements ParseCallback {
         startCurrent(pendingStartPositionMs);
         pendingStartPositionMs = C.TIME_UNSET;
         if (music) {
-            try { ml.onMusicDetected(url, headers); } catch (Throwable ignored) { }
+            try { ml.onMusicDetected(url, headers); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 

@@ -98,15 +98,13 @@ public final class LabProc {
         killOne(pid);
         try {
             Runtime.getRuntime().exec(new String[]{"kill", "-9", "-" + pid}).waitFor();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static void killOne(int pid) {
         try {
             Runtime.getRuntime().exec(new String[]{"kill", "-9", String.valueOf(pid)}).waitFor();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static void collectKids(int pid, List<Integer> out) {
@@ -124,8 +122,7 @@ public final class LabProc {
                     out.add(child);
                     collectKids(child, out);
                 }
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 
@@ -147,8 +144,7 @@ public final class LabProc {
             File pf = new File(LabPaths.pids(c), keyFile(key));
             pf.getParentFile().mkdirs();
             writeFile(pf, String.valueOf(pid));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public static synchronized void untrack(Context c, String key) {
@@ -157,8 +153,7 @@ public final class LabProc {
             state.remove(key);
             save(c, state);
             new File(LabPaths.pids(c), keyFile(key)).delete();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 恢复后仍活着的 key 列表 */
@@ -226,8 +221,7 @@ public final class LabProc {
                 String k = it.next();
                 map.put(k, o.getJSONObject(k));
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return map;
     }
 
@@ -238,8 +232,7 @@ public final class LabProc {
             File f = stateFile(c);
             f.getParentFile().mkdirs();
             writeFile(f, o.toString());
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static String readFile(File f) throws Exception {

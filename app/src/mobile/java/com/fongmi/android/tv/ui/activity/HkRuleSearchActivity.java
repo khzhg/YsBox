@@ -227,8 +227,7 @@ public class HkRuleSearchActivity extends BaseActivity {
         try {
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.hideSoftInputFromWindow(binding.etKeyword.getWindowToken(), 0);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.Holder> {
@@ -247,8 +246,7 @@ public class HkRuleSearchActivity extends BaseActivity {
             if (!TextUtils.isEmpty(iconDef) && iconDef.startsWith("#")) {
                 try {
                     return android.graphics.Color.parseColor(iconDef);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
             return -1;
         }

@@ -501,8 +501,7 @@ public class HkSearchFragment extends Fragment implements HkSearchModel.Callback
             if (obj.has(field) && !obj.get(field).isJsonNull()) {
                 return obj.get(field).getAsString();
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return null;
     }
 

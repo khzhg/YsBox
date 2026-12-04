@@ -61,8 +61,7 @@ public class HkShareHelper {
                 // 标记为已处理，避免回到首页又弹导入提示
                 com.github.catvod.utils.Prefers.put("hk_clip_handled", cmd);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return cmd;
     }
 

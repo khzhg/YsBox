@@ -93,8 +93,7 @@ public class ReadingStore {
     private static void writeAll(List<Record> list) {
         try {
             prefs().edit().putString(KEY_RECORDS, new Gson().toJson(list)).apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 书架全部（按最近阅读倒序）。 */

@@ -58,11 +58,9 @@ public class DramaPlayerActivity extends VideoActivity {
     }
 
     private void backToDetail() {
-        // “短剧详情页”开关关闭：返回时让背后的详情页也结束，直接回列表
+        // “短剧详情页”开关关闭：直接清栈回分类页，不经过、不闪现详情页
         if (!com.fongmi.android.tv.setting.Setting.isDramaReturnDetail()) {
-            VideoActivity.sFinishDetailOnReturn = true;
-            // 不做播放器交接：详情页即将结束，无需无缝接管
-            finish();
+            VideoActivity.backToHomeCategory(this);
             return;
         }
         try {
@@ -76,7 +74,7 @@ public class DramaPlayerActivity extends VideoActivity {
             //   详情页，出现“返回还是详情页、再返回还是详情页”的死循环。
             //   (adopt_playback 只代表是否接管播放器，不能代表背后有无详情页，绝不用它判断新开页。)
             VideoActivity.sJustReturnedFromDrama = true;
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         // ★ 直接 finish 本播放页，回到后台原详情页/列表。
         // 不能再调 super.onBackInvoked()：父类 VideoActivity.onBackInvoked() 在短剧模式
         // (mShortUi != null && dramaModeFromFunc) 时只 exitDramaModeToDetail() 不 finish，

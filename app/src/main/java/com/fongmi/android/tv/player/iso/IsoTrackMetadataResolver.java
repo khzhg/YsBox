@@ -52,8 +52,7 @@ final class IsoTrackMetadataResolver {
                 ClpiInfo clpi = ClpiParser.parse(readEntry(reader, clpiEntry), item.clipName);
                 firstClipStreams.addAll(clpi.streams);
                 if (!firstClipStreams.isEmpty()) break;
-            } catch (IOException ignored) {
-            }
+            } catch (IOException ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
 
         List<Track> playlistSnapshot = new ArrayList<>(playlistTracks.size());

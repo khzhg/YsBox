@@ -221,8 +221,7 @@ public class DesktopLyricsWindow {
     private void updateLayout() {
         try {
             if (attached && view != null) windowManager.updateViewLayout(view, params);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void clamp(WindowManager.LayoutParams params) {

@@ -223,8 +223,7 @@ public class SiteApi {
         if (title == null || title.isEmpty()) return;
         try {
             acquireHkRouterFuture(title);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public static HkRouter getHkRouter(String title) throws Exception {
@@ -233,8 +232,7 @@ public class SiteApi {
             HkRouter router = f.get(30, TimeUnit.SECONDS);
             try {
                 router.getEngine().getJsRuntime().setNextInputOverride(null);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return router;
         } catch (ExecutionException ee) {
             hkRouterCache.remove(title);
@@ -298,16 +296,14 @@ public class SiteApi {
                 try {
                     HkRouter r = f.get(60, TimeUnit.SECONDS);
                     if (r != null) r.destroy();
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             });
             return;
         }
         try {
             HkRouter r = f.get(1, TimeUnit.MILLISECONDS);
             if (r != null) r.destroy();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     @NonNull

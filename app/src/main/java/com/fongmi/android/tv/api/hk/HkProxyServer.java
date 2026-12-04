@@ -72,8 +72,7 @@ public class HkProxyServer extends NanoHTTPD {
             old.destroyServer();
             if (now.getProxyJS() == null && js != null) now.setProxyJS(js);
             if (now.getEvaluator() == null && rt != null) now.setEvaluator(rt);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public void setProxyJS(String js) {
@@ -121,8 +120,7 @@ public class HkProxyServer extends NanoHTTPD {
                 // 下一轮 instance(port+1) 会建新实例；旧的 proxyJS/evaluator 经 destroyServer 清空。
                 try {
                     server.destroyServer();
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 synchronized (HkProxyServer.class) {
                     if (sInstance == server) sInstance = null;
                 }
@@ -158,8 +156,7 @@ public class HkProxyServer extends NanoHTTPD {
                     }
                 }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "";
     }
 
@@ -235,8 +232,7 @@ public class HkProxyServer extends NanoHTTPD {
                         if (pr != null && ((pr.headers != null && !pr.headers.isEmpty()) || (pr.body != null && !pr.body.isEmpty()))) {
                             return proxyResultResponse(pr);
                         }
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                 }
                 return newFixedLengthResponse(Response.Status.OK, MIME_PLAINTEXT, s == null ? "" : s);
             }
@@ -267,8 +263,7 @@ public class HkProxyServer extends NanoHTTPD {
                         String mime = getMimeTypeForFile(loc);
                         return newFixedLengthResponse(Response.Status.OK, mime != null ? mime : "application/octet-stream", new FileInputStream(f), f.length());
                     }
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         Response resp = newFixedLengthResponse(status, MIME_PLAINTEXT, pr.body == null ? "" : pr.body);
@@ -297,8 +292,7 @@ public class HkProxyServer extends NanoHTTPD {
                 int code = ((Number) map.get("statusCode")).intValue();
                 Response.Status mapped = Response.Status.lookup(code);
                 if (mapped != null) status = mapped;
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         Map<String, Object> hm = null;
         Object headers = map.get("headers");
@@ -329,8 +323,7 @@ public class HkProxyServer extends NanoHTTPD {
                         addProxyHeaders(resp, hm, true);
                         return resp;
                     }
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             }
         }
         Object body = map.get("body");

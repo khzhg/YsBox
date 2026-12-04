@@ -108,8 +108,7 @@ public final class PlaybackProfileAbStore {
         groups.clear();
         try {
             backend.clear();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void ensureLoaded(long nowEpochMs) {
@@ -126,8 +125,7 @@ public final class PlaybackProfileAbStore {
             groups.clear();
             try {
                 backend.clear();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             return;
         }
         for (Sample sample : decoded.samples()) addLoaded(sample);
@@ -230,8 +228,7 @@ public final class PlaybackProfileAbStore {
         try {
             if (groups.isEmpty()) backend.clear();
             else backend.write(encode(groups));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static DecodeResult decode(String raw) {

@@ -134,8 +134,7 @@ public final class LabInstallDialog {
         if (a == null || a.isFinishing() || a.isDestroyed()) return;
         try {
             d.show();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     // ---------------- 三选一 / 二选一 ----------------
@@ -298,8 +297,7 @@ public final class LabInstallDialog {
             a.runOnUiThread(() -> {
                 try {
                     d.dismiss();
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             });
         }
 
@@ -320,8 +318,7 @@ public final class LabInstallDialog {
                                     (LinearLayout.LayoutParams) fill.getLayoutParams();
                             lp.weight = w;
                             fill.setLayoutParams(lp);
-                        } catch (Exception ignored) {
-                        }
+                        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
                     }
                 }
             });
@@ -338,8 +335,7 @@ public final class LabInstallDialog {
             a.runOnUiThread(() -> {
                 try {
                     d.dismiss();
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             });
         }
 

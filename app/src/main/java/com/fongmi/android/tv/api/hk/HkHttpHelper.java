@@ -118,12 +118,10 @@ public class HkHttpHelper {
         if (tag == null) return;
         try {
             cancelTagged(HkHttp.client(), tag);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         try {
             cancelTagged(HkHttp.imageClient(), tag);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private static void cancelTagged(OkHttpClient client, Object tag) {
@@ -162,8 +160,7 @@ public class HkHttpHelper {
         if (map.containsKey(key)) {
             try {
                 return (T) map.get(key);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return def;
     }
@@ -283,8 +280,7 @@ public class HkHttpHelper {
             String name = contentType.substring(i + 8).split("[;\\s]", 2)[0].replace("\"", "").trim();
             try {
                 if (!name.isEmpty()) cs = Charset.forName(name);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         return RequestBody.create(body.getBytes(cs), mt);
     }

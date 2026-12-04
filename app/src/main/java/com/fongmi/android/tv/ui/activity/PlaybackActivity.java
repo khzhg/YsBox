@@ -277,7 +277,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
                     // 清队列，防止回到前台后视频自动继续播
                     mController.setMediaItems(new java.util.ArrayList<>());
                 }
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             android.content.Intent intent = new android.content.Intent(this, Class.forName("com.fongmi.android.tv.ui.activity.MusicPlayerActivity"));
             intent.putExtra("url", url);
             if (title != null) intent.putExtra("title", title);
@@ -333,8 +333,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
             getSeekView().setPlayer(mController);
             mController.addListener(this);
             updateKeyIncrement();
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void addSeekListener() {

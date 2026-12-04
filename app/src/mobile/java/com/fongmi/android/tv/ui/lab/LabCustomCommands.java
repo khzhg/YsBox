@@ -60,8 +60,7 @@ public final class LabCustomCommands {
         try (FileInputStream in = new FileInputStream(f);
              InputStreamReader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
             out.addAll(parseCommands(r));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return out;
     }
 
@@ -143,8 +142,7 @@ public final class LabCustomCommands {
                  OutputStreamWriter w = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {
                 new Gson().toJson(all, w);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 包设置值读 */
@@ -155,8 +153,7 @@ public final class LabCustomCommands {
         try (FileInputStream in = new FileInputStream(f);
              InputStreamReader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
             out.putAll(parseSettings(r));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return out;
     }
 
@@ -191,8 +188,7 @@ public final class LabCustomCommands {
                  OutputStreamWriter w = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {
                 new Gson().toJson(values == null ? new HashMap<String, String>() : values, w);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     /** 变量值缓存：按包＋变量 key 落盘（上游变量值缓存复用口径） */

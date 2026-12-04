@@ -105,16 +105,14 @@ public class CustomMic extends AppCompatImageView {
             mRecognizer.startListening(getIntent());
             requestFocus();
             updateUI(true);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     private void launchIntent() {
         try {
             if (mLauncher == null) return;
             mLauncher.launch(getIntent());
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
     public void stop() {

@@ -107,8 +107,7 @@ public final class SystemLogMirror {
             // 原样写回，保留 logcat 里的既有输出
             try {
                 target.write(b);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             if (b == '\n') {
                 flushLine();
             } else if (b != '\r') {
@@ -120,8 +119,7 @@ public final class SystemLogMirror {
         public void write(byte[] b, int off, int len) {
             try {
                 target.write(b, off, len);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             for (int i = off; i < off + len; i++) {
                 int v = b[i] & 0xFF;
                 if (v == '\n') {
@@ -161,8 +159,7 @@ public final class SystemLogMirror {
         public void flush() {
             try {
                 target.flush();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
     }
 }
