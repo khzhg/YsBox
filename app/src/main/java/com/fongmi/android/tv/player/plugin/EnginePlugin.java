@@ -59,6 +59,9 @@ public final class EnginePlugin {
         @SerializedName("author") public String author;
         @SerializedName("md5") public String md5;
         @SerializedName("sizeBytes") public long sizeBytes;
+        @SerializedName("size") public long size2;
+        @SerializedName("icon") public String icon;
+        @SerializedName("changelog") public String changelog;
     }
     private static class Repo {
         /** 新 market.json 与旧 repo.json 都用 plugins 键 */
@@ -160,20 +163,69 @@ public final class EnginePlugin {
             }
         }, "engine-plugin-download").start();
     }
-    /** 插件列表（从 repo.json 读取，失败返回空列表） */
+    /** 插件市场列表：优先读 APK 内置 assets/market.json，失败退回远程缓存/下载 */
     public static java.util.List<Item> listPlugins(Context context) {
-        File repo = new File(root(context), "repo.json");
+        java.util.List<Item> result = parseItems(readAssets(context, "market.json"));
+        if (!result.isEmpty()) return result;
+        // assets 没读到再走远程缓存（旧行为）
+        File repo = new File(root(context), "market.json");
         try {
             if (!repo.exists()) downloadFile(REPO_URL, repo, null);
-            Repo r = App.gson().fromJson(new InputStreamReader(new FileInputStream(repo), StandardCharsets.UTF_8), Repo.class);
+            result = parseItems(new InputStreamReader(new FileInputStream(repo), StandardCharsets.UTF_8));
+        } catch (Throwable ignored) {
+        }
+        return result;
+    }
+    private static java.util.List<Item> parseItems(InputStreamReader reader) {
+        try {
+            Repo r = App.gson().fromJson(reader, Repo.class);
             if (r != null && r.plugins != null) {
                 for (Item it : r.plugins) it.url = absoluteUrl(it.url);
                 return r.plugins;
             }
-            return new java.util.ArrayList<>();
-        } catch (Throwable e) {
-            return new java.util.ArrayList<>();
+        } catch (Throwable ignored) {
         }
+        return new java.util.ArrayList<>();
+    }
+    private static InputStreamReader readAssets(Context context, String name) {
+        try {
+            return new InputStreamReader(context.getAssets().open(name), StandardCharsets.UTF_8);
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+    /** 通用市场插件下载：按 id 存到 files/engine-plugin/market/<id>/，回调进度 */
+    public static void downloadPlugin(final Context context, final Item item, final Callback callback) {
+        if (item == null || TextUtils.isEmpty(item.url)) {
+            if (callback != null) callback.onError("这个插件没有下载地址");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                File dir = new File(new File(root(context), "market"), safeId(item.id));
+                if (!dir.exists()) dir.mkdirs();
+                String fileName = item.url.substring(item.url.lastIndexOf('/') + 1);
+                if (TextUtils.isEmpty(fileName)) fileName = safeId(item.id) + ".zip";
+                File pkg = new File(dir, fileName);
+                downloadFile(item.url, pkg, callback);
+                if (callback != null) callback.onSuccess();
+            } catch (Throwable e) {
+                if (callback != null) callback.onError(e.getMessage() == null ? "下载失败" : e.getMessage());
+            }
+        }, "market-plugin-download").start();
+    }
+    /** 判断市场插件是否已下载到本地 */
+    public static boolean isMarketPluginDownloaded(Context context, String id) {
+        File dir = new File(new File(root(context), "market"), safeId(id));
+        return dir.exists() && dir.list() != null && dir.list().length > 0;
+    }
+    /** 删除已下载的市场插件 */
+    public static void deleteMarketPlugin(Context context, String id) {
+        deleteRecursive(new File(new File(root(context), "market"), safeId(id)));
+    }
+    private static String safeId(String id) {
+        if (TextUtils.isEmpty(id)) return "unknown";
+        return id.replaceAll("[^a-zA-Z0-9_.-]", "_");
     }
     /** 删除插件（释放空间） */
     public static void delete(Context context) {
@@ -205,10 +257,8 @@ public final class EnginePlugin {
     /** 读取 market.json（兼容旧 repo.json）取 mpv 插件地址，失败则用默认地址 */
     private static String resolveUrl(Context context) {
         try {
-            File repo = new File(root(context), "repo.json");
-            downloadFile(REPO_URL, repo, null);
-            Repo r = App.gson().fromJson(new InputStreamReader(new FileInputStream(repo), StandardCharsets.UTF_8), Repo.class);
-            if (r != null && r.plugins != null) for (Item item : r.plugins) {
+            java.util.List<Item> items = listPlugins(context);
+            for (Item item : items) {
                 if (PLUGIN_ID.equals(item.id) && !TextUtils.isEmpty(item.url)) return absoluteUrl(item.url);
             }
         } catch (Throwable ignored) {

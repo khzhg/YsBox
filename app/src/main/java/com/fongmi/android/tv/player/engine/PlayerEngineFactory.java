@@ -12,16 +12,11 @@ public final class PlayerEngineFactory {
     }
     /** 用户首选引擎类型：MPV 仅在设备支持且有插件时生效，否则回退 EXO。 */
     private static PlayerEngine.Type preferred() {
-        return com.fongmi.android.tv.setting.PlayerSetting.isMpv()
-                && com.fongmi.android.tv.player.plugin.EnginePlugin.isSupported()
-                ? PlayerEngine.Type.MPV : EXO;
+        return EXO; // MPV 引擎已移除，仅通过插件市场提供，播放固定 EXO
     }
     public static PlayerEngine create(int decode, PlayerEngine.Type type, Player.Listener listener) {
-        if (type == PlayerEngine.Type.MPV) {
-            PlayerEngine plugin = com.fongmi.android.tv.player.plugin.EnginePlugin.createEngine(
-                    com.fongmi.android.tv.App.get(), decode, listener);
-            if (plugin != null) return plugin;
-        }
+        // MPV 引擎已从宿主移除，即使请求 MPV 也回退 EXO
+        // （MPV 现在只作为插件市场的可下载包存在）
         return new ExoPlayerEngine(decode, listener);
     }
     public static boolean matches(PlayerEngine engine, PlaySpec spec) {

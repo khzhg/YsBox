@@ -103,10 +103,9 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.renderText.setText(render[PlayerSetting.getRender()]);
     }
 
-    /** 可用引擎：支持 MPV 插件的设备显示 EXO + MPV，否则仅 EXO。 */
+    /** 可用引擎：MPV 已从宿主移除，改为插件市场下载；仅 EXO。 */
     private static String[] engineNames() {
-        return com.fongmi.android.tv.player.plugin.EnginePlugin.isSupported()
-                ? new String[]{"EXO", "MPV"} : new String[]{"EXO"};
+        return new String[]{"EXO"};
     }
 
     private void onScale(View view) {

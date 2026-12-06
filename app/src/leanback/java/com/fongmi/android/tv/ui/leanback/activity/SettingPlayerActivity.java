@@ -91,7 +91,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     }
 
     private void setPlaybackModeText() {
-        engine = ResUtil.getStringArray(R.array.select_engine);
+        engine = new String[]{"EXO"}; // MPV 引擎已移除，仅通过插件市场提供
         render = ResUtil.getStringArray(R.array.select_render);
         int idx = PlayerSetting.getEngine();
         mBinding.engineText.setText(idx >= 0 && idx < engine.length ? engine[idx] : engine[0]);

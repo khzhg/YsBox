@@ -38,8 +38,8 @@ public class PlayerSetting {
     public static final int RADIUS_CIRCLE = 5;
 
     public static int getEngine() {
-        int engine = Prefers.getInt("player_engine", ENGINE_EXO);
-        return engine == ENGINE_MPV ? ENGINE_MPV : ENGINE_EXO;
+        // MPV 引擎已移除，改为插件市场下载；宿主播放器固定使用 EXO。
+        return ENGINE_EXO;
     }
 
     public static void putEngine(int engine) {
@@ -52,7 +52,7 @@ public class PlayerSetting {
     }
 
     public static boolean isMpv() {
-        return getEngine() == ENGINE_MPV;
+        return false; // MPV 引擎已移除，仅作为市场插件提供
     }
 
     public static boolean isDebug() {
