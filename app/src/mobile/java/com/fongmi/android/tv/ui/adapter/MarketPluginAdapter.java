@@ -12,38 +12,43 @@ import com.fongmi.android.tv.player.plugin.EnginePlugin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-/** 插件市场动态列表：展示 market.json 的每个插件，按 category 分组，中文分类名 */
+/** 插件市场列表：按分类过滤 + 分组显示 + 中文分类名 + 下载进度 */
 public class MarketPluginAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private static final int TYPE_HEADER = 0, TYPE_ITEM = 1;
     public interface OnClick { void onDownload(EnginePlugin.Item item, int position); }
     private final List<Object> rows = new ArrayList<>();
+    private final List<EnginePlugin.Item> all = new ArrayList<>();
     private final OnClick click;
+    private String category = null; // null=全部
+    private int downloadingPos = -1, progress = -1;
     public MarketPluginAdapter(OnClick click) { this.click = click; }
-    /** 按 category 分组：先插一个分类标题行，再插该分类的插件 */
-    public void addAll(List<EnginePlugin.Item> list) {
+    public void setData(List<EnginePlugin.Item> data) { all.clear(); all.addAll(data); filter(category); }
+    /** 按分类过滤（null/空=全部） */
+    public void filter(String cat) {
+        this.category = cat;
         rows.clear();
         String last = null;
-        for (EnginePlugin.Item it : list) {
-            String cat = it.category == null ? "" : it.category;
-            if (!cat.equals(last)) { rows.add(cat); last = cat; }
+        for (EnginePlugin.Item it : all) {
+            String c = it.category == null ? "" : it.category;
+            if (cat != null && !cat.isEmpty() && !c.equals(cat)) continue;
+            if (cat == null || cat.isEmpty()) {
+                if (!c.equals(last)) { rows.add(c); last = c; }
+            }
             rows.add(it);
         }
         notifyDataSetChanged();
     }
+    public void setProgress(int pos, int pct) {
+        downloadingPos = pos; progress = pct;
+        if (pos >= 0 && pos < rows.size()) notifyItemChanged(pos);
+    }
     @Override public int getItemViewType(int pos) { return rows.get(pos) instanceof String ? TYPE_HEADER : TYPE_ITEM; }
     @NonNull @Override public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int vt) {
-        if (vt == TYPE_HEADER) {
-            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_market_header, parent, false);
-            return new HV(v);
-        }
-        View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_market_plugin, parent, false);
-        return new VH(v);
+        if (vt == TYPE_HEADER) return new HV(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_market_header, parent, false));
+        return new VH(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_market_plugin, parent, false));
     }
     @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int pos) {
-        if (holder instanceof HV) {
-            ((HV) holder).text.setText(categoryName((String) rows.get(pos)));
-            return;
-        }
+        if (holder instanceof HV) { ((HV) holder).text.setText(categoryName((String) rows.get(pos))); return; }
         VH h = (VH) holder;
         EnginePlugin.Item it = (EnginePlugin.Item) rows.get(pos);
         h.name.setText(it.name == null ? it.id : it.name);
@@ -54,9 +59,16 @@ public class MarketPluginAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         h.sub.setText(sub);
         h.desc.setText(it.desc == null ? "" : it.desc);
         boolean downloaded = EnginePlugin.isMarketPluginDownloaded(h.itemView.getContext(), it.id);
-        h.action.setText(downloaded ? "已下载" : "下载");
-        h.action.setEnabled(!downloaded);
-        h.progress.setVisibility(View.GONE);
+        if (pos == downloadingPos && progress >= 0) {
+            h.action.setText(progress + "%");
+            h.action.setEnabled(false);
+            h.progress.setVisibility(View.VISIBLE);
+            h.progress.setProgress(progress);
+        } else {
+            h.action.setText(downloaded ? "已下载" : "下载");
+            h.action.setEnabled(!downloaded);
+            h.progress.setVisibility(View.GONE);
+        }
         h.itemView.setOnClickListener(v -> click.onDownload(it, pos));
     }
     @Override public int getItemCount() { return rows.size(); }
@@ -71,8 +83,7 @@ public class MarketPluginAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         TextView text;
         HV(View v) { super(v); text = v.findViewById(R.id.mh_text); }
     }
-    /** 分类中文名：env→运行环境，app→应用/源包，lab 的 group 也映射 */
-    static String categoryName(String c) {
+    public static String categoryName(String c) {
         if (c == null || c.isEmpty()) return "其他插件";
         switch (c) {
             case "env": return "运行环境";

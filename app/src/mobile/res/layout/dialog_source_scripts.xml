@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
         android:text="@string/script_source_title"
-        android:textColor="?attr/dialogTextPrimary"
+        android:textColor="#1C1C1E"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -21,7 +21,7 @@
         android:layout_width="match_parent"
         android:layout_height="58dp"
         android:layout_marginBottom="12dp"
-        android:background="?attr/dialogInputSurface"
+        android:background="@drawable/bg_white_round"
         android:drawablePadding="10dp"
         android:gravity="center_vertical"
         android:hint="@string/script_source_search"
@@ -30,8 +30,8 @@
         android:paddingStart="18dp"
         android:paddingEnd="18dp"
         android:singleLine="true"
-        android:textColor="?attr/dialogTextPrimary"
-        android:textColorHint="?attr/dialogTextHint"
+        android:textColor="#1C1C1E"
+        android:textColorHint="#999999"
         android:textSize="17sp" />
 
     <LinearLayout

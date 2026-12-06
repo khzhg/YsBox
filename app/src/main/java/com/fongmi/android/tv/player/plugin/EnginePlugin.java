@@ -283,6 +283,26 @@ public final class EnginePlugin {
             }
         }, "market-plugin-download").start();
     }
+    /** 带进度的异步下载：直接用 Download 回调，主线程更新 UI */
+    public static void downloadPluginAsync(
+            final Context context, final Item item,
+            final java.util.function.Consumer<Integer> progress,
+            final Runnable success, final java.util.function.Consumer<String> error) {
+        if (item == null || TextUtils.isEmpty(item.url)) {
+            if (error != null) error.accept("这个插件没有下载地址");
+            return;
+        }
+        File dir = new File(new File(root(context), "market"), safeId(item.id));
+        if (!dir.exists()) dir.mkdirs();
+        String fileName = item.url.substring(item.url.lastIndexOf('/') + 1);
+        if (TextUtils.isEmpty(fileName)) fileName = safeId(item.id) + ".zip";
+        final File pkg = new File(dir, fileName);
+        Download.create(item.url, pkg).tag(item.url).start(new Download.Callback() {
+            @Override public void progress(int p) { App.post(() -> { if (progress != null) progress.accept(p); }); }
+            @Override public void success(File file) { App.post(() -> { if (success != null) success.run(); }); }
+            @Override public void error(String msg) { App.post(() -> { if (error != null) error.accept(msg); }); }
+        });
+    }
     /** 判断市场插件是否已下载到本地 */
     public static boolean isMarketPluginDownloaded(Context context, String id) {
         File dir = new File(new File(root(context), "market"), safeId(id));

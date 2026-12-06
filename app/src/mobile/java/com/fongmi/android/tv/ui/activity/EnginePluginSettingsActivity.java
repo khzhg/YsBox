@@ -2,6 +2,9 @@ package com.fongmi.android.tv.ui.activity;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
@@ -13,11 +16,17 @@ import com.fongmi.android.tv.ui.adapter.MarketPluginAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.utils.Notify;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
-/** 插件市场页：动态读取 assets/market.json，列出全部可下载插件 */
+import java.util.Set;
+/** 插件市场页：横向分类 Tab + 动态读取 market/lab.json + 带进度下载 */
 public class EnginePluginSettingsActivity extends BaseActivity {
     private ActivityEnginePluginSettingsBinding binding;
     private MarketPluginAdapter adapter;
+    private LinearLayout tabs;
+    private List<EnginePlugin.Item> allItems = new ArrayList<>();
+    private String currentCat = null;
+    private int activeColor = 0xFF0A84FF;
     public static void start(Activity activity) {
         activity.startActivity(new Intent(activity, EnginePluginSettingsActivity.class));
     }
@@ -26,9 +35,10 @@ public class EnginePluginSettingsActivity extends BaseActivity {
         return binding;
     }
     @Override protected void initView(Bundle savedInstanceState) {
+        tabs = findViewById(R.id.market_tabs);
         RecyclerView rv = findViewById(R.id.market_recycler);
         rv.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new MarketPluginAdapter((item, pos) -> download(item, pos));
+        adapter = new MarketPluginAdapter(this::download);
         rv.setAdapter(adapter);
         loadMarket();
     }
@@ -43,26 +53,52 @@ public class EnginePluginSettingsActivity extends BaseActivity {
                 if (plats != null) for (String p : plats) if ("android".equalsIgnoreCase(p)) ok = true;
                 if (ok && it.id != null && !it.id.isEmpty()) android.add(it);
             }
-            App.post(() -> {
-                adapter.addAll(android);
-                if (android.isEmpty()) Notify.show("插件索引为空，请检查 assets/market.json");
-            });
+            allItems = android;
+            App.post(() -> { buildTabs(android); adapter.setData(android); });
         }, "market-load").start();
     }
+    /** 动态生成横向分类 Tab：全部 / env / app / lab 各 group */
+    private void buildTabs(List<EnginePlugin.Item> items) {
+        tabs.removeAllViews();
+        Set<String> cats = new LinkedHashSet<>();
+        for (EnginePlugin.Item it : items) cats.add(it.category == null ? "" : it.category);
+        List<String> order = new ArrayList<>();
+        order.add(""); // 全部
+        order.addAll(cats);
+        for (String cat : order) {
+            TextView tv = new TextView(this);
+            tv.setText(cat.isEmpty() ? "全部" : MarketPluginAdapter.categoryName(cat));
+            tv.setTextSize(14f);
+            tv.setTextColor(cat.equals(currentCat == null ? "" : currentCat) ? 0xFFFFFFFF : 0x99FFFFFF);
+            tv.setPadding(dp(14), dp(7), dp(14), dp(7));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(dp(16));
+            bg.setColor(cat.equals(currentCat == null ? "" : currentCat) ? activeColor : 0x22FFFFFF);
+            tv.setBackground(bg);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(8);
+            tv.setLayoutParams(lp);
+            final String c = cat;
+            tv.setOnClickListener(v -> {
+                currentCat = c.isEmpty() ? null : c;
+                adapter.filter(currentCat);
+                buildTabs(allItems);
+            });
+            tabs.addView(tv);
+        }
+    }
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
     private void download(EnginePlugin.Item item, int pos) {
         if (EnginePlugin.isMarketPluginDownloaded(this, item.id)) {
             Notify.show("已下载：" + item.name);
             return;
         }
         Notify.show("开始下载：" + item.name);
-        EnginePlugin.downloadPlugin(this, item, new EnginePlugin.Callback() {
-            @Override public void onProgress(int percent) { }
-            @Override public void onSuccess() {
-                App.post(() -> { Notify.show("下载完成：" + item.name); adapter.notifyItemChanged(pos); });
-            }
-            @Override public void onError(String msg) {
-                App.post(() -> Notify.show("下载失败：" + msg));
-            }
-        });
+        EnginePlugin.downloadPluginAsync(this, item,
+                pct -> adapter.setProgress(pos, pct),
+                () -> { Notify.show("下载完成：" + item.name); adapter.setProgress(pos, -1); adapter.notifyDataSetChanged(); },
+                msg -> { Notify.show("下载失败：" + msg); adapter.setProgress(pos, -1); });
     }
 }

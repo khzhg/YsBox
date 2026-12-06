@@ -41,9 +41,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:background="@drawable/bg_white_round"
+                app:boxStrokeWidth="0dp"
+                app:boxStrokeWidthFocused="0dp"
+                app:hintTextColor="#666666"
                 android:hint="@string/pan_login_url">
 
                 <com.google.android.material.textfield.TextInputEditText
+                    android:textColor="#1C1C1E"
                     android:id="@+id/url"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -57,9 +62,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:background="@drawable/bg_white_round"
+                app:boxStrokeWidth="0dp"
+                app:boxStrokeWidthFocused="0dp"
+                app:hintTextColor="#666666"
                 android:hint="@string/pan_login_user">
 
                 <com.google.android.material.textfield.TextInputEditText
+                    android:textColor="#1C1C1E"
                     android:id="@+id/user"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -72,9 +82,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:background="@drawable/bg_white_round"
+                app:boxStrokeWidth="0dp"
+                app:boxStrokeWidthFocused="0dp"
+                app:hintTextColor="#666666"
                 android:hint="@string/pan_login_pass">
 
                 <com.google.android.material.textfield.TextInputEditText
+                    android:textColor="#1C1C1E"
                     android:id="@+id/pass"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -100,6 +115,9 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/save"
+                    android:background="@drawable/bg_white_round"
+                    app:backgroundTint="@null"
+                    android:textColor="#1C1C1E"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -107,6 +125,9 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/test"
+                    android:background="@drawable/bg_white_round"
+                    app:backgroundTint="@null"
+                    android:textColor="#1C1C1E"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
@@ -117,12 +138,13 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/logout"
+                android:background="@drawable/bg_white_round"
+                app:backgroundTint="@null"
+                android:textColor="#1C1C1E"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="@string/pan_login_logout"
-                android:textColor="@color/white_60"
-                app:backgroundTint="@android:color/transparent" />
+                android:text="@string/pan_login_logout" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.core.widget.NestedScrollView>
