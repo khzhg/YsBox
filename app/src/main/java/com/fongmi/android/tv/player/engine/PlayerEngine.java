@@ -140,7 +140,7 @@ public interface PlayerEngine {
     }
 
     enum Type {
-        EXO
+        EXO, MPV
     }
 
     record SecondarySubtitleState(@Nullable TrackSelectionOverride primarySelection,

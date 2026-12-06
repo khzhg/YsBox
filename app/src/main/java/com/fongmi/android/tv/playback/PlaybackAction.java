@@ -75,11 +75,16 @@ public final class PlaybackAction {
     }
 
     public static String getEngineText(PlayerManager player) {
-        return ResUtil.getStringArray(R.array.select_engine)[PlayerSetting.ENGINE_EXO];
+        int engine = getEngine(player);
+        String[] names = ResUtil.getStringArray(R.array.select_engine);
+        return engine >= 0 && engine < names.length ? names[engine] : names[0];
     }
 
     public static int getEngine(PlayerManager player) {
-        return PlayerSetting.ENGINE_EXO;
+        int engine = PlayerSetting.getEngine();
+        if (engine == PlayerSetting.ENGINE_MPV && !com.fongmi.android.tv.player.plugin.EnginePlugin.isSupported())
+            return PlayerSetting.ENGINE_EXO;
+        return engine;
     }
 
     private static String getDecodeText(PlayerManager player) {

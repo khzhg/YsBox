@@ -470,6 +470,9 @@
         <activity
             android:name=".ui.activity.AiAsrSettingsActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout" />
+        <activity
+            android:name=".ui.activity.EnginePluginSettingsActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout" />
 
         <activity
             android:name=".ui.activity.TmdbActivity"

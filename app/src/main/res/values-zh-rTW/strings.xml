@@ -274,6 +274,7 @@
     <string name="setting_live">直播</string>
     <string name="setting_wall">壁紙</string>
     <string name="setting_player">播放設定</string>
+    <string name="setting_engine_plugin">引擎插件</string>
     <string name="setting_danmaku">彈幕設定</string>
     <string name="setting_subtitle">字幕設定</string>
     <string name="setting_appearance">外觀與語言</string>
@@ -437,6 +438,7 @@
 
     <string-array name="select_engine">
         <item>EXO</item>
+        <item>MPV</item>
     </string-array>
 
     <string-array name="select_dolby_vision_output">

@@ -56,6 +56,7 @@ public final class PlayerEngineDialog extends BaseBottomSheetDialog {
         binding.debug.setOnClickListener(this::selectDebug);
         binding.other.setOnClickListener(this::selectOther);
         binding.exo.setOnClickListener(view -> selectEngine(PlayerSetting.ENGINE_EXO));
+        binding.mpv.setOnClickListener(view -> selectEngine(PlayerSetting.ENGINE_MPV));
     }
 
     private void selectDebug(View view) {
@@ -78,11 +79,13 @@ public final class PlayerEngineDialog extends BaseBottomSheetDialog {
     }
 
     private void setSelected() {
-        binding.exo.setSelected(true);
+        int engine = PlayerSetting.getEngine();
+        binding.exo.setSelected(engine != PlayerSetting.ENGINE_MPV);
+        binding.mpv.setSelected(engine == PlayerSetting.ENGINE_MPV);
     }
 
     private View getSelectedView() {
-        return binding.exo;
+        return PlayerSetting.getEngine() == PlayerSetting.ENGINE_MPV ? binding.mpv : binding.exo;
     }
 
     private PlaybackActivity getPlaybackActivity() {

@@ -281,6 +281,7 @@
     <string name="setting_live">Live</string>
     <string name="setting_wall">Wallpaper</string>
     <string name="setting_player">Player setting</string>
+    <string name="setting_engine_plugin">Engine plugins</string>
     <string name="setting_danmaku">Danmaku setting</string>
     <string name="setting_subtitle">Subtitle settings</string>
     <string name="setting_appearance">Appearance &amp; language</string>
@@ -449,6 +450,7 @@
 
     <string-array name="select_engine">
         <item>EXO</item>
+        <item>MPV</item>
     </string-array>
 
     <string-array name="select_render">

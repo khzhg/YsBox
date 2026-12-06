@@ -38,15 +38,21 @@ public class PlayerSetting {
     public static final int RADIUS_CIRCLE = 5;
 
     public static int getEngine() {
-        return ENGINE_EXO;
+        int engine = Prefers.getInt("player_engine", ENGINE_EXO);
+        return engine == ENGINE_MPV ? ENGINE_MPV : ENGINE_EXO;
     }
 
     public static void putEngine(int engine) {
+        Prefers.put("player_engine", engine);
         if (isExo() && DecodeSetting.isTunnel()) putRender(RENDER_SURFACE);
     }
 
     public static boolean isExo() {
-        return true;
+        return getEngine() == ENGINE_EXO;
+    }
+
+    public static boolean isMpv() {
+        return getEngine() == ENGINE_MPV;
     }
 
     public static boolean isDebug() {

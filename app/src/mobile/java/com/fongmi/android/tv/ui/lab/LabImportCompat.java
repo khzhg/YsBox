@@ -116,6 +116,24 @@ public final class LabImportCompat {
             throw new Exception("这个 JSON 数组认不出来：里面不是服务命令条目");
         }
         JSONObject o = new JSONObject(t);
+        // DsPlayer 官方插件市场（market.json）：顶层 plugins[]，每项 {id,name,url,type,platforms}。
+        // 这是「可下载安装包」索引——每个插件转成一条带 download 的导入项，交给安装管线拉包。
+        if (o.has("plugins") && o.opt("plugins") instanceof JSONArray) {
+            JSONArray plgs = o.getJSONArray("plugins");
+            int skipped = 0;
+            for (int i = 0; i < plgs.length(); i++) {
+                JSONObject p = plgs.optJSONObject(i);
+                if (p == null) continue;
+                String url = p.optString("url", "").trim();
+                if (url.isEmpty()) { skipped++; continue; }
+                r.items.add(fromMarketPlugin(p));
+            }
+            if (r.items.isEmpty()) throw new Exception("这个市场索引里没有可下载的插件");
+            r.kind = Kind.WEBHTV_ITEM;
+            r.note = "认出来了：插件市场（" + r.items.size() + " 个插件）"
+                    + (skipped > 0 ? "，另有 " + skipped + " 个没有下载地址，没导" : "");
+            return r;
+        }
         // 整份默影视实验室清单（目录文件形态）：包都在 lists[] 里，逐个包走 Item 转换；
         // 上游标了不可用（available=false）或不显示（show=false）的包不导，数记进说明里不装哑巴
         if (o.has("lists") && o.opt("lists") instanceof JSONArray) {
@@ -578,6 +596,38 @@ public final class LabImportCompat {
     }
 
     // ---------------- 路2：Termux 服务清单 ----------------
+
+    /** market.json 插件市场条目 → 一条「下载并安装」导入项 */
+    private static ImportItem fromMarketPlugin(JSONObject p) {
+        ImportItem it = new ImportItem();
+        it.kind = Kind.WEBHTV_ITEM;
+        String id = p.optString("id", "").trim();
+        it.id = "mkt_" + sanitize(id.isEmpty() ? "plugin" : id);
+        it.name = p.optString("name", id).trim();
+        it.desc = p.optString("desc", "").trim();
+        it.version = p.optString("version", "1.0").trim();
+        it.group = p.optString("category", "").trim();
+        // 运行前下载：url 指向包（相对/绝对都收下，安装管线会解析）
+        LabManifest.LabDownload d = new LabManifest.LabDownload();
+        d.url = p.optString("url", "").trim();
+        String file = d.url.substring(d.url.lastIndexOf('/') + 1);
+        if (!file.isEmpty()) d.file = file;
+        d.required = true;
+        it.download = d;
+        // 平台：只导 android（或没标平台的），windows 包标记出来要人工确认
+        JSONArray plats = p.optJSONArray("platforms");
+        boolean android = plats == null || plats.length() == 0;
+        if (plats != null) for (int i = 0; i < plats.length(); i++) {
+            String pf = plats.optString(i, "");
+            if ("android".equalsIgnoreCase(pf)) android = true;
+        }
+        if (!android) it.needsReview = addLine(it.needsReview, "这个插件标注的不是 Android 平台，安装前请确认");
+        String type = p.optString("type", "").trim();
+        if ("apk".equalsIgnoreCase(type)) {
+            it.needsReview = addLine(it.needsReview, "这是一个 APK 安装包，不是实验室包，请用系统安装器安装");
+        }
+        return it;
+    }
 
     private static ImportItem fromTermux(JSONObject s) {
         ImportItem it = new ImportItem();

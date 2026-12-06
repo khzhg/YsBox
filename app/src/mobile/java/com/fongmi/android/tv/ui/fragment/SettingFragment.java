@@ -152,6 +152,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.cache.setOnClickListener(this::onCache);
         mBinding.backup.setOnClickListener(this::onBackup);
         mBinding.player.setOnClickListener(this::onPlayer);
+        mBinding.plugin.setOnClickListener(this::onPlugin);
         mBinding.danmaku.setOnClickListener(this::onDanmaku);
         mBinding.subtitle.setOnClickListener(this::onSubtitle);
         mBinding.enhanced.setOnClickListener(this::onEnhanced);
@@ -271,6 +272,10 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     private void onPlayer(View view) {
         getRoot().change(2);
+    }
+
+    private void onPlugin(View view) {
+        com.fongmi.android.tv.ui.activity.EnginePluginSettingsActivity.start(requireActivity());
     }
 
     private void onDanmaku(View view) {
