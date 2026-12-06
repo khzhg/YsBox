@@ -381,7 +381,23 @@ public final class ChipThemeHelper {
         view.setPadding(Math.round(16 * density), Math.round(8 * density),
                 Math.round(16 * density), Math.round(8 * density));
         // 非首个文字（value 列）缩为次要样式：14sp + 浅灰，与设置页 value 一致
-        applyRowTextStyle(view);
+        applyRowTextStyleRecursive(view, 0, new int[1]);
+    }
+    /** 递归给行内文字上色（含嵌套 LinearLayout）：按 TextView 出现顺序分主/次，浅底深字 / 深底白字。 */
+    private static void applyRowTextStyleRecursive(View v, int depth, int[] counter) {
+        if (depth > 4) return;
+        if (v instanceof android.widget.TextView) {
+            android.widget.TextView t = (android.widget.TextView) v;
+            int idx = counter[0]++;
+            t.setTextColor(customTextOr(idx == 0
+                    ? (chipIsLight() ? 0xFF1C1C1E : 0xFFFFFFFF)
+                    : (chipIsLight() ? 0x991C1C1E : 0xB3EBEBF5), 1f));
+            return;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) applyRowTextStyleRecursive(g.getChildAt(i), depth + 1, counter);
+        }
     }
     /** 行项内部文字跟随胶囊底色：浅底用深字、深底用白字，最多下钻两层（标题行 + 状态值）。 */
     private static void applyRowTextColor(View view, int depth) {

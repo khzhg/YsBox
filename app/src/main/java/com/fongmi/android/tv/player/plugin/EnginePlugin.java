@@ -26,11 +26,11 @@ import dalvik.system.DexClassLoader;
  */
 public final class EnginePlugin {
     /** 插件市场默认索引（取代旧 repo.json；assets/market.json 为随包内置副本） */
-    private static final String REPO_URL = "https://raw.githubusercontent.com/dszhxy/FongMiTV/main/market.json";
+    private static final String REPO_URL = "https://raw.githubusercontent.com/hjdhnx/dsplayer-plugin/main/market.json";
     /** 市场包相对路径的拼接基址（索引里 url 多为 packages/xxx.zip 相对路径） */
-    private static final String MARKET_BASE_URL = "https://raw.githubusercontent.com/dszhxy/FongMiTV/main/";
+    private static final String MARKET_BASE_URL = "https://raw.githubusercontent.com/hjdhnx/dsplayer-plugin/main/";
     /** 旧版兜底地址（仅当市场索引里找不到 mpv 条目时使用） */
-    private static final String DEFAULT_PLUGIN_URL = MARKET_BASE_URL + "plugins/mpv-plugin-1.0.0.zip";
+    private static final String DEFAULT_PLUGIN_URL = MARKET_BASE_URL + "packages/mpv-1.0.5.apk";
     private static final String PLUGIN_ID = "mpv";
     private static final String ENTRY_CLASS = "com.fongmi.engine.PluginEntry";
     private static final String DEX_NAME = "engine.dex";
