@@ -43,7 +43,10 @@ public class EnginePluginSettingsActivity extends BaseActivity {
                 if (plats != null) for (String p : plats) if ("android".equalsIgnoreCase(p)) ok = true;
                 if (ok && it.id != null && !it.id.isEmpty()) android.add(it);
             }
-            App.post(() -> adapter.addAll(android));
+            App.post(() -> {
+                adapter.addAll(android);
+                if (android.isEmpty()) Notify.show("插件索引为空，请检查 assets/market.json");
+            });
         }, "market-load").start();
     }
     private void download(EnginePlugin.Item item, int pos) {

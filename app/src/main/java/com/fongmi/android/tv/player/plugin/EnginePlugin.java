@@ -50,7 +50,7 @@ public final class EnginePlugin {
         @SerializedName("engine") public String engine;
         @SerializedName("url") public String url;
         @SerializedName("desc") public String desc;
-        @SerializedName("size") public String size;
+        @SerializedName("sizeText") public String size;
         @SerializedName("builtin") public boolean builtin;
         /** market.json 字段 */
         @SerializedName("type") public String type;
@@ -163,29 +163,98 @@ public final class EnginePlugin {
             }
         }, "engine-plugin-download").start();
     }
-    /** 插件市场列表：优先读 APK 内置 assets/market.json，失败退回远程缓存/下载 */
+    /** 插件市场列表：合并 assets/market.json（plugins[]）与 lab.json（lists[]） */
     public static java.util.List<Item> listPlugins(Context context) {
         java.util.List<Item> result = parseItems(readAssets(context, "market.json"));
-        if (!result.isEmpty()) return result;
-        // assets 没读到再走远程缓存（旧行为）
-        File repo = new File(root(context), "market.json");
-        try {
-            if (!repo.exists()) downloadFile(REPO_URL, repo, null);
-            result = parseItems(new InputStreamReader(new FileInputStream(repo), StandardCharsets.UTF_8));
-        } catch (Throwable ignored) {
+        if (result.isEmpty()) {
+            File repo = new File(root(context), "market.json");
+            try {
+                if (!repo.exists()) downloadFile(REPO_URL, repo, null);
+                result = parseItems(new InputStreamReader(new FileInputStream(repo), StandardCharsets.UTF_8));
+            } catch (Throwable ignored) {
+            }
         }
+        // 兼容 lab.json（实验室环境清单 lists[]）：转成可展示/下载的插件条目
+        result.addAll(parseLabList(readAssets(context, "lab.json")));
         return result;
     }
-    private static java.util.List<Item> parseItems(InputStreamReader reader) {
+    /** lab.json lists[] → Item：name/group/version/downloads[0].url */
+    private static java.util.List<Item> parseLabList(InputStreamReader reader) {
+        java.util.List<Item> out = new java.util.ArrayList<>();
+        if (reader == null) return out;
         try {
-            Repo r = App.gson().fromJson(reader, Repo.class);
-            if (r != null && r.plugins != null) {
-                for (Item it : r.plugins) it.url = absoluteUrl(it.url);
-                return r.plugins;
+            com.google.gson.JsonObject root = App.gson().fromJson(reader, com.google.gson.JsonObject.class);
+            if (root == null || !root.has("lists")) return out;
+            com.google.gson.JsonArray arr = root.getAsJsonArray("lists");
+            for (com.google.gson.JsonElement el : arr) {
+                if (!el.isJsonObject()) continue;
+                com.google.gson.JsonObject o = el.getAsJsonObject();
+                if (!getBool(o, "available", true) || !getBool(o, "show", true)) continue;
+                String name = getStr(o, "name");
+                if (name.isEmpty()) continue;
+                Item it = new Item();
+                it.id = "lab_" + safeId(name);
+                it.name = name;
+                it.version = getStr(o, "version");
+                it.category = getStr(o, "group");
+                it.desc = getStr(o, "info");
+                it.type = "lab";
+                // 取第一条可用下载地址（跳过 localhost 占位）
+                com.google.gson.JsonArray dls = o.getAsJsonArray("downloads");
+                if (dls != null) for (com.google.gson.JsonElement de : dls) {
+                    if (!de.isJsonObject()) continue;
+                    String url = getStr(de.getAsJsonObject(), "url");
+                    if (!url.isEmpty() && !url.contains("127.0.0.1") && !url.contains("{serverPort}")) {
+                        it.url = url;
+                        break;
+                    }
+                }
+                out.add(it);
             }
         } catch (Throwable ignored) {
         }
-        return new java.util.ArrayList<>();
+        return out;
+    }
+    private static String getStr(com.google.gson.JsonObject o, String key) {
+        try { return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsString() : ""; }
+        catch (Throwable e) { return ""; }
+    }
+    private static boolean getBool(com.google.gson.JsonObject o, String key, boolean def) {
+        try { return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsBoolean() : def; }
+        catch (Throwable e) { return def; }
+    }
+    private static java.util.List<Item> parseItems(InputStreamReader reader) {
+        java.util.List<Item> out = new java.util.ArrayList<>();
+        if (reader == null) return out;
+        try {
+            // 用 JsonElement 容错解析：避免某个字段类型不符导致整份索引解析失败
+            com.google.gson.JsonObject root = App.gson().fromJson(reader, com.google.gson.JsonObject.class);
+            if (root == null || !root.has("plugins")) return out;
+            com.google.gson.JsonArray arr = root.getAsJsonArray("plugins");
+            for (com.google.gson.JsonElement el : arr) {
+                if (!el.isJsonObject()) continue;
+                com.google.gson.JsonObject o = el.getAsJsonObject();
+                Item it = new Item();
+                it.id = getStr(o, "id");
+                it.name = getStr(o, "name");
+                it.version = getStr(o, "version");
+                it.desc = getStr(o, "desc");
+                it.url = absoluteUrl(getStr(o, "url"));
+                it.type = getStr(o, "type");
+                it.category = getStr(o, "category");
+                it.author = getStr(o, "author");
+                it.icon = getStr(o, "icon");
+                try { it.size2 = Long.parseLong(getStr(o, "size").replaceAll("[^0-9]", "")); } catch (Throwable ignored2) { }
+                com.google.gson.JsonArray plats = o.getAsJsonArray("platforms");
+                if (plats != null) {
+                    it.platforms = new java.util.ArrayList<>();
+                    for (com.google.gson.JsonElement pe : plats) it.platforms.add(pe.getAsString());
+                }
+                if (!it.id.isEmpty()) out.add(it);
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
     }
     private static InputStreamReader readAssets(Context context, String name) {
         try {
