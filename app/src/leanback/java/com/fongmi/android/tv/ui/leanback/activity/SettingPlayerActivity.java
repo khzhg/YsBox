@@ -49,6 +49,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.longPressText.setText(SpeedSetting.format(SpeedSetting.getLongPress()));
         mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
         mBinding.backgroundText.setText(Setting.getSwitch(PlayerSetting.isBackgroundOn()));
+        mBinding.autoChangeText.setText(Setting.getSwitch(PlayerSetting.isAutoChange()));
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[PlayerSetting.getScale()]);
     }
 
@@ -62,6 +63,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.render.setOnClickListener(this::setRender);
         mBinding.scale.setOnClickListener(this::setScale);
         mBinding.background.setOnClickListener(this::onBackground);
+        mBinding.autoChange.setOnClickListener(this::onAutoChange);
         mBinding.buffer.setOnClickListener(this::onBuffer);
         mBinding.preload.setOnClickListener(this::onPreloadSetting);
         mBinding.ua.setOnClickListener(this::onUa);
@@ -116,6 +118,11 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     private void onBackground(View view) {
         PlayerSetting.putBackground(PlayerSetting.isBackgroundOn() ? 0 : 1);
         mBinding.backgroundText.setText(Setting.getSwitch(PlayerSetting.isBackgroundOn()));
+    }
+
+    private void onAutoChange(View view) {
+        PlayerSetting.putAutoChange(!PlayerSetting.isAutoChange());
+        mBinding.autoChangeText.setText(Setting.getSwitch(PlayerSetting.isAutoChange()));
     }
 
     private void onPlaybackSpeed(View view) {

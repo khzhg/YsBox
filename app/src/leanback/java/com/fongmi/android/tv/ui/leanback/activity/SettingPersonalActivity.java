@@ -42,6 +42,7 @@ public class SettingPersonalActivity extends BaseActivity {
         mBinding.adblockText.setText(Setting.getSwitch(Setting.isAdblock()));
         mBinding.aggregatedSearchText.setText(Setting.getSwitch(Setting.isAggregatedSearch()));
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize()]);
+        mBinding.groupRuleText.setText(com.fongmi.android.tv.setting.GroupRuleConfig.enabledCount() + "/" + com.fongmi.android.tv.setting.GroupRuleConfig.totalCount());
     }
 
     @Override
@@ -52,6 +53,10 @@ public class SettingPersonalActivity extends BaseActivity {
         mBinding.aggregatedSearch.setOnClickListener(this::setAggregatedSearch);
         mBinding.reset.setOnClickListener(this::onReset);
         mBinding.size.setOnClickListener(this::setSize);
+        mBinding.groupRule.setOnClickListener(view -> {
+            com.fongmi.android.tv.ui.dialog.GroupRuleDialog.show(this);
+            mBinding.groupRuleText.setText(com.fongmi.android.tv.setting.GroupRuleConfig.enabledCount() + "/" + com.fongmi.android.tv.setting.GroupRuleConfig.totalCount());
+        });
     }
 
     private void setIncognito(View view) {

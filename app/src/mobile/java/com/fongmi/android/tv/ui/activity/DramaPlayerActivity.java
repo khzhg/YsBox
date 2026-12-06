@@ -26,17 +26,27 @@ public class DramaPlayerActivity extends VideoActivity {
         start(activity, key, id, name, pic, false);
     }
 
+    /** 带画质数据的启动（详情页「短剧」图标进入时传当前画质 Result JSON） */
+    public static void start(Activity activity, String key, String id, String name, String pic, boolean adoptPlayback, String qualityJson) {
+        startInternal(activity, key, id, name, pic, adoptPlayback, false, qualityJson);
+    }
+
+    /** 从短剧 feed 进入：带画质数据 */
+    public static void startFromFeed(Activity activity, String key, String id, String name, String pic, String qualityJson) {
+        startInternal(activity, key, id, name, pic, true, true, qualityJson);
+    }
+
     /** 从短剧 feed 进入：返回时直接回 feed，不走详情页接管。 */
     public static void startFromFeed(Activity activity, String key, String id, String name, String pic) {
-        startInternal(activity, key, id, name, pic, false, true);
+        startFromFeed(activity, key, id, name, pic, null);
     }
 
     /** 从详情页「短剧」图标进入：adoptPlayback=true 表示接管详情页正在播的共享播放器，不重新起播(无缝)。 */
     public static void start(Activity activity, String key, String id, String name, String pic, boolean adoptPlayback) {
-        startInternal(activity, key, id, name, pic, adoptPlayback, false);
+        start(activity, key, id, name, pic, adoptPlayback, null);
     }
 
-    private static void startInternal(Activity activity, String key, String id, String name, String pic, boolean adoptPlayback, boolean fromFeed) {
+    private static void startInternal(Activity activity, String key, String id, String name, String pic, boolean adoptPlayback, boolean fromFeed, String qualityJson) {
         if (activity == null || TextUtils.isEmpty(key) || TextUtils.isEmpty(id)) return;
         Intent intent = new Intent(activity, DramaPlayerActivity.class);
         intent.putExtra("name", name);
@@ -48,6 +58,11 @@ public class DramaPlayerActivity extends VideoActivity {
         // 接管详情页正在播的共享 ExoPlayer：新页 onStart 据此设 adoptPlaybackOnce，只 setPlayer 不 prepare/seek。
         intent.putExtra("adopt_playback", adoptPlayback);
         intent.putExtra("from_feed", fromFeed);
+        if (qualityJson != null && !qualityJson.isEmpty()) intent.putExtra("sd_quality_json", qualityJson);
+        if (adoptPlayback) {
+            // 交接窗口：本页 onStop 不得 stop/clear/pause 共享播放器，由新页原样接管。
+            try { com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(true); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        }
         activity.startActivity(intent);
     }
 
@@ -67,11 +82,28 @@ public class DramaPlayerActivity extends VideoActivity {
         backToDetail();
     }
 
+    @Override
+    protected void onDestroy() {
+        // 返回交接窗口的收尾：本页 onStop(onPause) / onDestroy 中对共享播放器的
+        // pause/shutdown/release 都发生在 super.onDestroy 之前或此处，必须等它们全部
+        // 被 handoff 标志挡住后，才关闭窗口，让后台 feed 页已接管的播放器继续播。
+        super.onDestroy();
+        com.fongmi.android.tv.App.post(() -> {
+            try { com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(false); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        }, 500);
+    }
+
     private void backToDetail() {
         // 从短剧 feed 进入：直接 finish 回到后台 feed（VideoActivity 的 mFeedMode 仍完整保留），
         // 不走详情页接管逻辑（sJustReturnedFromDrama），否则 feed 会被改成详情页形态。
         if (getIntent().getBooleanExtra("from_feed", false)) {
             try { saveProgressNow(); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            // 返回底部 feed：开交接窗口，防止本页 onStop 暂停共享播放器（否则 feed 回前台是暂停态）；
+            // 打专用标记让 feed 页 onStart 只重新挂载播放器，不改 UI 形态。
+            try {
+                com.fongmi.android.tv.service.PlaybackService.setHandingOffToDetail(true);
+                VideoActivity.sJustReturnedToFeed = true;
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
             finish();
             return;
         }

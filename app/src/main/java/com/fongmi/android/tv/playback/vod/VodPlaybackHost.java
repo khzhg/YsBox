@@ -147,6 +147,11 @@ public interface VodPlaybackHost {
 
     void showSwitchSource(Vod item);
 
+    /** 带原因的换源提示（如"播放失败，已切换到 XX站"）；默认退回普通提示。 */
+    default void showSwitchSource(Vod item, String reason) {
+        showSwitchSource(item);
+    }
+
     void showEpisodeReady(Episode item);
 
     void showNoNext(boolean reversed);

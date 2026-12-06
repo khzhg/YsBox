@@ -666,12 +666,15 @@ public class MusicPlayerActivity extends BaseActivity {
      */
     public static void startBySource(android.app.Activity activity, String key, String id, String name, String pic) {
         if (TextUtils.isEmpty(key) || TextUtils.isEmpty(id)) return;
-        // 分类页直达音乐播放器：记住来源，退出时打开对应详情页
-        sFromDetailOrigin = true;
-        sOriginKey = key;
-        sOriginId = id;
+        // 底部音乐/分类直达：返回只回推荐流（Feed），不再打开详情页、不受「音乐详情页」开关影响。
+        // 注意：sOriginName 仍保留供 isDramaContext() 固定标题显示；sOriginKey/Id 清空后
+        // finish() 中的 startDramaDetail 分支不会触发（要求 key/id 同时非空）。
+        sFromDetailOrigin = false;
+        sLaunchedFromDetail = false;
+        sOriginKey = null;
+        sOriginId = null;
         sOriginName = name;
-        sOriginPic = pic;
+        sOriginPic = null;
         Intent intent = new Intent(activity, MusicPlayerActivity.class);
         intent.putExtra("source_key", key);
         intent.putExtra("source_id", id);

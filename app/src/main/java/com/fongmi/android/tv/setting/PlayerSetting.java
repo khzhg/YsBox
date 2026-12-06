@@ -69,6 +69,15 @@ public class PlayerSetting {
         Prefers.put("player_libass", libass);
     }
 
+    /** 多线程解码/加载：开启后 ExoPlayer 使用更大的缓冲队列与并发加载，提升高码率/弱网流畅度 */
+    public static boolean isMultiThread() {
+        return Prefers.getBoolean("player_multi_thread", false);
+    }
+    public static void putMultiThread(boolean multiThread) {
+        Prefers.put("player_multi_thread", multiThread);
+    }
+
+
     public static int getRender() {
         return Math.clamp(Prefers.getInt("render", RENDER_SURFACE), RENDER_SURFACE, RENDER_TEXTURE);
     }
@@ -374,6 +383,15 @@ public class PlayerSetting {
         Prefers.put("player_osd_traffic", false);
         Prefers.put("player_osd_mini", false);
         Prefers.put("player_osd_diagnostics", false);
+    }
+
+    /** 自动换源：播放失败且当前源所有线路都失败时，是否自动搜索并切换到其他站点源。 */
+    public static boolean isAutoChange() {
+        return Prefers.getBoolean("player_auto_change", true);
+    }
+
+    public static void putAutoChange(boolean enabled) {
+        Prefers.put("player_auto_change", enabled);
     }
 
 }

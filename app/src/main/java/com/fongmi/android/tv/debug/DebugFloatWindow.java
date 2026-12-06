@@ -143,8 +143,13 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
             windowManager.addView(root, params);
             DebugLogBus.get().addListener(this);
         } catch (Throwable ignored) {
+            // token 在页面切换未就绪时 addView 会抛异常，静默失败会让悬浮球"偶发消失"。
+            // 延迟重试一次，等新 Activity 的 DecorView token 稳定后再挂。
             root = null;
             windowManager = null;
+            handler.postDelayed(() -> {
+                if (host == activity && !activity.isFinishing() && !isShowing()) show(activity);
+            }, 300);
         }
     }
 
@@ -173,10 +178,19 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
     private static final String KEY_BALL_Y = "ball_y";
     private static final String KEY_PANEL_X = "panel_x";
     private static final String KEY_PANEL_Y = "panel_y";
+    /** 位置布局版本：默认位置改动时递增，旧存档一次性清零，让新默认位置生效。 */
+    private static final String KEY_POS_VER = "pos_ver";
+    private static final int POS_VER = 2;
 
     private void loadSavedPos(Activity activity) {
         try {
             android.content.SharedPreferences sp = activity.getSharedPreferences(PREFS_FLOAT, Context.MODE_PRIVATE);
+            // 布局版本升级：旧版手动位置作废（本次默认位置改为右侧垂直居中）
+            if (sp.getInt(KEY_POS_VER, 1) < POS_VER) {
+                sp.edit().remove(KEY_BALL_X).remove(KEY_BALL_Y)
+                        .remove(KEY_PANEL_X).remove(KEY_PANEL_Y)
+                        .putInt(KEY_POS_VER, POS_VER).apply();
+            }
             savedX = sp.getInt(KEY_BALL_X, -1);
             savedY = sp.getInt(KEY_BALL_Y, -1);
             panelX = sp.getInt(KEY_PANEL_X, -1);
@@ -212,11 +226,12 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         p.height = dp(56);
         p.gravity = Gravity.TOP | Gravity.START;
         // 绝对坐标（左上角为原点），拖动跟手不回弹。
-        // 默认贴右上角：x = 屏宽 - 球宽 - 边距。
+        // 默认贴屏幕右侧、垂直居中：x = 屏宽 - 球宽 - 边距，y = (屏高 - 球高) / 2
         android.util.DisplayMetrics dm = activity.getResources().getDisplayMetrics();
         int defX = dm.widthPixels - dp(56) - dp(10);
+        int defY = (dm.heightPixels - dp(56)) / 2;
         p.x = savedX >= 0 ? savedX : defX;
-        p.y = savedY >= 0 ? savedY : dp(6);
+        p.y = savedY >= 0 ? savedY : defY;
         // 钳制到屏幕内，防止换 Activity/旋转后跑出可视区域
         if (p.x > dm.widthPixels - dp(56)) p.x = dm.widthPixels - dp(56);
         if (p.x < 0) p.x = 0;
@@ -433,9 +448,9 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         params.width = dp(56);
         params.height = dp(56);
         params.gravity = Gravity.TOP | Gravity.START;
-        int dmW = host.getResources().getDisplayMetrics().widthPixels;
-        params.x = savedX >= 0 ? savedX : (dmW - dp(56) - dp(12));
-        params.y = savedY >= 0 ? savedY : dp(90);
+        android.util.DisplayMetrics dmc = host.getResources().getDisplayMetrics();
+        params.x = savedX >= 0 ? savedX : (dmc.widthPixels - dp(56) - dp(10));
+        params.y = savedY >= 0 ? savedY : ((dmc.heightPixels - dp(56)) / 2);
         params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
         try {

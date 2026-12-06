@@ -59,7 +59,15 @@ public class ExoUtil {
 
     static LoadControl buildLoadControl(int maxPreloadBufferBytes) {
         int buffer = PlayerSetting.getBuffer();
-        return new DefaultLoadControl.Builder().setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS * buffer, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS * buffer, DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS, DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS).setPlayerTargetBufferBytes(PlayerId.PRELOAD.name, maxPreloadBufferBytes).build();
+        // media3 的 DEFAULT_MIN_BUFFER_MS 已是 50s，再乘倍数会让起播缓冲超过 1 分钟，
+        // 表现为「一直转圈、点了不播」。多线程效果由预加载线程数承担，不在此处兑现。
+        return new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS * buffer,
+                        DefaultLoadControl.DEFAULT_MAX_BUFFER_MS * buffer,
+                        DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
+                        DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS)
+                .setPlayerTargetBufferBytes(PlayerId.PRELOAD.name, maxPreloadBufferBytes)
+                .build();
     }
 
     public static Map<String, String> extractHeaders(MediaItem item) {

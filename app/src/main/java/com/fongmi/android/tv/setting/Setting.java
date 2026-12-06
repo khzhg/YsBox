@@ -212,6 +212,19 @@ public class Setting {
     /** 弹窗强调色(按钮/边框高亮)；-1=未设置 */
     public static int getDialogCustomAccent() { return Prefers.getInt("dialog_custom_accent", -1); }
     public static void putDialogCustomAccent(int c) { Prefers.put("dialog_custom_accent", c); }
+    // ── 短剧底部 UI 风格 ──
+    // 短剧底部UI风格 0=紫粉配色 1=站源徽章 2=琥珀金橙 3=薄荷青蓝
+    public static int getShortDramaUiStyle() {
+        return Prefers.getInt("short_drama_ui_style", 0);
+    }
+    public static void putShortDramaUiStyle(int style) {
+        Prefers.put("short_drama_ui_style", style);
+    }
+    public static String getShortDramaUiStyleName() {
+        String[] names = {"紫粉配色", "站源徽章", "琥珀金橙", "薄荷青蓝"};
+        int i = getShortDramaUiStyle();
+        return i >= 0 && i < names.length ? names[i] : names[0];
+    }
     public static int getChipStyle() {
         return Prefers.getInt("chip_style", 8);
     }
@@ -404,9 +417,9 @@ public static boolean isAdblock() {
         Prefers.put("handoff_log_enabled", enabled);
     }
 
-    /** 底部导航栏常显：开启时底栏永不上滑隐藏；关闭时上滑消失、下滑显示（默认关闭）。 */
+    /** 底部导航栏常显：开启时底栏永不上滑隐藏；关闭时上滑消失、下滑显示（默认开启）。 */
     public static boolean isNavAlwaysShow() {
-        return Prefers.getBoolean("nav_always_show", false);
+        return Prefers.getBoolean("nav_always_show", true);
     }
 
     public static void putNavAlwaysShow(boolean enabled) {

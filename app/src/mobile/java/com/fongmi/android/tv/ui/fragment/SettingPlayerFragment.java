@@ -54,6 +54,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[PlayerSetting.getScale()]);
         mBinding.backgroundText.setText((background = ResUtil.getStringArray(R.array.select_background))[PlayerSetting.getBackground()]);
+        mBinding.autoChangeText.setText(Setting.getSwitch(PlayerSetting.isAutoChange()));
         mBinding.osdText.setText(getOsdText(osd = ResUtil.getStringArray(R.array.select_player_osd)));
     }
 
@@ -67,6 +68,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.render.setOnClickListener(this::setRender);
         mBinding.scale.setOnClickListener(this::onScale);
         mBinding.background.setOnClickListener(this::onBackground);
+        mBinding.autoChange.setOnClickListener(this::onAutoChange);
         mBinding.buffer.setOnClickListener(this::onBuffer);
         mBinding.preload.setOnClickListener(this::onPreload);
         mBinding.ua.setOnClickListener(this::onUa);
@@ -129,6 +131,11 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
             PlayerSetting.putBackground(which);
             dialog.dismiss();
         }).show();
+    }
+
+    private void onAutoChange(View view) {
+        PlayerSetting.putAutoChange(!PlayerSetting.isAutoChange());
+        mBinding.autoChangeText.setText(Setting.getSwitch(PlayerSetting.isAutoChange()));
     }
 
     private void onPlaybackSpeed(View view) {

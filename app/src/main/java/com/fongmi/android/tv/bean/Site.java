@@ -33,13 +33,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Entity
 public class Site implements Parcelable {
-
-    private static final Pattern GROUP_PATTERN = Pattern.compile("\\[([^\\]]+)]");
 
     @NonNull
     @PrimaryKey
@@ -251,9 +247,15 @@ public class Site implements Parcelable {
     }
 
     public List<String> getGroups() {
+        // 移植 webhtv 分组规则：由内置 + 用户自定义正则规则抽取分组标签，
+        // 统一包装成 [标签] 保持与既有 inGroup()/UI 显示兼容。
+        List<String> extracted = com.fongmi.android.tv.setting.GroupRuleConfig.extract(getName());
         List<String> groups = new ArrayList<>();
-        Matcher matcher = GROUP_PATTERN.matcher(getName());
-        while (matcher.find()) groups.add("[" + matcher.group(1) + "]");
+        for (String value : extracted) {
+            if (android.text.TextUtils.isEmpty(value)) continue;
+            if (value.startsWith("[") && value.endsWith("]")) groups.add(value);
+            else groups.add("[" + value + "]");
+        }
         return groups;
     }
 

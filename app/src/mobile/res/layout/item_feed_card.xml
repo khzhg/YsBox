@@ -51,11 +51,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/sd_chip_bg"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="3dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
                     android:text="简介"
                     android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
+                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/feedLine"
@@ -63,25 +63,39 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/sd_chip_bg"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="3dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
                     android:text="线路"
                     android:textColor="#FFFFFF"
-                    android:textSize="12sp"
+                    android:textSize="15sp"
                     android:maxLines="1"
                     android:ellipsize="end" />
 
+                <TextView
+                    android:id="@+id/feedCategory"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/sd_chip_bg"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
+                    android:text="分类"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
                 <TextView
                     android:id="@+id/feedSource"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/sd_chip_bg"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="3dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
                     android:text="换源"
                     android:textColor="#FFFFFF"
-                    android:textSize="12sp" />
+                    android:textSize="15sp"
+                    android:visibility="gone" />
             </LinearLayout>
         </HorizontalScrollView>
 

@@ -41,6 +41,7 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.adblockText.setText(Setting.getSwitch(Setting.isAdblock()));
         mBinding.aggregatedSearchText.setText(Setting.getSwitch(Setting.isAggregatedSearch()));
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize()]);
+        mBinding.groupRuleText.setText(com.fongmi.android.tv.setting.GroupRuleConfig.enabledCount() + "/" + com.fongmi.android.tv.setting.GroupRuleConfig.totalCount());
     }
 
     @Override
@@ -50,6 +51,10 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.adblock.setOnClickListener(this::setAdblock);
         mBinding.aggregatedSearch.setOnClickListener(this::setAggregatedSearch);
         mBinding.size.setOnClickListener(this::setSize);
+        mBinding.groupRule.setOnClickListener(view -> {
+            com.fongmi.android.tv.ui.dialog.GroupRuleDialog.show(requireActivity());
+            mBinding.groupRuleText.setText(com.fongmi.android.tv.setting.GroupRuleConfig.enabledCount() + "/" + com.fongmi.android.tv.setting.GroupRuleConfig.totalCount());
+        });
     }
 
     @Override

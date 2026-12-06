@@ -11,12 +11,17 @@ import com.fongmi.android.tv.bean.Vod;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class VodPlaybackState {
 
-    private final Set<String> failedIds;
+    /** 失败源黑名单：id -> 记录时间，30 分钟后自动过期，避免源恢复后永久不可用。 */
+    private final Map<String, Long> failedIds = new LinkedHashMap<>();
+    private static final long FAILED_ID_TTL_MS = 30L * 60L * 1000L;
     private final List<Vod> sources;
     private final List<Flag> flags;
     private VodPlayRequest pendingRequest;
@@ -39,7 +44,6 @@ public class VodPlaybackState {
     private boolean useParse;
 
     public VodPlaybackState() {
-        this.failedIds = new HashSet<>();
         this.sources = new ArrayList<>();
         this.flags = new ArrayList<>();
         this.quality = Result.empty();
@@ -67,11 +71,19 @@ public class VodPlaybackState {
     }
 
     void addFailedId(String id) {
-        if (id != null && !id.isEmpty()) failedIds.add(id);
+        if (id != null && !id.isEmpty()) failedIds.put(id, System.currentTimeMillis());
     }
 
+    /** 30 分钟内失败过的源才算黑名单，超时自动移除（源恢复后还能再用）。 */
     boolean hasFailedId(String id) {
-        return id != null && failedIds.contains(id);
+        if (id == null || id.isEmpty()) return false;
+        Long at = failedIds.get(id);
+        if (at == null) return false;
+        if (System.currentTimeMillis() - at > FAILED_ID_TTL_MS) {
+            failedIds.remove(id);
+            return false;
+        }
+        return true;
     }
 
     List<Vod> getSources() {

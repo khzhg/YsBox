@@ -60,7 +60,7 @@ public class EpisodeFragment extends BaseFragment implements EpisodeAdapter.OnCl
         // 胶囊按文字宽度自适应、自动换行、靠左排布：短名窄、长名宽，不强行铺满/拉伸。
         mBinding.recycler.setLayoutManager(lm);
         // 弹窗内胶囊：按文字宽度自适应（短名窄、长名宽），自动换行、靠左，不死拉铺满/不溢出
-        adapter = new EpisodeAdapter(this, ViewType.GRID, getItems()).dialogMode();
+        adapter = new EpisodeAdapter(this, ViewType.GRID, getItems()).dialogMode().autoWidth();
         mBinding.recycler.setAdapter(adapter);
         mBinding.recycler.scrollToPosition(adapter.getPosition());
     }

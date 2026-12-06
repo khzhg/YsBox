@@ -201,8 +201,17 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     /** feed 作品列表 */
     private java.util.List<com.fongmi.android.tv.bean.Vod> mFeedVods = new java.util.ArrayList<>();
     private int mFeedIndex = 0;
+    /** E: 短剧 feed 分页状态 */
+    private com.fongmi.android.tv.bean.Class mFeedCurrentClass;
+    private int mFeedPage = 1;
+    private boolean mFeedLoadingMore = false;
+    private boolean mFeedNoMore = false;
     /** 从短剧播放器返回详情页：详情加载完成后按历史记录续播（集数+进度）。 */
     public static volatile boolean sJustReturnedFromDrama = false;
+    /** 从独立短剧播放器返回底部 feed：feed 页 onStart 只重挂共享播放器，不改详情页形态。 */
+    public static volatile boolean sJustReturnedToFeed = false;
+    /** onStart 时服务未就绪，延迟到 onServiceConnected 再重挂 feed 播放器。 */
+    private boolean pendingReattachFeedPlayer = false;
     /**
      * 播放页(短剧/音乐)退出时置位：对应的“返回详情页”开关已关闭，
      * 背后的详情页一旦 onStart 恢复前台就立即 finish 自己，直接回到列表。
@@ -270,6 +279,10 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private CustomTarget<Drawable> mArtworkTarget;
     private TextView mSdSpeed;
     private TextView mSdEpisodes;
+    private TextView mSdCategory;
+    private TextView mSdChangeSource;
+    /** 当前站点的分类列表（HomeActivity 进入时传入，供短剧内切换分类） */
+    private java.util.List<com.fongmi.android.tv.bean.Class> mSdClasses = new java.util.ArrayList<>();
     private View mSdShare;
     private TextView mSdPlayHint;
     private android.widget.SeekBar mSdProgress;
@@ -280,6 +293,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private TextView mSdDesc;
     private View mSdDescBtn;
     private TextView mSdResolution;
+    private android.widget.LinearLayout mSdRow1;
+    private android.widget.LinearLayout mSdRow2;
     private TextView mSdTimeCur;
     private TextView mSdTimeTotal;
     private View mSdQualityBtn;
@@ -391,6 +406,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
      * 上下滑切「作品」（自动播放每个作品第一集），点击进入第二层 DramaPlayerActivity 切「集数」。
      */
     public static void startShortDramaFeed(Activity activity, String key, java.util.List<com.fongmi.android.tv.bean.Vod> vods) {
+        startShortDramaFeed(activity, key, vods, "");
+    }
+    public static void startShortDramaFeed(Activity activity, String key, java.util.List<com.fongmi.android.tv.bean.Vod> vods, String className) {
+        startShortDramaFeed(activity, key, vods, className, null);
+    }
+    public static void startShortDramaFeed(Activity activity, String key, java.util.List<com.fongmi.android.tv.bean.Vod> vods, String className, java.util.List<com.fongmi.android.tv.bean.Class> classes) {
         if (activity == null || vods == null || vods.isEmpty()) return;
         Intent intent = new Intent(activity, VideoActivity.class);
         com.fongmi.android.tv.bean.Vod first = vods.get(0);
@@ -400,6 +421,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         intent.putExtra("id", first.getId());
         intent.putExtra("short_drama", true);
         intent.putExtra("short_drama_feed", true);
+        if (className != null) intent.putExtra("sd_class_name", className);
+        if (classes != null) intent.putExtra("sd_classes", new com.google.gson.Gson().toJson(classes));
         try {
             intent.putExtra("feed_vods", new com.google.gson.Gson().toJson(vods));
         } catch (Throwable ignored) {
@@ -792,6 +815,18 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (mPendingHkDirect) {
             mPendingHkDirect = false;
             playHkDirect();
+        }
+        // 返回底部 feed 时服务才连上：补做播放器重挂，避免 feed 停在暂停态。
+        if (pendingReattachFeedPlayer) {
+            pendingReattachFeedPlayer = false;
+            try {
+                if (mFeedMode && player() != null && player().hasPlaySpec()) {
+                    syncPlayerView(player().getPlayer());
+                    setStop(false);
+                    hideProgress();
+                    if (!player().isPlaying()) player().play();
+                }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         }
         // 从短剧播放器返回：onStart 时服务可能还没连上，到这里补开接管开关，
         // 否则 shouldAdoptPlaybackSession() 会因 service()==null 直接返回 false，退回重新起播。
@@ -1382,6 +1417,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 mFeedIndex = next;
                 switchFeedVod(next);
             }
+            if (up && mFeedIndex >= mFeedVods.size() - 2) maybeFeedLoadMore();
         } else {
             if (up) mVod.nextEpisode(true);
             else mVod.prevEpisode(true);
@@ -1398,9 +1434,70 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             getIntent().putExtra("pic", v.getPic());
             if (mVod != null) mVod.reset();
             checkId();
+            preloadAdjacentCovers(index);
         } catch (Throwable e) {
             com.fongmi.android.tv.utils.SilentCatch.on(e);
         }
+    }
+    /** G: 预加载相邻作品封面，上下滑切不白屏 */
+    private void preloadAdjacentCovers(int index) {
+        try {
+            int[] deltas = {1, -1};
+            for (int d : deltas) {
+                int k = index + d;
+                if (k < 0 || k >= mFeedVods.size()) continue;
+                String pic = mFeedVods.get(k).getPic();
+                if (android.text.TextUtils.isEmpty(pic)) continue;
+                com.bumptech.glide.Glide.with(VideoActivity.this).load(pic)
+                        .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                        .preload();
+            }
+        } catch (Throwable ignored) {
+            com.fongmi.android.tv.utils.SilentCatch.on(ignored);
+        }
+    }
+    /** E: 滑到短剧 feed 末尾自动加载下一页 */
+    private void maybeFeedLoadMore() {
+        if (mFeedCurrentClass == null || mFeedLoadingMore || mFeedNoMore) return;
+        mFeedLoadingMore = true;
+        final int page = mFeedPage + 1;
+        final com.fongmi.android.tv.bean.Class cls = mFeedCurrentClass;
+        com.fongmi.android.tv.utils.Task.largeExecutor().execute(() -> {
+            final java.util.List<com.fongmi.android.tv.bean.Vod> list = new java.util.ArrayList<>();
+            try {
+                java.util.HashMap<String, String> extend = new java.util.HashMap<>();
+                if (cls.getFilters() != null) {
+                    for (com.fongmi.android.tv.bean.Filter f : cls.getFilters()) {
+                        if (f == null || f.getInit() == null) continue;
+                        extend.put(f.getKey(), f.setSelected(f.getInit()));
+                    }
+                }
+                com.fongmi.android.tv.bean.Result cat = com.fongmi.android.tv.api.SiteApi.categoryContent(getKey(), cls.getTypeId(), String.valueOf(page), true, extend);
+                if (cat != null && cat.getList() != null) {
+                    for (com.fongmi.android.tv.bean.Vod v : cat.getList()) {
+                        if (v == null || v.isAction() || v.isActionTag() || v.isFolder()) continue;
+                        if (android.text.TextUtils.isEmpty(v.getId())) continue;
+                        if (feedIndexById(v.getId()) >= 0) continue;
+                        list.add(v);
+                    }
+                }
+            } catch (Throwable e) {
+                com.fongmi.android.tv.utils.SilentCatch.on(e);
+            }
+            final java.util.List<com.fongmi.android.tv.bean.Vod> got = list;
+            App.post(() -> {
+                mFeedLoadingMore = false;
+                if (got.isEmpty()) { mFeedNoMore = true; return; }
+                mFeedPage = page;
+                mFeedVods.addAll(got);
+            });
+        });
+    }
+    private int feedIndexById(String id) {
+        for (int i = 0; i < mFeedVods.size(); i++) {
+            if (id.equals(mFeedVods.get(i).getId())) return i;
+        }
+        return -1;
     }
 
     /** 翻页拖动：播放器跟手位移，上下同时露出相邻集封面预览。 */
@@ -1492,6 +1589,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mSdEpisode = mShortUi.findViewById(R.id.sdEpisode);
         mSdSpeed = mShortUi.findViewById(R.id.sdSpeed);
         mSdEpisodes = mShortUi.findViewById(R.id.sdEpisodes);
+        mSdCategory = mShortUi.findViewById(R.id.sdCategory);
+        if (mSdCategory != null) mSdCategory.setOnClickListener(v -> showShortCategoryDialog());
         mSdShare = mShortUi.findViewById(R.id.sdShare);
         mSdPlayHint = mShortUi.findViewById(R.id.sdPlayHint);
         mSdProgress = mShortUi.findViewById(R.id.sdProgress);
@@ -1504,7 +1603,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mSdResolution = mShortUi.findViewById(R.id.sdResolution);
         mSdTimeCur = mShortUi.findViewById(R.id.sdTimeCur);
         mSdTimeTotal = mShortUi.findViewById(R.id.sdTimeTotal);
-        mSdEpisodes.setOnClickListener(v -> onMore());
+        // 集数文本(纯信息，不点击)；选集胶囊(独立按钮)点击弹选集面板
+        if (mSdEpisodes != null) mSdEpisodes.setOnClickListener(v -> onMore());
         if (stayOnDetailOnce) mShortUi.setVisibility(View.GONE);
         mSdSpeedBtn = mShortUi.findViewById(R.id.sdSpeedBtn);
         if (mSdSpeedBtn != null) mSdSpeedBtn.setOnClickListener(v -> cycleShortSpeed());
@@ -1523,11 +1623,13 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (sdMore != null) sdMore.setOnClickListener(v -> onSetting());
         mSdDescBtn = mShortUi.findViewById(R.id.sdDescBtn);
         if (mSdDescBtn != null) mSdDescBtn.setOnClickListener(v -> toggleShortDesc());
-        // 换源按钮只在 feed 推荐页(第一层)显示；第二层播放器不显示
-        View sdChangeSourceChip = mShortUi.findViewById(R.id.sdChangeSourceChip);
-        if (sdChangeSourceChip != null) {
-            sdChangeSourceChip.setVisibility(mFeedMode ? View.VISIBLE : View.GONE);
-            sdChangeSourceChip.setOnClickListener(v -> showShortSourceDialog());
+        mSdRow1 = mShortUi.findViewById(R.id.sdRow1);
+        mSdRow2 = mShortUi.findViewById(R.id.sdRow2);
+        // 换源入口：显示为当前站源名称（点击弹换源对话框）；只在 feed 推荐页显示
+        mSdChangeSource = mShortUi.findViewById(R.id.sdChangeSourceChip);
+        if (mSdChangeSource != null) {
+            mSdChangeSource.setVisibility(mFeedMode ? View.VISIBLE : View.GONE);
+            mSdChangeSource.setOnClickListener(v -> showShortSourceDialog());
         }
         // 短剧歌词：把详情页歌词视图移到标题上方的槽里，字号缩小
         mSdLyricSlot = mShortUi.findViewById(R.id.sdLyricSlot);
@@ -1542,15 +1644,127 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         // 横屏那套控制层在短剧模式永不出现
         mBinding.control.getRoot().setVisibility(View.GONE);
+        // 按外观设置套用短剧 UI 风格（紫粉配色/站源渐变徽章/大号集数/集数加选集）
+        applyShortDramaUiStyle();
         // 短剧整集预下：下一集按整集时长预加载，切集不再等转圈
         applyShortDramaPreload();
         checkKeepImg();
         updateShortDramaLockUi();
         refreshShortDramaInfo();
+        // 接管模式不重新解析：从进入参数恢复画质数据，保证画质胶囊显示可点
+        try {
+            String qJson = getIntent().getStringExtra("sd_quality_json");
+            if (!android.text.TextUtils.isEmpty(qJson)) {
+                com.fongmi.android.tv.bean.Result qResult = com.fongmi.android.tv.bean.Result.fromJson(qJson);
+                if (qResult != null && qResult.getUrl() != null && !qResult.getUrl().getValues().isEmpty()) {
+                    if (mQualityAdapter != null) mQualityAdapter.addAll(qResult);
+                }
+            }
+        } catch (Throwable e) { com.fongmi.android.tv.utils.SilentCatch.on(e); }
+        // 从详情页切短剧：画质数据此前已渲染，这里按当前结果补设短剧画质胶囊
+        applyShortQualityChip(mQualityAdapter == null ? null : mQualityAdapter.getResult());
+        relayoutShortDramaRows();
         // 短剧右侧栏：默认显示，5 秒后自动隐藏（停留详情页时不启动）
         if (!stayOnDetailOnce) showShortRail();
     }
 
+    /**
+     * 按外观设置给短剧 UI 换肤：紫粉配色/站源渐变徽章/大号集数/集数加选集。
+     * 只调整现有视图的视觉属性（背景/胶囊/标题色/文案），不替换布局，保证所有 id 与交互不变。
+     */
+    private void applyShortDramaUiStyle() {
+        if (mShortUi == null) return;
+        int style = com.fongmi.android.tv.setting.Setting.getShortDramaUiStyle();
+        try {
+            // 四风格（均4字）：0=紫粉配色 1=站源徽章 2=琥珀金橙 3=薄荷青蓝
+            int dp = (int) getResources().getDisplayMetrics().density;
+
+            // 行1/行2 的元素顺序与分类默认可见已在布局 XML 中固定，
+            // 这里只负责视觉样式（高亮/字号），不再动态搬运 view，避免状态丢失。
+
+            // ── 集数样式 ──
+            if (mSdEpisode != null) {
+                mSdEpisode.setTypeface(null, android.graphics.Typeface.BOLD);
+                mSdEpisode.setTextColor(0xFFFFFFFF);
+                mSdEpisode.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+                mSdEpisode.setBackground(null);
+            }
+
+            // ── 站源胶囊样式 ──
+            if (mSdChangeSource != null) {
+                int srcBg;
+                switch (style) {
+                    case 0: srcBg = R.drawable.sd_hl_purple; break;
+                    case 1: srcBg = R.drawable.sd_hl_badge; break;
+                    case 2: srcBg = R.drawable.sd_hl_amber; break;
+                    case 3: srcBg = R.drawable.sd_chip_minimal; break;
+                    default: srcBg = R.drawable.sd_hl_purple; break;
+                }
+                mSdChangeSource.setBackgroundResource(srcBg);
+                mSdChangeSource.setTextColor(0xFFFFFFFF);
+                mSdChangeSource.setTypeface(null, android.graphics.Typeface.BOLD);
+                mSdChangeSource.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+                mSdChangeSource.setPadding(9 * dp, 3 * dp, 9 * dp, 3 * dp);
+            }
+
+            // ── 分类高亮 ──
+            if (mSdCategory != null) {
+                int catBg;
+                switch (style) {
+                    case 1: catBg = R.drawable.sd_hl_badge; break;
+                    case 2: catBg = R.drawable.sd_hl_amber; break;
+                    case 3: catBg = R.drawable.sd_chip_minimal; break;
+                    default: catBg = R.drawable.sd_hl_purple; break;
+                }
+                mSdCategory.setBackgroundResource(catBg);
+                mSdCategory.setTextColor(0xFFFFFFFF);
+            }
+
+            // ── 选集胶囊：品红高亮 ──
+            if (mSdEpisodes != null) {
+                int epStyleBg;
+                switch (style) {
+                    case 1: epStyleBg = R.drawable.sd_hl_badge; break;
+                    case 2: epStyleBg = R.drawable.sd_hl_amber; break;
+                    case 3: epStyleBg = R.drawable.sd_chip_minimal; break;
+                    default: epStyleBg = R.drawable.sd_chip_accent; break;
+                }
+                mSdEpisodes.setBackgroundResource(epStyleBg);
+            }
+
+            // ── 进度条品红 ──
+            if (mSdProgress != null) {
+                try {
+                    android.widget.SeekBar sb = (android.widget.SeekBar) mSdProgress;
+                    sb.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFE2C55));
+                    sb.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFE2C55));
+                } catch (Throwable ignored) {}
+            }
+
+            // ── 底部蒙层 ──
+            if (mSdBottom != null) {
+                mSdBottom.setBackgroundResource(R.drawable.sd_bottom_scrim);
+                int pd = (int) (18 * getResources().getDisplayMetrics().density);
+                mSdBottom.setPadding(mSdBottom.getPaddingLeft(), mSdBottom.getPaddingTop(), mSdBottom.getPaddingRight(), pd);
+            }
+
+            // 站源文本：纯站名
+            updateSdSourceText(style);
+        } catch (Throwable e) {
+            com.fongmi.android.tv.utils.SilentCatch.on(e);
+        }
+    }
+    /** 合并源胶囊文本：站名 | 短剧 ▾ */
+    private void updateSdSourceText(int style) {
+        if (mSdChangeSource == null) return;
+        String srcName = "";
+        try {
+            com.fongmi.android.tv.bean.Site st = getSite();
+            if (st != null) srcName = st.getName();
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        if (android.text.TextUtils.isEmpty(srcName)) srcName = "换源";
+        mSdChangeSource.setText(srcName);
+    }
     /**
      * 下一集整集预缓存：短剧单集通常 1~3 分钟，按整集时长预下（30 分钟足够覆盖），
      * 切集直接命中缓存不转圈。onCreate 阶段播放服务可能未就绪（player 为 null），
@@ -1688,6 +1902,88 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     /** 换源：直接切到新源的推荐页（拉新源首页，播第一个作品），不按剧名搜索 */
+    /** 短剧内切换分类：弹该站分类列表，选中后请求该分类替换当前 feed 并起播第一集 */
+    private void showShortCategoryDialog() {
+        if (mSdClasses == null || mSdClasses.isEmpty()) {
+            com.fongmi.android.tv.utils.Notify.show("暂无其它分类");
+            return;
+        }
+        final String curName = mSdCategory == null ? "" : mSdCategory.getText().toString();
+        java.util.List<com.fongmi.android.tv.ui.dialog.SimpleChipDialog.Item> items = new java.util.ArrayList<>();
+        final java.util.List<com.fongmi.android.tv.bean.Class> pickable = new java.util.ArrayList<>();
+        for (com.fongmi.android.tv.bean.Class c : mSdClasses) {
+            if (c == null || android.text.TextUtils.isEmpty(c.getTypeId())) continue;
+            pickable.add(c);
+            items.add(new com.fongmi.android.tv.ui.dialog.SimpleChipDialog.Item(c.getTypeName(), c.getTypeName().equals(curName)));
+        }
+        if (pickable.isEmpty()) {
+            com.fongmi.android.tv.utils.Notify.show("暂无其它分类");
+            return;
+        }
+        com.fongmi.android.tv.ui.dialog.SimpleChipDialog.create()
+                .setTitle("切换分类")
+                .setItems(items)
+                .setOnPick(i -> {
+                    if (i < 0 || i >= pickable.size()) return;
+                    com.fongmi.android.tv.bean.Class target = pickable.get(i);
+                    if (target.getTypeName().equals(curName)) return;
+                    switchShortCategory(target);
+                })
+                .show(getSupportFragmentManager(), null);
+    }
+
+    /** 请求分类内容：替换当前 feed 并起播第一集（短剧按剧集播放） */
+    private void switchShortCategory(com.fongmi.android.tv.bean.Class target) {
+        final String catName = target.getTypeName();
+        com.fongmi.android.tv.utils.Notify.show("正在切换到 " + catName + "…");
+        com.fongmi.android.tv.utils.Task.largeExecutor().execute(() -> {
+            final java.util.List<com.fongmi.android.tv.bean.Vod> list = new java.util.ArrayList<>();
+            try {
+                java.util.HashMap<String, String> extend = new java.util.HashMap<>();
+                if (target.getFilters() != null) {
+                    for (com.fongmi.android.tv.bean.Filter f : target.getFilters()) {
+                        if (f == null || f.getInit() == null) continue;
+                        extend.put(f.getKey(), f.setSelected(f.getInit()));
+                    }
+                }
+                com.fongmi.android.tv.bean.Result cat = com.fongmi.android.tv.api.SiteApi.categoryContent(getKey(), target.getTypeId(), "1", true, extend);
+                if (cat != null && cat.getList() != null) {
+                    for (com.fongmi.android.tv.bean.Vod v : cat.getList()) {
+                        if (v == null || v.isAction() || v.isActionTag() || v.isFolder()) continue;
+                        if (android.text.TextUtils.isEmpty(v.getId())) continue;
+                        list.add(v);
+                    }
+                }
+            } catch (Throwable e) {
+                com.fongmi.android.tv.utils.SilentCatch.on(e);
+            }
+            App.post(() -> {
+                if (list.isEmpty()) {
+                    com.fongmi.android.tv.utils.Notify.show("该分类暂无内容");
+                    return;
+                }
+                try {
+                    com.fongmi.android.tv.bean.Vod first = list.get(0);
+                    getIntent().putExtra("id", first.getId());
+                    getIntent().putExtra("name", first.getName());
+                    getIntent().putExtra("pic", first.getPic());
+                    getIntent().putExtra("sd_class_name", catName);
+                    mFeedCurrentClass = target;
+                    mFeedPage = 1;
+                    mFeedLoadingMore = false;
+                    mFeedNoMore = false;
+                    mFeedVods = list;
+                    mFeedIndex = 0;
+                    if (mVod != null) mVod.reset();
+                    checkId();
+                } catch (Throwable e) {
+                    com.fongmi.android.tv.utils.SilentCatch.on(e);
+                    com.fongmi.android.tv.utils.Notify.show("切换失败");
+                }
+            });
+        });
+    }
+
     private void doShortSourceSwitch(com.fongmi.android.tv.bean.Site site) {
         com.fongmi.android.tv.utils.Notify.show("正在切换到 " + site.getName() + "…");
         com.fongmi.android.tv.utils.Task.largeExecutor().execute(() -> {
@@ -1772,6 +2068,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (mShortUi == null) return;
         boolean locked = isLock();
         if (mSdBottom != null) mSdBottom.setVisibility(locked ? View.GONE : View.VISIBLE);
+        if (mSdEpisode != null) mSdEpisode.setVisibility(locked ? View.GONE : View.VISIBLE);
         if (mSdEpisodes != null) mSdEpisodes.setVisibility(locked ? View.GONE : View.VISIBLE);
         if (mSdSpeedBtn != null) mSdSpeedBtn.setVisibility(locked ? View.GONE : View.VISIBLE);
         if (mSdKeep != null) mSdKeep.setVisibility(locked ? View.GONE : View.VISIBLE);
@@ -1866,16 +2163,38 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mSdTitle.setText(title);
         int count = mEpisodeAdapter == null ? 0 : mEpisodeAdapter.getItemCount();
         int pos = mEpisodeAdapter == null ? -1 : mEpisodeAdapter.getPosition();
-        StringBuilder line = new StringBuilder();
-        if (count > 0 && pos >= 0) {
-            line.append("第 ").append(pos + 1).append(" 集 · 共 ").append(count).append(" 集");
+        // 选集：胶囊固定显示"选集"（点击弹选集列表）；集数文本显示第 X 集 · 共 Y 集
+        if (mSdEpisodes != null) {
+            mSdEpisodes.setText("选集");
         }
-        mSdEpisode.setText(line);
-        // 同步悬浮球选集信息（详情页遥控音乐/短剧时显示，切换选集实时刷新）
-        try {
-            com.fongmi.android.tv.player.music.MusicBubbleManager.get()
-                    .setEpisode(line.length() > 0 ? line.toString() : null);
-        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        if (mSdEpisode != null) {
+            if (count > 0 && pos >= 0) {
+                mSdEpisode.setText("第 " + (pos + 1) + " 集 · 共 " + count + " 集");
+            } else {
+                mSdEpisode.setText("");
+            }
+        }
+        // 分类：优先取进入时传入的分类名（HomeActivity 随机分类）；其次 feed 当前项；再其次详情 vod
+        if (mSdCategory != null) {
+            String cat = getIntent().getStringExtra("sd_class_name");
+            if (android.text.TextUtils.isEmpty(cat) && mFeedMode && mFeedIndex >= 0 && mFeedIndex < mFeedVods.size()) {
+                cat = mFeedVods.get(mFeedIndex).getTypeName();
+            }
+            if (android.text.TextUtils.isEmpty(cat) && mCurrentVod != null) {
+                cat = mCurrentVod.getTypeName();
+            }
+            if (!android.text.TextUtils.isEmpty(cat) && !"全部".equals(cat) && !"home".equalsIgnoreCase(cat)) {
+                mSdCategory.setText(cat);
+                mSdCategory.setVisibility(View.VISIBLE);
+            } else {
+                mSdCategory.setVisibility(View.GONE);
+            }
+        }
+        // 换源入口：合并源胶囊文本（站名 | 短剧 ▾），点击弹换源对话框
+        if (mSdChangeSource != null) {
+            int sdStyle = com.fongmi.android.tv.setting.Setting.getShortDramaUiStyle();
+            updateSdSourceText(sdStyle);
+        }
         mSdSpeed.setText(String.format(java.util.Locale.ROOT, "%.1fx", SD_SPEEDS[mSdSpeedIndex]));
         updateShortResolution();
         // 短剧歌词槽：不读歌词缓存，只看线条实例是否真的在播歌词
@@ -1898,6 +2217,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 if (mSdDescBtn != null) mSdDescBtn.setVisibility(View.GONE);
             }
         }
+        relayoutShortDramaRows();
         updateShortProgress();
         String pic = getPic();
         if (!TextUtils.isEmpty(pic) && !pic.equals(mSdPreviewPicUrl)) {
@@ -2427,6 +2747,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (mSdFlagBtn != null) {
             mSdFlagBtn.setVisibility(items.size() > 1 ? View.VISIBLE : View.GONE);
         }
+        relayoutShortDramaRows();
     }
 
     @Override
@@ -2459,18 +2780,21 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     public void renderQuality(Result result, boolean visible) {
         mBinding.swipeLayout.setRefreshing(false);
         mQualityAdapter.addAll(result);
-        // 短剧：有多个清晰度才显示图标；面板默认不弹
-        boolean multiQuality = result != null && result.getUrl() != null && result.getUrl().getValues().size() > 1;
-        if (mSdQualityBtn != null) {
-            mSdQualityBtn.setVisibility(multiQuality ? View.VISIBLE : View.GONE);
-            if (multiQuality) {
-                try {
-                    String q = result.getUrl().getValues().get(result.getUrl().getPosition()).getN();
-                    ((android.widget.TextView) mSdQualityBtn).setText(q == null ? "画质" : q);
-                } catch (Throwable ignored) { ((android.widget.TextView) mSdQualityBtn).setText("画质"); }
-            }
-        }
+        applyShortQualityChip(result);
         setQualityVisible(mShortDramaMode ? false : visible);
+    }
+    /** 按当前画质数据设置短剧画质胶囊（从详情页切短剧/短剧入口共用）。 */
+    private void applyShortQualityChip(com.fongmi.android.tv.bean.Result result) {
+        if (mSdQualityBtn == null) return;
+        boolean hasQuality = result != null && result.getUrl() != null && result.getUrl().getValues().size() > 0;
+        mSdQualityBtn.setVisibility(hasQuality ? View.VISIBLE : View.GONE);
+        if (hasQuality) {
+            try {
+                String q = result.getUrl().getValues().get(result.getUrl().getPosition()).getN();
+                ((android.widget.TextView) mSdQualityBtn).setText(q == null || q.isEmpty() ? "画质" : q);
+            } catch (Throwable ignored) { ((android.widget.TextView) mSdQualityBtn).setText("画质"); }
+        }
+        relayoutShortDramaRows();
     }
 
     @Override
@@ -2550,7 +2874,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     public void showSwitchSource(Vod item) {
         Notify.show(getString(R.string.play_switch_site, item.getSiteName()));
     }
-
+    @Override
+    public void showSwitchSource(Vod item, String reason) {
+        if (reason == null || reason.isEmpty()) { showSwitchSource(item); return; }
+        Notify.show(getString(R.string.play_switch_site_reason, reason, item.getSiteName()));
+    }
     @Override
     public void showEpisodeReady(Episode item) {
         // 短剧刷集不提示
@@ -2580,10 +2908,21 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (getIntent().getBooleanExtra("short_drama_feed", false)) {
             mFeedMode = true;
             try {
+                String clsJson = getIntent().getStringExtra("sd_classes");
+                if (!android.text.TextUtils.isEmpty(clsJson)) {
+                    com.fongmi.android.tv.bean.Class[] clsArr = new com.google.gson.Gson().fromJson(clsJson, com.fongmi.android.tv.bean.Class[].class);
+                    if (clsArr != null) mSdClasses = new java.util.ArrayList<>(java.util.Arrays.asList(clsArr));
+                }
                 String feedJson = getIntent().getStringExtra("feed_vods");
                 if (feedJson != null) {
                     com.fongmi.android.tv.bean.Vod[] arr = new com.google.gson.Gson().fromJson(feedJson, com.fongmi.android.tv.bean.Vod[].class);
                     if (arr != null) mFeedVods = new java.util.ArrayList<>(java.util.Arrays.asList(arr));
+                }
+                String sdCat = getIntent().getStringExtra("sd_class_name");
+                if (!android.text.TextUtils.isEmpty(sdCat)) {
+                    for (com.fongmi.android.tv.bean.Class c : mSdClasses) {
+                        if (c != null && sdCat.equals(c.getTypeName())) { mFeedCurrentClass = c; break; }
+                    }
                 }
             } catch (Throwable e) {
                 com.fongmi.android.tv.utils.SilentCatch.on(e);
@@ -3014,7 +3353,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void onMore() {
-        EpisodeGridDialog.create().reverse(mHistory.isRevSort()).shortDrama(mShortDramaMode).episodes(mEpisodeAdapter.getItems()).show(this);
+        EpisodeGridDialog.create().reverse(mHistory.isRevSort()).shortDrama(false).episodes(mEpisodeAdapter.getItems()).show(this);
     }
 
     /** 短剧「更多」功能菜单：只放右侧/底部没有的功能 */
@@ -3156,8 +3495,9 @@ private void checkNext() {
         boolean canAdopt = !com.fongmi.android.tv.service.PlaybackService.isMusicOccupied();
         if (!canAdopt) { try { com.fongmi.android.tv.service.PlaybackService.setMusicOccupied(false); } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); } }
         // adoptPlayback=true：新短剧页接管本页正在播的共享 ExoPlayer，不重新解析起播，实现无缝。
+        String qualityJson = mQualityAdapter == null || mQualityAdapter.getResult() == null ? null : mQualityAdapter.getResult().toString();
         com.fongmi.android.tv.ui.activity.DramaPlayerActivity.start(
-                this, key, id, getVodName(), getPic(), canAdopt);
+                this, key, id, getVodName(), getPic(), canAdopt, qualityJson);
     }
 
     /** 退出功能图标进入的短剧模式，回到同一个详情页（播放器保活，不finish、不传数据）。 */
@@ -3810,17 +4150,68 @@ if (player() == null) { onNoData(); return; }
         if (mSdResolution == null) return;
         // checkId 早期(setupShortDramaOverlay)调用时播放器尚未就绪，player() 可能为 null。
         com.fongmi.android.tv.player.PlayerManager pm = player();
-        if (pm == null) { mSdResolution.setVisibility(View.GONE); return; }
-        int w = pm.getVideoWidth();
-        int h = pm.getVideoHeight();
-        if (w > 0 && h > 0) {
-            mSdResolution.setText(w + "×" + h);
-            mSdResolution.setVisibility(View.VISIBLE);
-        } else {
+        if (pm == null) {
             mSdResolution.setVisibility(View.GONE);
+        } else {
+            int w = pm.getVideoWidth();
+            int h = pm.getVideoHeight();
+            if (w > 0 && h > 0) {
+                mSdResolution.setText(w + "×" + h);
+                mSdResolution.setVisibility(View.VISIBLE);
+            } else {
+                mSdResolution.setVisibility(View.GONE);
+            }
         }
+        relayoutShortDramaRows();
     }
-
+    /**
+     * 短剧两行胶囊重排：
+     * 非 feed 模式（无站源/分类）→ 简介放第一行；无画质/线路时分辨率也放第一行，
+     * 有画质或线路时画质/线路留在第二行、分辨率放第二行最后。
+     * feed 模式保持原有两行布局。
+     */
+    private void relayoutShortDramaRows() {
+        if (mSdRow1 == null || mSdRow2 == null || mShortUi == null) return;
+        // feed 模式：分类移到第二行第一个；非 feed 模式分类留在第一行
+        if (mFeedMode) {
+            moveToRowStart(mSdCategory, mSdRow2);
+        } else if (mSdCategory != null) {
+            android.view.ViewGroup.LayoutParams lp = mSdCategory.getLayoutParams();
+            if (lp instanceof android.view.ViewGroup.MarginLayoutParams && ((android.view.ViewGroup.MarginLayoutParams) lp).getMarginStart() == 0) {
+                ((android.view.ViewGroup.MarginLayoutParams) lp).setMarginStart((int) (6 * getResources().getDisplayMetrics().density));
+                mSdCategory.setLayoutParams(lp);
+            }
+            if (mSdCategory.getParent() != mSdRow1) moveToRowEnd(mSdCategory, mSdRow1);
+        }
+        boolean hasQuality = mSdQualityBtn != null && mSdQualityBtn.getVisibility() == View.VISIBLE;
+        boolean hasFlag = mSdFlagBtn != null && mSdFlagBtn.getVisibility() == View.VISIBLE;
+        boolean hasExtra = hasQuality || hasFlag;
+        // 简介：非 feed → 第一行；feed → 第二行
+        moveToRowEnd(mSdDescBtn, mFeedMode ? mSdRow2 : mSdRow1);
+        // 分辨率：无画质无线路(且非feed) → 第一行；否则第二行且放最后
+        moveToRowEnd(mSdResolution, (!mFeedMode && !hasExtra) ? mSdRow1 : mSdRow2);
+    }
+    /** 把 view 移到目标行的第一个（左侧 margin 归零，与第一行首元素左对齐）。 */
+    private void moveToRowStart(android.view.View v, android.widget.LinearLayout target) {
+        if (v == null || target == null) return;
+        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp instanceof android.view.ViewGroup.MarginLayoutParams) {
+            ((android.view.ViewGroup.MarginLayoutParams) lp).setMarginStart(0);
+            v.setLayoutParams(lp);
+        }
+        if (v.getParent() == target && target.indexOfChild(v) == 0) return;
+        android.view.ViewGroup parent = (android.view.ViewGroup) v.getParent();
+        if (parent != null) parent.removeView(v);
+        target.addView(v, 0);
+    }
+    /** 把 view 移到目标行的末尾（已在末尾则不重复操作，保证幂等）。 */
+    private void moveToRowEnd(android.view.View v, android.widget.LinearLayout target) {
+        if (v == null || target == null) return;
+        if (v.getParent() == target && target.indexOfChild(v) == target.getChildCount() - 1) return;
+        android.view.ViewGroup parent = (android.view.ViewGroup) v.getParent();
+        if (parent != null) parent.removeView(v);
+        target.addView(v, target.getChildCount());
+    }
     /**
      * 判定短剧：只按标题/片名是否命中短剧关键词，不再用时长/集数判断。
      */
@@ -3967,12 +4358,12 @@ if (player() == null) { onNoData(); return; }
 
     /**
      * 初始就把详情页视频区高度定死（不依赖视频尺寸回调，避免加载后跳变）。
-     * 短剧=屏高40%，普通=屏高30%。同步更新 mFrameParams，退出全屏恢复时也用这个值。
+     * 短剧与普通详情页统一为屏高30%。同步更新 mFrameParams，退出全屏恢复时也用这个值。
      */
     private void applyInitialVideoHeight() {
         if (mBinding == null || mBinding.video == null) return;
         if (isLand() || isFullscreen() || isInPictureInPictureMode()) return;
-        float ratio = shortDramaShape ? 0.40f : 0.30f;
+        float ratio = 0.30f; // 短剧详情页播放层高度与普通详情页一致（统一 30%）
         int h = (int) (ResUtil.getScreenHeight() * ratio);
         ViewGroup.LayoutParams lp = mBinding.video.getLayoutParams();
         if (lp == null) return;
@@ -4119,7 +4510,8 @@ if (player() == null) { onNoData(); return; }
                 String key = getKey();
                 String id = getId();
                 if (!android.text.TextUtils.isEmpty(key) && !android.text.TextUtils.isEmpty(id)) {
-                    com.fongmi.android.tv.ui.activity.DramaPlayerActivity.startFromFeed(this, key, id, getVodName(), getPic());
+                    String qJson = mQualityAdapter == null || mQualityAdapter.getResult() == null ? null : mQualityAdapter.getResult().toString();
+                    com.fongmi.android.tv.ui.activity.DramaPlayerActivity.startFromFeed(this, key, id, getVodName(), getPic(), qJson);
                     return;
                 }
             } catch (Throwable e) {
@@ -4227,6 +4619,27 @@ if (player() == null) { onNoData(); return; }
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // 暴力兜底：从独立短剧播放器返回 feed 后，Drama 页的 onPause/onStop/onDestroy
+        // 发生在 feed.onStart/onResume 之后，可能把刚接管的共享播放器又暂停掉。
+        // 这里延迟 500ms（等 Drama 全部销毁完），若仍是 feed 模式且播放器被暂停，强制恢复。
+        if (mFeedMode || sJustReturnedToFeed) {
+            mBinding.getRoot().postDelayed(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    if ((mFeedMode || sJustReturnedToFeed) && service() != null && player() != null
+                            && player().hasPlaySpec() && !player().isPlaying()) {
+                        syncPlayerView(player().getPlayer());
+                        setStop(false);
+                        player().play();
+                        hideProgress();
+                    }
+                } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            }, 500);
+        }
+    }
+    @Override
     protected void onStart() {
         super.onStart();
         // 旧方案：置静态标志让详情页 onStart 自杀——已废弃。
@@ -4245,6 +4658,23 @@ if (player() == null) { onNoData(); return; }
         // 从短剧播放器返回：同样保留共享播放器（不要 releaseHeldPlayerOnly），
         // 否则详情页播放层拿不到刚才那一路 ExoPlayer，表现为“播放状态没同步”。
         boolean justReturnedFromDrama = false;
+        // 从独立短剧播放器返回底部 feed：只重新挂载仍在播的共享播放器，不改 UI 形态。
+        if (sJustReturnedToFeed && mFeedMode) {
+            sJustReturnedToFeed = false;
+            try {
+                if (service() != null && player() != null && player().hasPlaySpec()) {
+                    syncPlayerView(player().getPlayer());
+                    setStop(false);
+                    hideProgress();
+                    // 兜底：若共享播放器在返回过程中被暂停，主动恢复播放
+                    if (!player().isPlaying()) player().play();
+                } else {
+                    pendingReattachFeedPlayer = true;
+                }
+            } catch (Throwable ignored) { pendingReattachFeedPlayer = true; com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            // 交接窗口不在这里关闭：Drama 页 onStop/onDestroy 发生在 feed.onStart 之后，
+            // 必须由 Drama.onDestroy 收尾关闭，否则那边 pause/shutdown 会生效导致暂停。
+        }
         // ★ 不再依赖 drama_return_detail intent flag：DramaPlayerActivity 返回时统一 finish()
         //   回到后台原详情页(不打该 flag)，若仍要求 flag，标志无人消费会残留，且无缝接管逻辑失效。
         //   sJustReturnedFromDrama 唯一设置者是短剧播放器返回，当前页只要不是短剧播放器自身，

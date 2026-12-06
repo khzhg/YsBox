@@ -87,18 +87,20 @@ public class DebugCenter {
      * 「进详情页悬浮球消失」）。这里延迟 300ms，若期间 B 已 attach 则撤销本次 dismiss。</p>
      */
     private static final android.os.Handler DETACH_H = new android.os.Handler(android.os.Looper.getMainLooper());
-    private static final Runnable DETACH_TASK = () -> DebugFloatWindow.get().dismiss();
     private static int attachSeq = 0;
     public static void detach() {
-        attachSeq++;
-        final int seq = attachSeq;
-        DETACH_H.removeCallbacks(DETACH_TASK);
-        DETACH_H.postDelayed(DETACH_TASK, 300);
+        final int seq = ++attachSeq;
+        DETACH_H.removeCallbacksAndMessages(null);
+        // 关键：延迟任务执行时必须校验 seq。若期间新页面已 attach（seq 变大），
+        // 说明悬浮球已挂到新 Activity，本次 dismiss 必须作废，否则进详情页就没了。
+        DETACH_H.postDelayed(() -> {
+            if (seq == attachSeq) DebugFloatWindow.get().dismiss();
+        }, 300);
     }
     /** attach 时取消尚未执行的延迟卸载，避免跨页闪烁/消失 */
     private static void cancelPendingDetach() {
         attachSeq++;
-        DETACH_H.removeCallbacks(DETACH_TASK);
+        DETACH_H.removeCallbacksAndMessages(null);
     }
     /** 真正退出（应用退后台/关闭调试）时立即卸载，不走延迟 */
     public static void detachNow() {

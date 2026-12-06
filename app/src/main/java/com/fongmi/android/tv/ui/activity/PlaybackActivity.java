@@ -499,8 +499,9 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     }
 
     private boolean shouldKeepServiceAlive() {
-        // 统一播放：音乐占用共享播放器时保活服务，避免详情页退出触发 shutdown 停掉音乐
+        // 统一播放：音乐占用/短剧交接期间保活服务，避免退出触发 shutdown 停掉共享播放器
         return com.fongmi.android.tv.service.PlaybackService.isMusicOccupied()
+                || com.fongmi.android.tv.service.PlaybackService.isHandingOffToDetail()
                 || mService.hasMediaClient() || mService.hasPlayerCallback();
     }
 
@@ -517,8 +518,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     private void pausePlayback() {
         // 统一播放：音乐占用共享播放器时，详情页退后台/重定向不得暂停音乐
         if (com.fongmi.android.tv.service.PlaybackService.isMusicOccupied()) return;
-        // 短剧播放器返回详情页：播放器要交接给新详情页继续播，此处不能暂停，
-        // 否则新详情页接管到的是暂停态，表现为“返回后播放暂停了”。
+        // 短剧播放器返回详情页/feed：播放器要交接继续播，此处不能暂停
         if (com.fongmi.android.tv.service.PlaybackService.isHandingOffToDetail()) return;
         if (mController != null) mController.pause();
         else if (mService != null) player().pause();

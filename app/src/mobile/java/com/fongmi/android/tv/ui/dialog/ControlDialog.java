@@ -19,6 +19,7 @@ import com.fongmi.android.tv.databinding.ActivityVideoBinding;
 import com.fongmi.android.tv.databinding.DialogControlBinding;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.setting.PlayerSetting;
+import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.setting.SpeedSetting;
 import com.fongmi.android.tv.ui.adapter.ParseAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
@@ -36,6 +37,8 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
 
     private final String[] scale;
     private DialogControlBinding binding;
+    /** 多线程滑块上限（0=关闭）。 */
+    private static final int MAX_MULTI_THREAD = 100;
     private ActivityVideoBinding parent;
     private List<TextView> scales;
     private PlayerManager player;
@@ -86,6 +89,7 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
     @Override
     protected void initView() {
         binding.decode.setText(parent.control.action.decode.getText());
+        setupMultiThread();
         binding.ending.setText(parent.control.action.ending.getText());
         binding.opening.setText(parent.control.action.opening.getText());
         binding.repeat.setActivated(parent.control.action.repeat.isSelected());
@@ -148,6 +152,12 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
             // 未激活轨道给个低透明度同色，避免默认灰与主题色打架
             binding.speed.setTrackInactiveTintList(ColorStateList.valueOf(
                     (accent & 0x00FFFFFF) | 0x40000000));
+            // 多线程滑块与倍速滑块同源着色
+            binding.multiThread.setTrackActiveTintList(tint);
+            binding.multiThread.setThumbTintList(tint);
+            binding.multiThread.setHaloTintList(tint);
+            binding.multiThread.setTrackInactiveTintList(ColorStateList.valueOf(
+                    (accent & 0x00FFFFFF) | 0x40000000));
         } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
 
@@ -176,11 +186,39 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         binding.chapter.setOnClickListener(v -> dismiss(parent.control.action.chapter));
         binding.repeat.setOnClickListener(v -> active(binding.repeat, parent.control.action.repeat));
         binding.decode.setOnClickListener(v -> click(binding.decode, parent.control.action.decode));
+        binding.multiThread.addOnChangeListener(this::onMultiThreadChanged);
         binding.ending.setOnClickListener(v -> click(binding.ending, parent.control.action.ending));
         binding.opening.setOnClickListener(v -> click(binding.opening, parent.control.action.opening));
         binding.player.setOnLongClickListener(v -> longClick(binding.player, parent.control.action.player));
         binding.ending.setOnLongClickListener(v -> longClick(binding.ending, parent.control.action.ending));
         binding.opening.setOnLongClickListener(v -> longClick(binding.opening, parent.control.action.opening));
+    }
+
+    /** 多线程滑块：0=关闭，1~100=并发线程数。 */
+    private void setupMultiThread() {
+        int threads = PlayerSetting.isMultiThread() ? PreloadSetting.getThreads() : 0;
+        binding.multiThread.setValueFrom(0);
+        binding.multiThread.setValueTo(MAX_MULTI_THREAD);
+        binding.multiThread.setStepSize(1);
+        binding.multiThread.setLabelFormatter(v -> String.valueOf((int) v));
+        binding.multiThread.setValue(Math.clamp(threads, 0, MAX_MULTI_THREAD));
+        updateMultiThreadLabel(threads);
+    }
+
+    private void onMultiThreadChanged(@NonNull Slider slider, float value, boolean fromUser) {
+        int threads = (int) value;
+        updateMultiThreadLabel(threads);
+        if (!fromUser) return;
+        PlayerSetting.putMultiThread(threads > 0);
+        // 真正的多线程预加载由 PreloadSetting.isEnabled() 控制，0 必须同步关闭它。
+        PreloadSetting.putEnabled(threads > 0);
+        if (threads > 0) PreloadSetting.putThreads(threads);
+    }
+
+    private void updateMultiThreadLabel(int threads) {
+        binding.multiThreadLabel.setText(threads <= 0
+                ? "多线程 0（关）"
+                : "多线程 " + threads + " 路");
     }
 
     private void onTimer(View view) {

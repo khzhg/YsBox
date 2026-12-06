@@ -25,8 +25,8 @@ public class AdaptivePreloadStrategy implements PreloadStrategy {
     private static final int STAGE_2 = 5;
     /** 已刷达到该集数后预缓存全部剩余集。 */
     private static final int STAGE_ALL_AT = 5;
-    /** 单次预加载硬上限，防极端长剧一口下爆磁盘。 */
-    private static final int MAX_EPISODES = 100;
+    /** 单次预加载硬上限，防极端长剧一口气发上千个解析请求把源站打挂/触发风控。 */
+    private static final int MAX_EPISODES = 20;
     /** 移动数据（非免费网络）时只预下 1 集。 */
     private static final int METERED_STAGE = 1;
 

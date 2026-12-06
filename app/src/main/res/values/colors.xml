@@ -37,4 +37,5 @@
     <color name="dialog_primary_button_text">#FFFFFFFF</color>
     <color name="dialog_primary_button_bg">#FF2F7CF6</color>
 
+    <color name="ic_launcher_bg">#131B2E</color>
 </resources>

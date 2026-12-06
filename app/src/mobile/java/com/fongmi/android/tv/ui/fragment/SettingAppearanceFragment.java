@@ -63,6 +63,7 @@ public class SettingAppearanceFragment extends BaseFragment {
         mBinding.themeColorText.setText(getThemeColorName(Setting.getThemeColor()));
         mBinding.dialogStyleText.setText(getDialogStyleName());
         mBinding.chipStyleText.setText(ChipStylePickerDialog.nameOf(Setting.getChipStyle()));
+        mBinding.shortDramaUiStyleText.setText(Setting.getShortDramaUiStyleName());
         updateFontSizeText();
         sizes = ResUtil.getStringArray(R.array.select_size);
         mBinding.coverText.setText(sizes[PlayerSetting.getSize()]);
@@ -80,6 +81,7 @@ public class SettingAppearanceFragment extends BaseFragment {
         mBinding.themeColor.setOnClickListener(this::setThemeColor);
         mBinding.dialogStyle.setOnClickListener(this::setDialogStyle);
         mBinding.chipStyle.setOnClickListener(this::setChipStyle);
+        mBinding.shortDramaUiStyle.setOnClickListener(this::setShortDramaUiStyle);
         mBinding.fontSize.setOnClickListener(this::showFontSizeDialog);
         mBinding.wallDefault.setOnClickListener(this::setWallDefault);
         mBinding.wallLocal.setOnClickListener(this::setWallLocal);
@@ -273,6 +275,18 @@ public class SettingAppearanceFragment extends BaseFragment {
             RefreshEvent.theme();
             if (onDone != null) onDone.run();
         });
+    }
+    private void setShortDramaUiStyle(View view) {
+        final String[] names = {"紫粉配色", "站源徽章", "琥珀金橙", "薄荷青蓝"};
+        new MaterialAlertDialogBuilder(requireActivity())
+                .setTitle("短剧UI风格")
+                .setSingleChoiceItems(names, Setting.getShortDramaUiStyle(), (dialog, which) -> {
+                    Setting.putShortDramaUiStyle(which);
+                    mBinding.shortDramaUiStyleText.setText(names[which]);
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.dialog_negative, null)
+                .show();
     }
     private void setChipStyle(View view) {
         ChipStylePickerDialog.show(requireActivity(), style ->

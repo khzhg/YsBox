@@ -351,7 +351,8 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
     private String error;
     /** preRule 执行失败的根因（动态域名类规则排障用）；parseList 会清 error，本字段独立保留。 */
     private String preRuleError;
-    private int resCode;
+    /** 并发安全：batchFetch 多线程并发 fetchSync 时，resCode 按线程隔离（原为共享 int，存在数据竞争）。 */
+    private final ThreadLocal<Integer> resCodeTl = ThreadLocal.withInitial(() -> 0);
     /** @rule= js: 预检时设置的响应正文（HkHttp.get 取回），供 getResCode() 返回；用后清零。 */
     private String evalResCodeBody;
     private String lastUrl;
@@ -4118,16 +4119,49 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                         opt = null;
                     }
                     pool.execute(() -> {
-                        try { results.put(idx, fetchSync(u, opt)); }
-                        catch (Throwable t) { results.put(idx, ""); }
-                        finally { latch.countDown(); }
+                        // 并发安全：每个子线程必须持有一个独立的 Rhino Context。
+                        // 原实现让 16 个线程直接用主线程的 rhinoCx/scope 跑 fetchSync，
+                        // 违反 Rhino 的单线程约定（Context 绑定线程），已观察到
+                        // 返回值整组失效、JS 侧拿到 null 后 .map 抛 TypeError。
+                        Context cx = Context.enter();
+                        try {
+                            results.put(idx, fetchSync(u, opt));
+                        } catch (Throwable t) {
+                            results.put(idx, "");
+                        } finally {
+                            latch.countDown();
+                            Context.exit();
+                        }
                     });
                 }
                 // 原版：await(n/16*10+10, SECONDS)（smali:2260）
                 latch.await((long) (n / 16 * 10 + 10), TimeUnit.SECONDS);
                 List<String> out = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) out.add(results.getOrDefault(i, ""));
-                return toJsArray(out);
+                // 并发安全：toJsArray 要用 rhinoCx.newArray/scope，调用方线程若未进入
+                // Context（或 scope 与 Context 不匹配），Rhino 会给出 null，JS 侧立刻
+                // 报 "cannot read property 'map' of null"。此处显式保证主 Context 在场。
+                Context mainCx = Context.getCurrentContext();
+                boolean entered = false;
+                if (mainCx == null) {
+                    mainCx = Context.enter();
+                    mainCx.setLanguageVersion(200);
+                    entered = true;
+                }
+                try {
+                    NativeArray arr = toJsArray(out);
+                    if (arr == null) {
+                        // 极少数情况下 newArray 仍失败：返回空数组而非 null，保证 JS 侧
+                        // typeof 判定安全，走串行降级而不是崩溃。
+                        // 注意：按本仓约定不用裸 new NativeArray()（见 toJsArray 注释），
+                        // 回退同样走 cx.newArray 以保留原型链。
+                        Context cur = Context.getCurrentContext();
+                        if (cur != null) arr = (NativeArray) cur.newArray(scope, 0);
+                    }
+                    return arr;
+                } finally {
+                    if (entered) Context.exit();
+                }
             } finally {
                 pool.shutdownNow();
             }
@@ -6557,7 +6591,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             String method = req.getMethod();
             if (method.equalsIgnoreCase("head") || method.equalsIgnoreCase("header")) withHeaders = true;
             try (Response res = HkHttp.to(url, req).execute()) {
-                resCode = res.code();
+                resCodeTl.set(res.code());
                 lastUrl = url;
                 if (res.code() < 200 || res.code() >= 300) {
                     recordFetchDiag(url, res.code(), null, false);
@@ -6609,7 +6643,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         } catch (Throwable e) {
             Logger.t(TAG).d("fetch failed %s: %s", url, e.getMessage());
             recordFetchDiag(url, 0, e, false);
-            resCode = 0;
+            resCodeTl.set(0);
             // 8.83：要求了包装时失败也要回带 error 的包装 JSON，读 .error 的规则才能感知失败原因；
             // 此前一律返回 ""，规则只会撞上 Empty JSON
             if (withHeaders || withStatusCode || onlyHeaders) {

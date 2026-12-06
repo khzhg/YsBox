@@ -286,7 +286,19 @@ public class VodPlaybackController {
     public void playbackError(String msg) {
         clearPreload();
         host.resetPlaybackForError(msg);
-        fallbackPolicy.playbackError();
+        // 自动换源开关：播放失败时把它注入 fallback 状态，决定线路耗尽后是否跨站换源。
+        state.setAutoFallback(com.fongmi.android.tv.setting.PlayerSetting.isAutoChange());
+        // P0-2：硬错误换线路没意义，直接跨站；软错误（超时/解析失败）才先逐条换线路。
+        fallbackPolicy.playbackError(isHardError(msg));
+    }
+
+    /** 404/无版权/DRM/地区限制/失效 等：换线路也救不回来，属于硬错误。 */
+    private boolean isHardError(String msg) {
+        if (msg == null || msg.isEmpty()) return false;
+        String m = msg.toLowerCase(java.util.Locale.ROOT);
+        String[] hard = {"404", "403", "无版权", "版权", "drm", "地区", "受限", "失效", "not found", "forbidden", "unauthorized", "地理位置", "版权限制"};
+        for (String key : hard) if (m.contains(key.toLowerCase(java.util.Locale.ROOT))) return true;
+        return false;
     }
 
     public void playbackEnded() {
@@ -424,7 +436,12 @@ public class VodPlaybackController {
         if (android.text.TextUtils.isEmpty(id)) return;
         if (preloadFailedRetry.contains(id)) return; // 已重试过
         preloadFailedRetry.add(id);
-        if (preloadFailedRetry.size() > 32) preloadFailedRetry.clear(); // 防膨胀
+        // LRU 驱逐：满了只踢掉最早加入的一集，不再粗暴全清（避免本该放弃的坏集重新开始重试）
+        if (preloadFailedRetry.size() > 32) {
+            java.util.Iterator<String> it = preloadFailedRetry.iterator();
+            if (it.hasNext()) it.next();
+            it.remove();
+        }
         try {
             com.fongmi.android.tv.App.post(() -> {
                 preloadFailedRetry.remove(id);
@@ -595,7 +612,13 @@ public class VodPlaybackController {
             for (Flag flag : state.getFlags()) if (name.equals(flag.getFlag())) return flag;
         }
         for (Flag flag : state.getFlags()) if (flag.isSelected()) return flag;
-        return state.getFlags().get(0);
+        // 跨源兜底：线路名对不上时，优先选集数最多的线路（通常是正片主线路），
+        // 再配合 flag.find( vodRemarks ) 按集序号定位，尽量续上原来的集数。
+        Flag best = state.getFlags().get(0);
+        for (Flag flag : state.getFlags()) {
+            if (flag.getEpisodes().size() > best.getEpisodes().size()) best = flag;
+        }
+        return best;
     }
 
     /** 线路合并：历史线路可能不在当前线路列表的选中态，先确保它是“当前线路”。 */

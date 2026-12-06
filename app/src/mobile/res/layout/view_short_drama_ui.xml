@@ -166,89 +166,132 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
+        <!-- 第一行：站源名 / 集数 / 简介（紧凑三粒） -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:scrollbars="none"
             android:fillViewport="false">
-        <LinearLayout
-            android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/sdRow1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <!-- 行1①：集数（13sp 缩小） -->
+                <TextView
+                    android:id="@+id/sdEpisode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxWidth="160dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:shadowColor="#99000000"
+                    android:shadowRadius="4" />
+                <!-- 行1②：站源 -->
+                <TextView
+                    android:id="@+id/sdChangeSourceChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:maxWidth="150dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    android:background="@drawable/sd_chip_accent"
+                    android:text="换源"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+                <!-- 行1③：分类（高亮，默认显示） -->
+                <TextView
+                    android:id="@+id/sdCategory"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    android:background="@drawable/sd_chip_accent"
+                    android:text="分类"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="visible" />
+                <!-- 行1④：选集 -->
+                <TextView
+                    android:id="@+id/sdEpisodes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:drawableStart="@drawable/ic_sd_episodes"
+                    android:drawablePadding="4dp"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="3dp"
+                    android:background="@drawable/sd_chip_accent"
+                    android:text="选集"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </HorizontalScrollView>
+        <!-- 第二行：画质 / 简介 / 分辨率 / 线路 -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/sdEpisode"
+            android:layout_marginTop="6dp"
+            android:scrollbars="none"
+            android:fillViewport="false">
+            <LinearLayout
+                android:id="@+id/sdRow2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:shadowColor="#99000000"
-                android:shadowRadius="4"
-                android:textColor="#F2FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView android:id="@+id/sdQualityChip" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginStart="8dp" android:paddingHorizontal="10dp" android:paddingVertical="3dp"
-                android:background="@drawable/sd_chip_bg" android:text="画质" android:textColor="#FFFFFF"
-                android:textSize="12sp" android:visibility="gone" />
-
-            <TextView android:id="@+id/sdFlagChip" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginStart="8dp" android:paddingHorizontal="10dp" android:paddingVertical="3dp"
-                android:background="@drawable/sd_chip_bg" android:text="线路" android:textColor="#FFFFFF"
-                android:textSize="12sp" android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/sdEpisodes"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="3dp"
-                android:background="@drawable/sd_chip_bg"
-                android:text="选集"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/sdDescBtn"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="3dp"
-                android:background="@drawable/sd_chip_bg"
-                android:text="简介"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/sdChangeSourceChip"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="3dp"
-                android:background="@drawable/sd_chip_bg"
-                android:text="换源"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                android:visibility="gone" />
-
-            <!-- 分辨率：放在简介按钮旁，替代顶部OSD显示 -->
-            <TextView
-                android:id="@+id/sdResolution"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:shadowColor="#99000000"
-                android:shadowRadius="4"
-                android:textColor="#D6FFFFFF"
-                android:textSize="11sp"
-                android:visibility="gone" />
-        </LinearLayout>
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <!-- 行2①：画质（蓝光，多画质时显示） -->
+                <TextView android:id="@+id/sdQualityChip" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:paddingHorizontal="9dp" android:paddingVertical="3dp"
+                    android:background="@drawable/sd_chip_bg" android:text="画质" android:textColor="#FFFFFF"
+                    android:textSize="12sp" android:visibility="gone" />
+                <!-- 行2②：简介 -->
+                <TextView
+                    android:id="@+id/sdDescBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    android:background="@drawable/sd_chip_bg"
+                    android:text="简介"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+                <!-- 行2③：分辨率（放最后） -->
+                <TextView
+                    android:id="@+id/sdResolution"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:maxWidth="130dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:background="@drawable/sd_chip_bg"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+                <!-- 行2④：线路（多线路时显示） -->
+                <TextView android:id="@+id/sdFlagChip" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp" android:paddingHorizontal="9dp" android:paddingVertical="3dp"
+                    android:background="@drawable/sd_chip_bg" android:text="线路" android:textColor="#FFFFFF"
+                    android:textSize="12sp" android:visibility="gone" />
+            </LinearLayout>
         </HorizontalScrollView>
 
         <TextView
@@ -276,8 +319,8 @@
             android:splitTrack="false"
             android:paddingStart="0dp"
             android:paddingEnd="0dp"
-            android:minHeight="20dp"
-            android:maxHeight="20dp" />
+            android:minHeight="4dp"
+            android:maxHeight="4dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -322,4 +365,5 @@
         android:textColor="#FFFFFF"
         android:textSize="22sp"
         android:textStyle="bold" />
+
 </FrameLayout>

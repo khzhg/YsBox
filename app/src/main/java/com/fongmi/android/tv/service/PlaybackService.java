@@ -243,7 +243,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     public void onDestroy() {
         running = false;
         releaseSession();
-        if (!isMusicOccupied() && player != null) player.release();
+        if (!isMusicOccupied() && !isHandingOffToDetail() && player != null) player.release();
         if (desktopLyrics != null) desktopLyrics.release();
         removeForeground();
         Server.get().setService(null);
@@ -267,8 +267,9 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     }
 
     public void shutdown() {
-        // 统一播放：音乐占用时不关闭服务，保住共享 ExoPlayer
+        // 统一播放：音乐占用/短剧交接时不关闭服务，保住共享 ExoPlayer
         if (isMusicOccupied()) return;
+        if (isHandingOffToDetail()) return;
         if (!running) return;
         running = false;
         stopAndClear();

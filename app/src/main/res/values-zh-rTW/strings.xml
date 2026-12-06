@@ -46,6 +46,7 @@
     <string name="play_reset">刷新</string>
     <string name="play_replay">重播</string>
     <string name="play_decode">硬解</string>
+    <string name="play_multi_thread">多執行緒</string>
     <string name="play_timer">定時</string>
     <string name="play_edition">標題</string>
     <string name="play_chapter">章節</string>
@@ -63,6 +64,9 @@
     <string name="play_ready">準備播放：<xliff:g name="name">%s</xliff:g></string>
     <string name="play_switch_flag">正在切換線路至「<xliff:g name="name">%s</xliff:g>」</string>
     <string name="play_switch_site">正在切換站源至「<xliff:g name="name">%s</xliff:g>」</string>
+    <string name="play_switch_site_reason">%1$s，已切換至「%2$s」</string>
+    <string name="play_switch_reason_error">播放失敗</string>
+    <string name="play_switch_reason_manual">手動換源</string>
     <string name="play_switch_parse">正在切换解析至「<xliff:g name="name">%s</xliff:g>」</string>
 
     <!-- Playback Setting -->
@@ -313,6 +317,8 @@
     <string name="player_scale">縮放比例</string>
     <string name="player_libass">字幕特效</string>
     <string name="player_background">背景播放</string>
+    <string name="player_auto_change">自動換源</string>
+    <string name="setting_group_rule">分組規則</string>
     <string name="player_audio_pass_through">音訊直通</string>
     <string name="player_audio_decode">音訊軟解</string>
     <string name="player_video_decode">視訊軟解</string>

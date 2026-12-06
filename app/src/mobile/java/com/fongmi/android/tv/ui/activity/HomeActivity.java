@@ -158,7 +158,8 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         orientation = getResources().getConfiguration().orientation;
         mBinding.navigation.setOnItemSelectedListener(this);
         applyCapsuleTheme();
-        buildKindTabs();
+        // H: 首页首帧优化——站点分组遍历(groupByKind)挪到首帧绘制后再跑，站点多时首帧不再卡顿
+        App.post(this::buildKindTabs, 60);
         PermissionUtil.requestNotify(this);
         initFragment(savedInstanceState);
         Updater.create().start(this);
@@ -227,54 +228,99 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         }
         mActiveKind = kind;
         syncNavOverlay();
-        final com.fongmi.android.tv.bean.Site site = sites.get(0);
-        com.fongmi.android.tv.utils.Task.largeExecutor().execute(() -> {
-            try {
-                java.util.List<com.fongmi.android.tv.bean.Vod> vods = loadKindVods(kind, site);
-                com.fongmi.android.tv.utils.HandoffLog.log("openKind kind=%s site=%s kept=%d", kind, site.getName(), vods.size());
-                App.post(() -> {
-                    if (vods.isEmpty()) {
-                        com.fongmi.android.tv.utils.Notify.show("该源暂无内容");
+        // 即时反馈：点击后先提示正在加载，避免无响应感
+        com.fongmi.android.tv.utils.Notify.show("正在加载" + com.fongmi.android.tv.utils.SiteKindHelper.label(kind) + "…");
+        // 并发请求所有同类站点：谁先取到数据（随机分类）谁胜出，第一个失败自动用后面的，整体提速
+        final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final java.util.concurrent.atomic.AtomicInteger finished = new java.util.concurrent.atomic.AtomicInteger(0);
+        final int total = sites.size();
+        for (final com.fongmi.android.tv.bean.Site site : sites) {
+            com.fongmi.android.tv.utils.Task.largeExecutor().execute(() -> {
+                try {
+                    KindFeed feed = loadKindFeed(kind, site);
+                    if (feed != null && !feed.vods.isEmpty() && done.compareAndSet(false, true)) {
+                        com.fongmi.android.tv.utils.HandoffLog.log("openKind WIN kind=%s site=%s kept=%d cat=%s",
+                                kind, site.getName(), feed.vods.size(), feed.className);
+                        App.post(() -> enterFeed(kind, site, feed));
                         return;
                     }
-                    enterFeed(kind, site, vods);
-                });
-            } catch (Throwable e) {
-                com.fongmi.android.tv.utils.SilentCatch.on(e);
-                App.post(() -> com.fongmi.android.tv.utils.Notify.show("进入失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage())));
-            }
-        });
+                } catch (Throwable e) {
+                    com.fongmi.android.tv.utils.HandoffLog.warn("openKind FAIL site=%s err=%s", site.getName(), e.getMessage());
+                }
+                if (finished.incrementAndGet() == total && !done.get()) {
+                    App.post(() -> com.fongmi.android.tv.utils.Notify.show("该类型源均暂无内容"));
+                }
+            });
+        }
     }
 
-    /** 加载某类源的作品列表：优先首页 list；为空则取第一个分类的 categoryContent（小说/音乐源常见） */
-    private java.util.List<com.fongmi.android.tv.bean.Vod> loadKindVods(String kind, com.fongmi.android.tv.bean.Site site) throws Exception {
+    /** 并发加载某个站：随机取一个分类（跳过 home/all、空 id）；该分类空的自动重抽，全空返回 null 交给外层换站 */
+    private KindFeed loadKindFeed(String kind, com.fongmi.android.tv.bean.Site site) throws Exception {
         boolean drama = com.fongmi.android.tv.utils.SiteKindHelper.DRAMA.equals(kind);
         com.fongmi.android.tv.bean.Result result = com.fongmi.android.tv.api.SiteApi.homeContent(site);
-        java.util.List<com.fongmi.android.tv.bean.Vod> list = filterVods(result == null ? null : result.getList(), drama);
-        if (!list.isEmpty()) return list;
-        // 首页 list 为空：取第一个真实分类（跳过 home/all），调分类接口
-        if (result == null || result.getTypes() == null) return list;
-        for (com.fongmi.android.tv.bean.Class type : result.getTypes()) {
-            if (type == null || android.text.TextUtils.isEmpty(type.getTypeId())) continue;
-            String tid = type.getTypeId();
-            if ("home".equals(tid)) continue;
-            java.util.HashMap<String, String> extend = new java.util.HashMap<>();
-            if (type.getFilters() != null) {
-                for (com.fongmi.android.tv.bean.Filter f : type.getFilters()) {
-                    if (f == null || f.getInit() == null) continue;
-                    extend.put(f.getKey(), f.setSelected(f.getInit()));
-                }
-            }
-            try {
-                com.fongmi.android.tv.bean.Result cat = com.fongmi.android.tv.api.SiteApi.categoryContent(site.getKey(), tid, "1", true, extend);
-                java.util.List<com.fongmi.android.tv.bean.Vod> catList = filterVods(cat == null ? null : cat.getList(), drama);
-                com.fongmi.android.tv.utils.HandoffLog.log("openKind fallback kind=%s type=%s tid=%s size=%d", kind, type.getTypeName(), tid, catList.size());
-                if (!catList.isEmpty()) return catList;
-            } catch (Throwable e) {
-                com.fongmi.android.tv.utils.HandoffLog.warn("openKind fallback fail type=%s err=%s", type.getTypeName(), e.getMessage());
+        // 收集真实分类（跳过 home/all 和无 id）
+        java.util.List<com.fongmi.android.tv.bean.Class> classes = new java.util.ArrayList<>();
+        if (result != null && result.getTypes() != null) {
+            for (com.fongmi.android.tv.bean.Class type : result.getTypes()) {
+                if (type == null || android.text.TextUtils.isEmpty(type.getTypeId())) continue;
+                String tid = type.getTypeId();
+                if ("home".equals(tid) || "all".equals(tid)) continue;
+                classes.add(type);
             }
         }
-        return list;
+        if (classes.isEmpty()) return null;
+        // 并发请求分类（最多前 4 个一起发），谁先取到非空内容谁赢：
+        // 避免串行时第一个分类慢/空导致整体白白等待（点底部短剧慢的主因）
+        java.util.Collections.shuffle(classes, new java.util.Random());
+        final int probeCount = Math.min(classes.size(), 4);
+        final java.util.concurrent.atomic.AtomicBoolean catDone = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final java.util.concurrent.atomic.AtomicInteger catFinished = new java.util.concurrent.atomic.AtomicInteger(0);
+        final KindFeed[] winner = new KindFeed[1];
+        java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(probeCount);
+        for (int i = 0; i < probeCount; i++) {
+            final com.fongmi.android.tv.bean.Class type = classes.get(i);
+            com.fongmi.android.tv.utils.Task.largeExecutor().execute(() -> {
+                try {
+                    java.util.HashMap<String, String> extend = new java.util.HashMap<>();
+                    if (type.getFilters() != null) {
+                        for (com.fongmi.android.tv.bean.Filter f : type.getFilters()) {
+                            if (f == null || f.getInit() == null) continue;
+                            extend.put(f.getKey(), f.setSelected(f.getInit()));
+                        }
+                    }
+                    // 8 秒硬超时：个别卡住的分类不拖后腿
+                    java.util.concurrent.FutureTask<com.fongmi.android.tv.bean.Result> task =
+                            new java.util.concurrent.FutureTask<>(() -> com.fongmi.android.tv.api.SiteApi.categoryContent(site.getKey(), type.getTypeId(), "1", true, extend));
+                    com.fongmi.android.tv.utils.Task.largeExecutor().execute(task);
+                    com.fongmi.android.tv.bean.Result cat = task.get(8, java.util.concurrent.TimeUnit.SECONDS);
+                    java.util.List<com.fongmi.android.tv.bean.Vod> catList = filterVods(cat == null ? null : cat.getList(), drama);
+                    com.fongmi.android.tv.utils.HandoffLog.log("openKind category kind=%s site=%s type=%s tid=%s size=%d",
+                            kind, site.getName(), type.getTypeName(), type.getTypeId(), catList.size());
+                    if (!catList.isEmpty() && catDone.compareAndSet(false, true)) {
+                        winner[0] = new KindFeed(catList, classes, type.getTypeName());
+                    }
+                } catch (Throwable e) {
+                    com.fongmi.android.tv.utils.HandoffLog.warn("openKind category fail type=%s err=%s", type.getTypeName(), e.getMessage());
+                } finally {
+                    catFinished.incrementAndGet();
+                    latch.countDown();
+                }
+            });
+        }
+        try { latch.await(10, java.util.concurrent.TimeUnit.SECONDS); } catch (Throwable ignored) {}
+        return winner[0];
+    }
+
+    /** 单个站点一次分类加载结果：作品列表 + 该站全部分类（供 Feed 内换分类）+ 当前分类名 */
+    static class KindFeed {
+        final java.util.List<com.fongmi.android.tv.bean.Vod> vods;
+        final java.util.List<com.fongmi.android.tv.bean.Class> classes;
+        final String className;
+        KindFeed(java.util.List<com.fongmi.android.tv.bean.Vod> vods, java.util.List<com.fongmi.android.tv.bean.Class> classes, String className) {
+            this.vods = vods;
+            this.classes = classes;
+            this.className = className;
+        }
     }
 
     /** 过滤空项；短剧需 id（要播放），小说/漫画/音乐保留 folder（分类/歌手） */
@@ -291,12 +337,12 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     }
 
     /** 按类型进入：短剧进播放式 feed；小说/漫画/音乐进沉浸式封面 feed（上下滑切作品，点击进详情页） */
-    private void enterFeed(String kind, com.fongmi.android.tv.bean.Site site, java.util.List<com.fongmi.android.tv.bean.Vod> vods) {
+    private void enterFeed(String kind, com.fongmi.android.tv.bean.Site site, KindFeed feed) {
         String key = site.getKey();
         if (com.fongmi.android.tv.utils.SiteKindHelper.DRAMA.equals(kind))
-            VideoActivity.startShortDramaFeed(this, key, vods);
+            VideoActivity.startShortDramaFeed(this, key, feed.vods, feed.className, feed.classes);
         else
-            FeedActivity.start(this, kind, key, site.getName(), vods);
+            FeedActivity.start(this, kind, key, site.getName(), feed.className, feed.classes, feed.vods);
     }
 
     /** 把自绘底栏的图标/文字色、显示隐藏、选中态与当前主题和导航状态同步 */

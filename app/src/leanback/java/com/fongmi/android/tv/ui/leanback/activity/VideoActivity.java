@@ -736,6 +736,12 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     }
 
     @Override
+    public void showSwitchSource(Vod item, String reason) {
+        if (reason == null || reason.isEmpty()) { showSwitchSource(item); return; }
+        Notify.show(getString(R.string.play_switch_site_reason, reason, item.getSiteName()));
+    }
+
+    @Override
     public void showEpisodeReady(Episode item) {
         Notify.show(getString(R.string.play_ready, item.getName()));
     }

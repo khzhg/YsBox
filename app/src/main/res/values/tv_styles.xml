@@ -13,7 +13,7 @@
     <style name="Theme.Tv.Splash" parent="Theme.SplashScreen">
         <item name="postSplashScreenTheme">@style/Theme.Tv.App</item>
         <item name="windowSplashScreenBackground">#141218</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_splash</item>
     </style>
 
     <style name="Theme.Tv.App" parent="Theme.Tv.Base" />

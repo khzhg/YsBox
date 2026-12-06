@@ -22,6 +22,8 @@ import androidx.media3.exoplayer.source.MediaSource;
 import com.fongmi.android.tv.player.effect.PlayerEffect;
 import com.fongmi.android.tv.player.engine.PlayerEngine;
 import com.fongmi.android.tv.player.media.MediaItemFactory;
+import com.fongmi.android.tv.setting.PlayerSetting;
+import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.player.media.PlaySpec;
 
 import java.util.Locale;
@@ -32,6 +34,7 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
     private final ExoPlayerSession session;
     private final ExoPlayerEffect effect;
     private final ExoDiskPreload preload;
+    private MultiSegmentProxy multiProxy;
     private final ExoPlayer player;
     private String videoDecoderName;
     private PlaySpec spec;
@@ -160,6 +163,7 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
     @Override
     public void release() {
         player.removeAnalyticsListener(this);
+        closeMultiProxy();
         preload.release();
         effect.release();
         session.release();
@@ -239,6 +243,7 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
 
     @Override
     public void stop() {
+        closeMultiProxy();
         preload.stop();
         player.stop();
     }
@@ -260,6 +265,27 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
 
     private void startInternal(long position) {
         MediaItem item = MediaItemFactory.from(spec);
+        closeMultiProxy();
+        int nThreads = PlayerSetting.isMultiThread() ? PreloadSetting.getThreads() : 0;
+        boolean alreadyAccelerated = MultiSegmentProxy.isPyLocalProxy(spec.getUrl());
+        MultiSegmentProxy.diag("检查多线程: isMultiThread=" + PlayerSetting.isMultiThread()
+                + " nThreads=" + nThreads + " localProxy=" + alreadyAccelerated
+                + " url=" + (spec.getUrl() == null ? "null" : "有"));
+        // 只要已经是 http://127.0.0.1 / localhost 的本地代理地址，就不再二次代理，直接播放。
+        // 代理创建失败时 keep 原始 item，等于返回原始链接。
+        if (nThreads > 0 && spec.getUrl() != null && !alreadyAccelerated) {
+            String originalUrl = spec.getUrl();
+            MultiSegmentProxy proxy = MultiSegmentProxy.create(originalUrl, spec.getHeaders(), nThreads);
+            if (proxy != null) {
+                multiProxy = proxy;
+                String proxyUrl = proxy.getProxyUrl();
+                MultiSegmentProxy.diag("=== 使用 Java 本地多线程代理 ===");
+                MultiSegmentProxy.diag("原始: " + originalUrl);
+                MultiSegmentProxy.diag("代理: " + proxyUrl);
+                item = item.buildUpon().setUri(proxyUrl).build();
+                MultiSegmentProxy.diag("最终播放URI: " + proxyUrl);
+            }
+        }
         MediaSource source = session.usePreloadedMediaSource(item);
         effect.clearAudioEffect();
         if (source == null) player.setMediaItem(item, position);
@@ -267,6 +293,13 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
         preload.start(player, item);
         prepareAndPlay();
     }
+
+    private void closeMultiProxy() {
+        if (multiProxy != null) {
+            multiProxy.close();
+            multiProxy = null;
+        }
+}
 
     private void prepareAndPlay() {
         player.prepare();

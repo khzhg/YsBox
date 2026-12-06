@@ -50,6 +50,10 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.drpy.setOnClickListener(this::setDrpy);
         mBinding.adblock.setOnClickListener(this::setAdblock);
         mBinding.aggregatedSearch.setOnClickListener(this::setAggregatedSearch);
+        mBinding.groupRule.setOnClickListener(view -> {
+            com.fongmi.android.tv.ui.dialog.GroupRuleDialog.show(this);
+            refresh();
+        });
         mBinding.miniApp.setOnClickListener(view -> toggleMiniApp());
         mBinding.debugFloat.setOnClickListener(this::setDebugFloat);
         mBinding.dramaDetailPage.setOnClickListener(this::setDramaDetailPage);
@@ -79,6 +83,7 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.drpyText.setText(Setting.getSwitch(Setting.isDrpyBuiltin()));
         mBinding.adblockText.setText(Setting.getSwitch(Setting.isAdblock()));
         mBinding.aggregatedSearchText.setText(Setting.getSwitch(Setting.isAggregatedSearch()));
+        mBinding.groupRuleText.setText(com.fongmi.android.tv.setting.GroupRuleConfig.enabledCount() + "/" + com.fongmi.android.tv.setting.GroupRuleConfig.totalCount() + " 条规则");
         mBinding.miniAppText.setText(MiniAppActivity.isEnabled(this) ? R.string.state_on : R.string.state_off);
         mBinding.debugFloatText.setText(com.fongmi.android.tv.debug.DebugCenter.isEnabled() ? R.string.state_on : R.string.state_off);
         mBinding.dramaDetailPageText.setText(Setting.getSwitch(Setting.isDramaReturnDetail()));

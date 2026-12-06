@@ -23,10 +23,22 @@ public class InfoDialog extends BaseAlertDialog {
 
     public static InfoDialog create(PlayerManager player) {
         InfoDialog dialog = new InfoDialog();
-        String url = player.getUrl();
+        // 显示播放器实际使用的链接：开启本地多线程代理时，ExoPlayer 的
+        // currentMediaItem.uri 已被替换为 http://127.0.0.1:43805/v，
+        // 而 spec.getUrl() 仍是原始直链。这里优先取实际 URI，让弹窗与真实播放一致。
+        String url = null;
+        try {
+            androidx.media3.common.MediaItem item = player.getCurrentMediaItem();
+            if (item != null && item.localConfiguration != null && item.localConfiguration.uri != null) {
+                url = item.localConfiguration.uri.toString();
+            }
+        } catch (Throwable ignored) {
+            url = null;
+        }
+        if (android.text.TextUtils.isEmpty(url)) url = player.getUrl();
         dialog.title = player.getMediaTitle();
         dialog.headers.putAll(player.getHeaders());
-        dialog.url = TextUtils.isEmpty(url) ? "" : url;
+        dialog.url = android.text.TextUtils.isEmpty(url) ? "" : url;
         return dialog;
     }
 
