@@ -22,18 +22,36 @@ public final class ChipUi {
     public static int text(Context c) { return light() ? 0xFF1C1C1E : 0xFFFFFFFF; }
     /** 次要文字色 */
     public static int textDim(Context c) { return light() ? 0x991C1C1E : 0xB3EBEBF5; }
-    /** 选中态强调色：优先胶囊档位自己的强调色，跟随档用弹窗强调色 */
+    /** 选中态强调色：设计档用各自配色；其余档统一用弹窗强调色（与 ChipThemeHelper.apply 的选中描边一致） */
     public static int accent(Context c) {
         int style = ChipThemeHelper.getStyle();
         if (ChipThemeHelper.isDesignStyle(style)) return ChipThemeHelper.designAccent(c, style);
         return DialogThemeHelper.accent(c);
     }
-    /** 选中态文字：按强调色明暗自动取白/黑 */
+    /** 选中态背景色：与 ChipThemeHelper.apply 的选中态一致，随胶囊档位变化 */
+    public static int selectedBg(Context c) {
+        int style = ChipThemeHelper.getStyle();
+        int selCustom = ChipThemeHelper.customSelectedBg(style);
+        if (selCustom != -1) return selCustom;
+        if (ChipThemeHelper.isDesignStyle(style)) {
+            // 设计档：各档自己的选中底色（渐变档取起始色）
+            switch (style) {
+                case ChipThemeHelper.STYLE_DEEP: return 0xFF2A3B52;
+                case ChipThemeHelper.STYLE_FROST: return 0xFF8A7D68;
+                case ChipThemeHelper.STYLE_GRADIENT: return 0xFF7E6BA8;
+                case ChipThemeHelper.STYLE_AURORA: return 0xFF2979FF;
+            }
+        }
+        boolean light = light();
+        // 浅色档用玻璃选中底，深色档用加浓的深色
+        return light ? 0xB3FFFFFF : 0xCC14181F;
+    }
+    /** 选中态文字：基于选中背景实际亮度取深字/白字，保证任何档位都清晰 */
     public static int onAccent(Context c) {
-        int color = accent(c);
-        double lum = 0.299 * android.graphics.Color.red(color)
-                + 0.587 * android.graphics.Color.green(color)
-                + 0.114 * android.graphics.Color.blue(color);
+        int bg = selectedBg(c);
+        double lum = 0.299 * android.graphics.Color.red(bg)
+                + 0.587 * android.graphics.Color.green(bg)
+                + 0.114 * android.graphics.Color.blue(bg);
         return lum > 160 ? 0xFF1C1C1E : 0xFFFFFFFF;
     }
     /** 通用圆角背景（跟随胶囊档位） */
@@ -45,12 +63,13 @@ public final class ChipUi {
         d.setStroke(dp(c, 1), stroke(c));
         return new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), d, null);
     }
-    /** 强调色实心胶囊（选中态） */
+    /** 选中态胶囊：背景色随胶囊档位变化（复用 ChipThemeHelper 的选中逻辑） */
     public static Drawable accentPill(Context c, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.RECTANGLE);
         d.setCornerRadius(dp(c, radiusDp));
-        d.setColor(accent(c));
+        d.setColor(selectedBg(c));
+        d.setStroke(dp(c, 1), accent(c));
         return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), d, null);
     }
     public static Drawable card(Context c, float radiusDp) { return pill(c, radiusDp); }
