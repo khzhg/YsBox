@@ -47,8 +47,6 @@
                 android:inputType="text"
                 android:padding="14dp"
                 android:singleLine="true"
-                android:textColor="@color/white"
-                android:textColorHint="@color/white_40"
                 android:textSize="15sp" />
 
             <EditText
@@ -62,8 +60,6 @@
                 android:inputType="text"
                 android:padding="14dp"
                 android:singleLine="true"
-                android:textColor="@color/white"
-                android:textColorHint="@color/white_40"
                 android:textSize="15sp" />
 
             <com.google.android.material.button.MaterialButton

@@ -126,6 +126,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <!-- 直播 -->
@@ -206,6 +207,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <!-- 壁纸 -->
@@ -336,6 +338,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
@@ -422,6 +425,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
                 <androidx.appcompat.widget.LinearLayoutCompat
                 android:tag="chip_row_ios"
@@ -454,6 +458,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
@@ -490,6 +495,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
@@ -526,6 +532,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
@@ -562,6 +569,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
@@ -608,6 +616,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
@@ -658,6 +667,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
@@ -810,6 +820,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0.5dp"
                     android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
                     android:background="@color/ios_separator" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat

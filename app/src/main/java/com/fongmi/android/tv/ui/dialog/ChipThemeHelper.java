@@ -369,8 +369,9 @@ public final class ChipThemeHelper {
             // 复用外层已算好的圆角变量，避免重复声明
             base.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
             base.setColor(cardColor(view.getContext()));
+            // 参数顺序：left, top, right, bottom —— 只做左右缩进，上下留 0
             android.graphics.drawable.InsetDrawable inset = new android.graphics.drawable.InsetDrawable(
-                    new android.graphics.drawable.ColorDrawable(div), side, side, 0, 0);
+                    new android.graphics.drawable.ColorDrawable(div), side, 0, side, 0);
             android.graphics.drawable.LayerDrawable layer = new android.graphics.drawable.LayerDrawable(
                     new android.graphics.drawable.Drawable[]{base, inset});
             layer.setLayerHeight(1, Math.max(1, Math.round(density)));

@@ -58,6 +58,9 @@ public abstract class BaseActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(getBinding().getRoot());
         com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyRows(getWindow().getDecorView(), 14f);
+        // Activity 页同样要给表单控件（TextInputLayout/EditText/按钮）套胶囊，否则会出现
+        // “页面上半部分输入框没有胶囊底色”的问题（Fragment 里本来就在 onViewCreated 调用）
+        com.fongmi.android.tv.utils.ChipUi.applyForm(getWindow().getDecorView());
         EventBus.getDefault().register(this);
         initView(savedInstanceState);
         setBackCallback();

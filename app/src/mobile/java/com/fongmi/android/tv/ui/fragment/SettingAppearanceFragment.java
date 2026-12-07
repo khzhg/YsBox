@@ -278,7 +278,7 @@ public class SettingAppearanceFragment extends BaseFragment {
     }
     private void setShortDramaUiStyle(View view) {
         final String[] names = {"紫粉配色", "站源徽章", "琥珀金橙", "薄荷青蓝"};
-        new MaterialAlertDialogBuilder(requireActivity())
+        DialogThemeHelper.builder(requireActivity())
                 .setTitle("短剧UI风格")
                 .setSingleChoiceItems(names, Setting.getShortDramaUiStyle(), (dialog, which) -> {
                     Setting.putShortDramaUiStyle(which);

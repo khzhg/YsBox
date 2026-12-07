@@ -87,10 +87,36 @@ public final class ChipUi {
         Object tag = v.getTag();
         String t = tag instanceof String ? (String) tag : "";
         boolean row = "chip_row".equals(t) || t.startsWith("chip_row_ios");
+        // TextInputLayout：Material 的输入框靠 box 画背景，必须显式设为填充模式才看得到胶囊，
+        // 否则输入区完全透明（“上部分为什么没有胶囊”）。圆角/底色/描边/提示词全部跟随胶囊档位。
+        if (v instanceof com.google.android.material.textfield.TextInputLayout) {
+            com.google.android.material.textfield.TextInputLayout til =
+                    (com.google.android.material.textfield.TextInputLayout) v;
+            android.content.Context c = v.getContext();
+            int r = dp(c, 14);
+            til.setBoxBackgroundMode(com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_FILLED);
+            til.setBoxBackgroundColor(bg(c));
+            til.setBoxStrokeColor(stroke(c));
+            til.setBoxStrokeWidth(0);
+            til.setBoxStrokeWidthFocused(0);
+            til.setBoxCornerRadii(r, r, r, r);
+            til.setHintTextColor(ColorStateList.valueOf(textDim(c)));
+            android.widget.EditText inner = til.getEditText();
+            if (inner != null) {
+                inner.setBackground(null);   // 底色由 TextInputLayout 统一画，避免双层
+                inner.setTextColor(text(c));
+                inner.setHintTextColor(textDim(c));
+            }
+        }
         // 分组行(chip_row)：背景与圆角完全交给 ChipThemeHelper.applyRows 处理
         // （首行上圆、末行下圆、中间直角，整体外框一个圆弧），这里只补文字色，不抢背景。
         if (v instanceof android.widget.TextView && row) {
-            ((android.widget.TextView) v).setTextColor(text(v.getContext()));
+            android.widget.TextView tv = (android.widget.TextView) v;
+            tv.setTextColor(text(v.getContext()));
+            // 输入框还要改提示词色：XML 里常写死 @color/white_40，在浅色胶囊上会看不见
+            if (tv instanceof android.widget.EditText) {
+                tv.setHintTextColor(textDim(v.getContext()));
+            }
         }
         if (v instanceof android.widget.EditText && !row) {
             // 没打 chip_row 的独立输入框：本身是独立控件，给圆角胶囊 + 文字色
