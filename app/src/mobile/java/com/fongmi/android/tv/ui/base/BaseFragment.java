@@ -30,7 +30,7 @@ public abstract class BaseFragment extends Fragment {
         isViewCreated = true;
         GroupHeaderUtil.apply(view);
         com.fongmi.android.tv.utils.IosSettingsTheme.apply(view);
-        com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyRows(view, 8f);
+        com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyRows(view, 14f);
         // 表单输入框/按钮统一跟随胶囊背景（在 applyRows 之后，覆盖其着色）
         com.fongmi.android.tv.utils.ChipUi.applyForm(view);
         if (getUserVisibleHint()) {

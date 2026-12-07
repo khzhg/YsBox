@@ -57,7 +57,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         enableDynamicColor();
         super.onCreate(savedInstanceState);
         setContentView(getBinding().getRoot());
-        com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyRows(getWindow().getDecorView(), 8f);
+        com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyRows(getWindow().getDecorView(), 14f);
         EventBus.getDefault().register(this);
         initView(savedInstanceState);
         setBackCallback();

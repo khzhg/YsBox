@@ -351,28 +351,28 @@ public final class ChipThemeHelper {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
         Object tag = view.getTag();
-        boolean ios = tag instanceof String && ((String) tag).startsWith("chip_row_ios");
-        if (ios) {
-            // ios 变体：直角行且背景必须全透明——外层 ios_card 已有底色和 14dp 圆角，
-            // 行若带任何填充色都会以矩形盖住外卡圆角区域，让外卡看起来变直角。
-            bg.setCornerRadius(0f);
-            bg.setColor(Color.TRANSPARENT);
-        } else {
-            // 分组行：首行上圆角、末行下圆角、中间直角；单独一行即整行圆角
-            float r = radiusDp * density;
-            float tl = first ? r : 0f, tr = first ? r : 0f;
-            float bl = last ? r : 0f, br = last ? r : 0f;
-            bg.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
-            // 分组卡底色与设置页 IosSettingsTheme 同源，保证两页观感一致
-            bg.setColor(com.fongmi.android.tv.utils.IosSettingsTheme.groupCardColor());
-        }
+        // 分组行：首行上圆角、末行下圆角、中间直角；单独一行即整行圆角（ios 变体同样带圆弧）
+        float r = radiusDp * density;
+        float tl = first ? r : 0f, tr = first ? r : 0f;
+        float bl = last ? r : 0f, br = last ? r : 0f;
+        bg.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
+        bg.setColor(cardColor(view.getContext()));
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), bg, null));
         // 行间分隔线：非末行在行底部叠加 1px 浅色线（iOS 表格行分隔），高度布局前未知用 bottomInset 方式
         if (separated) {
+            int div = chipIsLight() ? 0x22000000 : 0x44FFFFFF;
+            // 左右 inset 一致，分隔线与文字内边距对齐
+            int side = Math.round(16 * density);
+            // 底层背景重新构建带圆角的 drawable，避免 LayerDrawable 遮盖圆角
+            GradientDrawable base = new GradientDrawable();
+            base.setShape(GradientDrawable.RECTANGLE);
+            // 复用外层已算好的圆角变量，避免重复声明
+            base.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
+            base.setColor(cardColor(view.getContext()));
             android.graphics.drawable.InsetDrawable inset = new android.graphics.drawable.InsetDrawable(
-                    new android.graphics.drawable.ColorDrawable(0x33FFFFFF), Math.round(16 * density), 0, 0, 0);
+                    new android.graphics.drawable.ColorDrawable(div), side, side, 0, 0);
             android.graphics.drawable.LayerDrawable layer = new android.graphics.drawable.LayerDrawable(
-                    new android.graphics.drawable.Drawable[]{view.getBackground(), inset});
+                    new android.graphics.drawable.Drawable[]{base, inset});
             layer.setLayerHeight(1, Math.max(1, Math.round(density)));
             layer.setLayerGravity(1, android.view.Gravity.BOTTOM);
             view.setBackground(layer);
@@ -389,9 +389,9 @@ public final class ChipThemeHelper {
         if (v instanceof android.widget.TextView) {
             android.widget.TextView t = (android.widget.TextView) v;
             int idx = counter[0]++;
-            t.setTextColor(customTextOr(idx == 0
+            t.setTextColor(idx == 0
                     ? (chipIsLight() ? 0xFF1C1C1E : 0xFFFFFFFF)
-                    : (chipIsLight() ? 0x991C1C1E : 0xB3EBEBF5), 1f));
+                    : (chipIsLight() ? 0xB31C1C1E : 0xB3EBEBF5));
             return;
         }
         if (v instanceof ViewGroup) {
