@@ -106,7 +106,7 @@ public class LabSettingActivity extends AppCompatActivity {
         TextView h = new TextView(this);
         h.setText(hint);
         h.setTextSize(13);
-        h.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        h.setTextColor(LabSkin.textOnCardDim(this));
         texts.addView(h);
         card.addView(texts);
         card.setOnClickListener(v -> onClick.run());
@@ -152,13 +152,13 @@ public class LabSettingActivity extends AppCompatActivity {
         TextView n = new TextView(this);
         n.setText(name);
         n.setTextSize(14);
-        n.setTextColor(LabSkin.HINT_ON_DARK);
+        n.setTextColor(LabSkin.textOnCardDim(this));
         n.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         row.addView(n);
         TextView v = new TextView(this);
         v.setText(value == null || value.isEmpty() ? "未填" : value);
         v.setTextSize(14);
-        v.setTextColor(LabSkin.TEXT_ON_DARK);
+        v.setTextColor(LabSkin.textOnCard(this));
         row.addView(v);
         row.setOnClickListener(view -> onClick.run());
         return row;
@@ -263,7 +263,7 @@ public class LabSettingActivity extends AppCompatActivity {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextSize(16);
-        t.setTextColor(LabSkin.TEXT_ON_DARK);
+        t.setTextColor(LabSkin.textOnCard(this));
         return t;
     }
 }

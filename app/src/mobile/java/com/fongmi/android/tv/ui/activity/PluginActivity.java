@@ -68,6 +68,7 @@ public class PluginActivity extends BaseActivity implements PluginAdapter.Listen
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        applyChipTheme();
         setSupportActionBar(mBinding.toolbar);
         mBinding.toolbar.setNavigationOnClickListener(view -> onBackInvoked());
         mBinding.recycler.setLayoutManager(new LinearLayoutManager(this));
@@ -104,10 +105,26 @@ public class PluginActivity extends BaseActivity implements PluginAdapter.Listen
         if (!mTesting) loadPlugins();
     }
 
+    /** 所有控件跟随软件「胶囊背景」设置动态上色 */
+    private void applyChipTheme() {
+        com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.tabPy, 16);
+        com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.tabJs, 16);
+        com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.btnImport, 16);
+        com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.btnHealth, 16);
+        com.fongmi.android.tv.utils.ChipUi.applyPill(mBinding.search, 16);
+        mBinding.search.setTextColor(com.fongmi.android.tv.utils.ChipUi.text(this));
+        mBinding.search.setHintTextColor(com.fongmi.android.tv.utils.ChipUi.textDim(this));
+        switchTab(mPy);
+    }
     private void switchTab(boolean py) {
         mPy = py;
-        mBinding.tabPy.setSelected(py);
-        mBinding.tabJs.setSelected(!py);
+        // 选中=强调色实心胶囊+白字；未选中=跟随胶囊背景
+        mBinding.tabPy.setBackground(py ? com.fongmi.android.tv.utils.ChipUi.accentPill(this, 16)
+                : com.fongmi.android.tv.utils.ChipUi.pill(this, 16));
+        mBinding.tabJs.setBackground(!py ? com.fongmi.android.tv.utils.ChipUi.accentPill(this, 16)
+                : com.fongmi.android.tv.utils.ChipUi.pill(this, 16));
+        mBinding.tabPy.setTextColor(py ? 0xFFFFFFFF : com.fongmi.android.tv.utils.ChipUi.text(this));
+        mBinding.tabJs.setTextColor(!py ? 0xFFFFFFFF : com.fongmi.android.tv.utils.ChipUi.text(this));
         loadPlugins();
     }
 

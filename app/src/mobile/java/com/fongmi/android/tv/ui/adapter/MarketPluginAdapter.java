@@ -50,12 +50,19 @@ public class MarketPluginAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int pos) {
         if (holder instanceof HV) { ((HV) holder).text.setText(categoryName((String) rows.get(pos))); return; }
         VH h = (VH) holder;
+        // 卡片背景跟随软件胶囊背景设置
+        h.itemView.setBackground(com.fongmi.android.tv.utils.ChipUi.card(h.itemView.getContext(), 14));
         EnginePlugin.Item it = (EnginePlugin.Item) rows.get(pos);
         h.name.setText(it.name == null ? it.id : it.name);
         String sub = (it.version == null ? "" : "v" + it.version);
         long size = it.size2 > 0 ? it.size2 : it.sizeBytes;
         if (size > 0) sub += " · " + formatSize(size);
         if (it.type != null && !it.type.isEmpty()) sub += " · " + typeName(it.type);
+        int textMain = com.fongmi.android.tv.utils.ChipUi.text(h.itemView.getContext());
+        int textDim = com.fongmi.android.tv.utils.ChipUi.textDim(h.itemView.getContext());
+        h.name.setTextColor(textMain);
+        h.sub.setTextColor(0xFFE8A33D);
+        h.desc.setTextColor(textDim);
         h.sub.setText(sub);
         h.desc.setText(it.desc == null ? "" : it.desc);
         boolean downloaded = EnginePlugin.isMarketPluginDownloaded(h.itemView.getContext(), it.id);

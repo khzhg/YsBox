@@ -50,12 +50,24 @@ public class PanLoginActivity extends BaseActivity {
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        applyChipTheme();
         setSupportActionBar(mBinding.toolbar);
         mBinding.toolbar.setNavigationOnClickListener(view -> onBackInvoked());
         mBinding.url.setText(Prefers.getString("pan_url"));
         mBinding.user.setText(Prefers.getString("pan_user"));
         mBinding.pass.setText(Prefers.getString("pan_pass"));
         mBinding.status.setText(getSummary(this));
+    }
+    /** 输入框/按钮跟随软件胶囊背景 */
+    private void applyChipTheme() {
+        com.fongmi.android.tv.utils.ChipUi.applyPill(mBinding.url, 16);
+        com.fongmi.android.tv.utils.ChipUi.applyPill(mBinding.user, 16);
+        com.fongmi.android.tv.utils.ChipUi.applyPill(mBinding.pass, 16);
+        int t = com.fongmi.android.tv.utils.ChipUi.text(this);
+        mBinding.url.setTextColor(t); mBinding.user.setTextColor(t); mBinding.pass.setTextColor(t);
+        com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.save, 16);
+        com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.test, 16);
+        com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.logout, 16);
     }
 
     @Override

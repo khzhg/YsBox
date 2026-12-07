@@ -63,6 +63,13 @@ public class SourceScriptsDialog extends Dialog {
         setContentView(android.view.LayoutInflater
                 .from(com.fongmi.android.tv.ui.dialog.DialogThemeHelper.wrap(getContext()))
                 .inflate(R.layout.dialog_source_scripts, null));
+        // 搜索框跟随软件胶囊背景
+        android.widget.EditText search = findViewById(R.id.et_search);
+        if (search != null) {
+            com.fongmi.android.tv.utils.ChipUi.applyPill(search, 16);
+            search.setTextColor(com.fongmi.android.tv.utils.ChipUi.text(search.getContext()));
+            search.setHintTextColor(com.fongmi.android.tv.utils.ChipUi.textDim(search.getContext()));
+        }
 
         if (getWindow() != null) {
             com.fongmi.android.tv.ui.dialog.DialogThemeHelper.applyStandardWindow(getWindow());

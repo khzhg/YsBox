@@ -96,9 +96,9 @@ public final class LabSkin {
     /** 卡片面：与主 App 的 shape_item 同口径（15% 黑＋浅描边＋12dp 圆角） */
     public static GradientDrawable glassDark(Context c) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x26000000);
-        d.setCornerRadius(dp(c, 12));
-        d.setStroke(dp(c, 1), 0x1AFFFFFF);
+        d.setColor(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(c));
+        d.setCornerRadius(dp(c, 14));
+        d.setStroke(dp(c, 1), com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardStroke(c));
         return d;
     }
 
@@ -182,7 +182,7 @@ public final class LabSkin {
     /** 大钮（服务详情「停止/启动」全宽钮） */
     public static GradientDrawable btnBigDark(Context c) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x1FFFFFFF);
+        d.setColor(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(c));
         d.setCornerRadius(dp(c, 15));
         return d;
     }
@@ -190,7 +190,7 @@ public final class LabSkin {
     /** 运行记录行 */
     public static GradientDrawable logRowDark(Context c) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x14FFFFFF);
+        d.setColor(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(c));
         d.setCornerRadius(dp(c, 14));
         d.setStroke(dp(c, 1), 0x1AFFFFFF);
         return d;
@@ -199,7 +199,7 @@ public final class LabSkin {
     /** 行卡（服务详情页下半区功能行） */
     public static GradientDrawable rowDark(Context c) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x14FFFFFF);
+        d.setColor(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(c));
         d.setCornerRadius(dp(c, 12));
         d.setStroke(dp(c, 1), 0x12FFFFFF);
         return d;
@@ -218,7 +218,7 @@ public final class LabSkin {
     /** 地址盒 */
     public static GradientDrawable addrBox(Context c) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x12FFFFFF);
+        d.setColor(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(c));
         d.setCornerRadius(dp(c, 12));
         d.setStroke(dp(c, 1), 0x1AFFFFFF);
         return d;
