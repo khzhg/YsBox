@@ -287,7 +287,10 @@ public final class ChipThemeHelper {
         if (isRowTag(root.getTag())) {
             makeRow(root, radiusDp, true, true, false);
         } else if (root instanceof ViewGroup) {
-            // 只对直接子项分组（相邻行并组），再递归下层容器查找其他分组
+            // 只对直接子项分组（相邻行并组），再递归下层容器查找其他分组。
+            // 关键：按「当前可见」的行来分组 —— 有些行 XML 里默认 visibility=gone，
+            // 运行到后来又变可见（如弹幕接口/自动加载/爬虫优先），若把 gone 行也算进分组，
+            // 可见的末行会被误判成「中间行」拿不到下圆角，整组外框就没有圆弧（直角 bug）。
             ViewGroup g = (ViewGroup) root;
             int runStart = -1;
             for (int i = 0; i <= g.getChildCount(); i++) {
@@ -306,11 +309,26 @@ public final class ChipThemeHelper {
         }
     }
 
+    /** 该行当前是否参与圆角分组：gone 的行不占位，不能影响首/末行判定 */
+    private static boolean isRowActive(View v) {
+        return isRowTag(v.getTag()) && v.getVisibility() != View.GONE;
+    }
+
     /** 同组行：非首行清零 topMargin（紧凑），按位置给圆角；行间加底部分隔线 */
     private static void applyRun(ViewGroup g, int start, int end, float radiusDp) {
+        // 先收集本组里实际可见的行下标，首/末行只按可见行走，避免 gone 行偷走下圆角
+        java.util.List<Integer> actives = new java.util.ArrayList<>();
         for (int i = start; i <= end; i++) {
+            if (isRowActive(g.getChildAt(i))) actives.add(i);
+        }
+        if (actives.isEmpty()) return;
+        int firstIdx = actives.get(0);
+        int lastIdx = actives.get(actives.size() - 1);
+        for (int k = 0; k < actives.size(); k++) {
+            int i = actives.get(k);
             View child = g.getChildAt(i);
-            boolean first = i == start;
+            boolean first = i == firstIdx;
+            boolean last = i == lastIdx;
             if (!first) {
                 ViewGroup.LayoutParams lp = child.getLayoutParams();
                 if (lp instanceof android.widget.LinearLayout.LayoutParams) {
@@ -321,7 +339,7 @@ public final class ChipThemeHelper {
                     }
                 }
             }
-            makeRow(child, radiusDp, first, i == end, i != end);
+            makeRow(child, radiusDp, first, last, !last);
         }
     }
 

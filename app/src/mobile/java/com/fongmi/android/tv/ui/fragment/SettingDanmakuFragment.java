@@ -74,6 +74,14 @@ public class SettingDanmakuFragment extends BaseFragment implements DanmakuListe
     private void updateSpiderVisibility() {
         boolean show = DanmakuSetting.isLoad() && !TextUtils.isEmpty(DanmakuSetting.getEffectiveApiUrl()) && DanmakuSetting.isAuto();
         mBinding.danmakuSpider.setVisibility(show ? View.VISIBLE : View.GONE);
+        // 行可见性变了，首行上圆/末行下圆要重新算，否则可见末行会保持直角、整组没有外框圆弧
+        reapplyRowCorners();
+    }
+
+    /** 行显隐变化后重算圆角：按当前可见行重新分组（gone 行不占位） */
+    private void reapplyRowCorners() {
+        if (getView() == null) return;
+        com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyRows(getView(), 14f);
     }
 
     private void onDanmakuApi(View view) {

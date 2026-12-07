@@ -213,6 +213,10 @@ public class AiSettingsActivity extends BaseActivity {
         // 本地字幕入口：只在支持的设备上显示（自 FeaturesActivity 迁入，口径不变）
         boolean supported = AiAsrSettingsActivity.isSupported();
         binding.cardAiAsr.setVisibility(supported ? View.VISIBLE : View.GONE);
+        // 末行显隐会影响整组圆角（显隐后需按可见行重算首行上圆/末行下圆）
+        if (getWindow() != null) {
+            com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyRows(getWindow().getDecorView(), 14f);
+        }
         if (supported) {
             boolean modelReady = com.fongmi.android.tv.ai.asr.AiAsrModelManager.isModelReady(this);
             boolean enabled = com.fongmi.android.tv.ai.asr.AiAsrController.get().isEnabled(this);
