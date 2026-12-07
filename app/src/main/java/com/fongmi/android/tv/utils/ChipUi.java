@@ -68,17 +68,16 @@ public final class ChipUi {
         Object tag = v.getTag();
         String t = tag instanceof String ? (String) tag : "";
         boolean row = "chip_row".equals(t) || t.startsWith("chip_row_ios");
-        // 带 chip_row tag 的容器/输入框：动态胶囊背景 + 圆角
-        if (row) v.setBackground(pill(v.getContext(), 16));
+        // 分组行(chip_row)：背景与圆角完全交给 ChipThemeHelper.applyRows 处理
+        // （首行上圆、末行下圆、中间直角，整体外框一个圆弧），这里只补文字色，不抢背景。
+        if (v instanceof android.widget.TextView && row) {
+            ((android.widget.TextView) v).setTextColor(text(v.getContext()));
+        }
         if (v instanceof android.widget.EditText && !row) {
-            // 没打 tag 的输入框也统一圆角胶囊
+            // 没打 chip_row 的独立输入框：本身是独立控件，给圆角胶囊 + 文字色
             v.setBackground(pill(v.getContext(), 16));
             ((android.widget.EditText) v).setTextColor(text(v.getContext()));
             ((android.widget.EditText) v).setHintTextColor(textDim(v.getContext()));
-        }
-        if (v instanceof android.widget.TextView && row) {
-            // 行内文字按主题色（hint/占位保持次要色）
-            ((android.widget.TextView) v).setTextColor(text(v.getContext()));
         }
         if (v instanceof com.google.android.material.button.MaterialButton) {
             com.google.android.material.button.MaterialButton b =
