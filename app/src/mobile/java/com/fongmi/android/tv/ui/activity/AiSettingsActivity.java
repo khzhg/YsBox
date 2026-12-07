@@ -57,7 +57,7 @@ public class AiSettingsActivity extends BaseActivity {
         binding.swFloat.setOnCheckedChangeListener((btn, checked) -> {
             AiStore.setFloatEnabled(this, checked);
             com.fongmi.android.tv.ai.AiFloatManager.get().refresh(this);
-            Notify.show(checked ? "AI 悬浮球已开启" : "AI 悬浮球已关闭");
+            // 不再每次 setChecked（含 onResume 恢复状态）都弹 Toast——开关本身已显示状态
         });
     }
 

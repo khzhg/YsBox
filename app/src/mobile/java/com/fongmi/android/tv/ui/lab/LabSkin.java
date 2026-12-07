@@ -23,6 +23,16 @@ import com.fongmi.android.tv.ui.custom.CustomWallView;
  */
 public final class LabSkin {
 
+    /** 卡片文字主色：跟随胶囊背景明暗（浅底深字 / 深底白字） */
+    public static int textOnCard(Context c) {
+        return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLightSurface(c)
+                ? 0xFF1C1C1E : 0xFFFFFFFF;
+    }
+    /** 卡片文字次色 */
+    public static int textOnCardDim(Context c) {
+        return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLightSurface(c)
+                ? 0x991C1C1E : 0xCCFFFFFF;
+    }
     /** 点缀黄（只做按钮底） */
     public static final int YELLOW = 0xFFF2B33D;
     /** 主字（标题/名称） */
@@ -198,9 +208,10 @@ public final class LabSkin {
     /** 胶囊钮（全部停止/运行中） */
     public static GradientDrawable pillDark(Context c) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x1F000000);
+        // 跟随软件胶囊背景设置
+        d.setColor(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(c));
         d.setCornerRadius(dp(c, 18));
-        d.setStroke(dp(c, 1), 0x29FFFFFF);
+        d.setStroke(dp(c, 1), com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardStroke(c));
         return d;
     }
 
@@ -466,16 +477,19 @@ public final class LabSkin {
     /** 卡面：与主 App 条目卡同口径（15% 黑、1dp 描边、10dp 圆角） */
     public static GradientDrawable cardBackground(Context c, boolean running) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x26000000);
-        d.setCornerRadius(dp(c, 10));
-        d.setStroke(dp(c, 1), running ? 0x804ADE80 : 0x1AFFFFFF);
+        // 跟随软件胶囊背景设置
+        d.setColor(com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(c));
+        d.setCornerRadius(dp(c, 14));
+        d.setStroke(dp(c, 1), running ? 0x804ADE80
+                : com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardStroke(c));
         return d;
     }
 
     /** 状态徽：灰（未装/已停止） */
     public static GradientDrawable tagGray(Context c) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x26FFFFFF);
+        d.setColor(com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLightSurface(c)
+                ? 0x1A1C1C1E : 0x26FFFFFF);
         d.setCornerRadius(dp(c, 999));
         return d;
     }

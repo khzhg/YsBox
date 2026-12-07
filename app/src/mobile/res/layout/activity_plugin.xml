@@ -34,8 +34,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="12dp"
                 android:layout_weight="1"
-                android:background="@drawable/shape_item"
-                android:tag="chip_row"
+                android:background="@drawable/selector_tab_round"
                 android:elevation="0dp"
                 android:stateListAnimator="@null"
                 android:translationZ="0dp"
@@ -43,7 +42,7 @@
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp"
                 android:text="PY"
-                android:textColor="@color/white"
+                android:textColor="@color/selector_tab_text"
                 android:textSize="16sp" />
 
             <com.google.android.material.textview.MaterialTextView
@@ -51,8 +50,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/shape_item"
-                android:tag="chip_row"
+                android:background="@drawable/selector_tab_round"
                 android:elevation="0dp"
                 android:stateListAnimator="@null"
                 android:translationZ="0dp"
@@ -60,7 +58,7 @@
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp"
                 android:text="JS"
-                android:textColor="@color/white"
+                android:textColor="@color/selector_tab_text"
                 android:textSize="16sp" />
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -69,14 +67,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="@drawable/shape_item"
-                android:tag="chip_row"
+            android:background="@drawable/bg_white_round"
             android:hint="@string/plugin_search_hint"
             android:inputType="text"
             android:padding="12dp"
             android:singleLine="true"
-            android:textColor="@color/white"
-            android:textColorHint="@color/white_40"
+            android:textColor="#1C1C1E"
+            android:textColorHint="#999999"
             android:textSize="15sp" />
 
         <androidx.appcompat.widget.LinearLayoutCompat
@@ -91,13 +88,12 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="12dp"
                 android:layout_weight="1"
-                android:background="@drawable/shape_item"
-                android:tag="chip_row"
+                android:background="@drawable/bg_white_round"
                 android:gravity="center"
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp"
                 android:text="@string/plugin_import"
-                android:textColor="@color/white"
+                android:textColor="#1C1C1E"
                 android:textSize="15sp" />
 
             <com.google.android.material.textview.MaterialTextView
@@ -105,13 +101,12 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/shape_item"
-                android:tag="chip_row"
+                android:background="@drawable/bg_white_round"
                 android:gravity="center"
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp"
                 android:text="@string/plugin_health"
-                android:textColor="@color/white"
+                android:textColor="#1C1C1E"
                 android:textSize="15sp" />
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -127,7 +122,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/plugin_select_all"
-                android:textColor="@color/white"
+                android:textColor="#1C1C1E"
                 android:textSize="14sp" />
 
             <com.google.android.material.textview.MaterialTextView

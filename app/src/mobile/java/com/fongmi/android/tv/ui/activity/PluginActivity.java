@@ -106,6 +106,8 @@ public class PluginActivity extends BaseActivity implements PluginAdapter.Listen
 
     private void switchTab(boolean py) {
         mPy = py;
+        mBinding.tabPy.setSelected(py);
+        mBinding.tabJs.setSelected(!py);
         loadPlugins();
     }
 

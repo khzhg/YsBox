@@ -26,7 +26,10 @@ public class EnginePluginSettingsActivity extends BaseActivity {
     private LinearLayout tabs;
     private List<EnginePlugin.Item> allItems = new ArrayList<>();
     private String currentCat = null;
-    private int activeColor = 0xFF0A84FF;
+    // 分类胶囊跟随软件主题：选中=强调色，未选中=胶囊背景色
+    private int activeColor() { return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.accent(this); }
+    private int inactiveColor() { return com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(this); }
+    private boolean light() { return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLightSurface(this); }
     public static void start(Activity activity) {
         activity.startActivity(new Intent(activity, EnginePluginSettingsActivity.class));
     }
@@ -69,12 +72,12 @@ public class EnginePluginSettingsActivity extends BaseActivity {
             TextView tv = new TextView(this);
             tv.setText(cat.isEmpty() ? "全部" : MarketPluginAdapter.categoryName(cat));
             tv.setTextSize(14f);
-            tv.setTextColor(cat.equals(currentCat == null ? "" : currentCat) ? 0xFFFFFFFF : 0x99FFFFFF);
+            tv.setTextColor(cat.equals(currentCat == null ? "" : currentCat) ? 0xFFFFFFFF : (light() ? 0x991C1C1E : 0xCCFFFFFF));
             tv.setPadding(dp(14), dp(7), dp(14), dp(7));
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
             bg.setCornerRadius(dp(16));
-            bg.setColor(cat.equals(currentCat == null ? "" : currentCat) ? activeColor : 0x22FFFFFF);
+            bg.setColor(cat.equals(currentCat == null ? "" : currentCat) ? activeColor() : inactiveColor());
             tv.setBackground(bg);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

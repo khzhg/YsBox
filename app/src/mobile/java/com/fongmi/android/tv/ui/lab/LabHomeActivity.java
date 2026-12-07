@@ -131,7 +131,7 @@ public class LabHomeActivity extends AppCompatActivity {
         runningPill.setText("运行中");
         runningPill.setTextSize(12);
         runningPill.getPaint().setFakeBoldText(true);
-        runningPill.setTextColor(LabSkin.TEXT_ON_DARK);
+        runningPill.setTextColor(LabSkin.textOnCard(this));
         runWrap.addView(runningPill);
         runningNum = new TextView(this);
         runningNum.setTextSize(12);
@@ -145,7 +145,7 @@ public class LabHomeActivity extends AppCompatActivity {
         TextView chev = new TextView(this);
         chev.setText("›");
         chev.setTextSize(12);
-        chev.setTextColor(LabSkin.TEXT_ON_DARK);
+        chev.setTextColor(LabSkin.textOnCard(this));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.leftMargin = dp(5);
@@ -178,7 +178,7 @@ public class LabHomeActivity extends AppCompatActivity {
         p.setText(text);
         p.setTextSize(12);
         p.getPaint().setFakeBoldText(true);
-        p.setTextColor(LabSkin.TEXT_ON_DARK);
+        p.setTextColor(LabSkin.textOnCard(this));
         p.setBackground(LabSkin.pillDark(this));
         p.setPadding(dp(14), dp(8), dp(14), dp(8));
         p.setClickable(true);
@@ -244,7 +244,7 @@ public class LabHomeActivity extends AppCompatActivity {
         TextView name = new TextView(this);
         name.setText(LabRegistry.envLabel(env));
         name.setTextSize(15);
-        name.setTextColor(LabSkin.TEXT_ON_DARK);
+        name.setTextColor(LabSkin.textOnCard(this));
         name.getPaint().setFakeBoldText(true);
         name.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -281,7 +281,7 @@ public class LabHomeActivity extends AppCompatActivity {
         TextView cnt = new TextView(this);
         cnt.setText(svcs.size() + " 个服务");
         cnt.setTextSize(11);
-        cnt.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        cnt.setTextColor(LabSkin.textOnCardDim(this));
         st.addView(cnt);
         tile.addView(st);
         return tile;
