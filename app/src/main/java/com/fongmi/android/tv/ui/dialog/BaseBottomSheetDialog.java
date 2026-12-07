@@ -164,9 +164,24 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
             // transparent() 子类（QuickSearch 等）自绘表面，不在此覆盖。
             try {
                 TypedValue tv = new TypedValue();
-                if (requireContext().getTheme().resolveAttribute(R.attr.dialogSurface, tv, true)) {
-                    android.graphics.drawable.Drawable surface = androidx.core.content.ContextCompat.getDrawable(requireContext(), tv.resourceId != 0 ? tv.resourceId : tv.data);
-                    if (surface != null) {
+                // getTheme() 返回的是 ThemeOverlay.FongMi.Sheet.* 这层 overlay，它只定义了
+                // bottomSheetStyle / colorSurface，没有 dialogSurface —— 直接 resolve 会失败，
+                // surface 为 null 于是 sheet 完全没背景，表现为「渐变风格弹窗是透明的」。
+                // 所以先用当前 Activity 主题解析（Activity 主题才是 Theme.App.DialogXxx，带 dialogSurface），
+                // 解析不到再退回按弹窗风格直接取 dialogBackgroundRes() 同源背景。
+                android.content.Context actCtx = getActivity() != null ? getActivity() : requireContext();
+                boolean resolved = actCtx.getTheme().resolveAttribute(R.attr.dialogSurface, tv, true)
+                        || requireContext().getTheme().resolveAttribute(R.attr.dialogSurface, tv, true);
+                android.graphics.drawable.Drawable surface = null;
+                if (resolved) {
+                    surface = androidx.core.content.ContextCompat.getDrawable(requireContext(), tv.resourceId != 0 ? tv.resourceId : tv.data);
+                }
+                if (surface == null) {
+                    // 兜底：按当前弹窗风格取与裸弹窗完全同源的背景（渐变档即渐变描边卡）
+                    int res = DialogThemeHelper.dialogBackgroundRes();
+                    if (res != 0) surface = androidx.core.content.ContextCompat.getDrawable(requireContext(), res);
+                }
+                if (surface != null) {
                         // 面板外侧统一加 1.5dp 描边（强调色），保证所有风格（含霓虹/原始无描边档）
                         // 的贴底弹窗都有清晰边界；内层 surface 保持各自底色/渐变/圆角不变。
                         float density = getResources().getDisplayMetrics().density;
@@ -182,7 +197,6 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
                         };
                         android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(layers);
                         sheet.setBackground(ld);
-                    }
                 }
             } catch (Exception e) {
                 // 兜底：主题缺 attr 时保持 getTheme() 的 bottomSheetStyle 底色，不出透明弹窗

@@ -540,6 +540,10 @@
     <style name="ThemeOverlay.FongMi.Sheet.White" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <!-- BottomSheet 专用：窗口由 BaseBottomSheetDialog 透明化，白底画在 sheet 上（dialogBackgroundRes 同值） -->
         <item name="bottomSheetStyle">@style/Widget.FongMi.BottomSheet.White</item>
+        <!-- 必须显式给出 dialogSurface：BaseBottomSheetDialog 靠它取 sheet 卡片背景，
+             缺了就会解析失败 → sheet 无背景 → 弹窗透明（渐变/霓虹档尤其明显） -->
+        <item name="dialogSurface">@drawable/bg_dialog_white</item>
+        <item name="dialogSurfaceColor">#FFFFFF</item>
         <item name="android:textColorPrimary">#101216</item>
         <item name="android:textColorSecondary">#5F6368</item>
         <item name="colorSurface">#FFFFFF</item>
@@ -556,6 +560,9 @@
     </style>
     <style name="ThemeOverlay.FongMi.Sheet.Dark" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.FongMi.BottomSheet.Dark</item>
+        <!-- 同上：Sheet.* overlay 自身必须带 dialogSurface，否则贴底弹窗丢背景变透明 -->
+        <item name="dialogSurface">@drawable/dialog_glass_dark</item>
+        <item name="dialogSurfaceColor">#1A1D24</item>
         <item name="android:textColorPrimary">#F2F4F8</item>
         <item name="android:textColorSecondary">#A8B0C0</item>
         <item name="colorSurface">#1A1D24</item>
