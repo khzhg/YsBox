@@ -25,12 +25,12 @@ public final class LabSkin {
 
     /** 卡片文字主色：跟随胶囊背景明暗（浅底深字 / 深底白字） */
     public static int textOnCard(Context c) {
-        return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLightSurface(c)
+        return com.fongmi.android.tv.utils.ChipUi.light()
                 ? 0xFF1C1C1E : 0xFFFFFFFF;
     }
     /** 卡片文字次色 */
     public static int textOnCardDim(Context c) {
-        return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLightSurface(c)
+        return com.fongmi.android.tv.utils.ChipUi.light()
                 ? 0x991C1C1E : 0xCCFFFFFF;
     }
     /** 点缀黄（只做按钮底） */
@@ -488,7 +488,7 @@ public final class LabSkin {
     /** 状态徽：灰（未装/已停止） */
     public static GradientDrawable tagGray(Context c) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLightSurface(c)
+        d.setColor(com.fongmi.android.tv.utils.ChipUi.light()
                 ? 0x1A1C1C1E : 0x26FFFFFF);
         d.setCornerRadius(dp(c, 999));
         return d;

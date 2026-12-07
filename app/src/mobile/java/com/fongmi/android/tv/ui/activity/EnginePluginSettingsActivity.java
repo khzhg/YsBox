@@ -27,9 +27,9 @@ public class EnginePluginSettingsActivity extends BaseActivity {
     private List<EnginePlugin.Item> allItems = new ArrayList<>();
     private String currentCat = null;
     // 分类胶囊跟随软件主题：选中=强调色，未选中=胶囊背景色
-    private int activeColor() { return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.accent(this); }
+    private int activeColor() { return com.fongmi.android.tv.utils.ChipUi.accent(this); }
     private int inactiveColor() { return com.fongmi.android.tv.ui.dialog.ChipThemeHelper.cardColor(this); }
-    private boolean light() { return com.fongmi.android.tv.ui.dialog.DialogThemeHelper.isLightSurface(this); }
+    private boolean light() { return com.fongmi.android.tv.utils.ChipUi.light(); }
     public static void start(Activity activity) {
         activity.startActivity(new Intent(activity, EnginePluginSettingsActivity.class));
     }

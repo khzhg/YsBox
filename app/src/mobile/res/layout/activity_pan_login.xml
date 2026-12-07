@@ -41,7 +41,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/bg_white_round"
                 app:boxStrokeWidth="0dp"
                 app:boxStrokeWidthFocused="0dp"
                 app:hintTextColor="#666666"
@@ -62,7 +61,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_white_round"
                 app:boxStrokeWidth="0dp"
                 app:boxStrokeWidthFocused="0dp"
                 app:hintTextColor="#666666"
@@ -82,7 +80,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_white_round"
                 app:boxStrokeWidth="0dp"
                 app:boxStrokeWidthFocused="0dp"
                 app:hintTextColor="#666666"
@@ -115,7 +112,6 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/save"
-                    android:background="@drawable/bg_white_round"
                     app:backgroundTint="@null"
                     android:textColor="#1C1C1E"
                     android:layout_width="0dp"
@@ -125,7 +121,6 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/test"
-                    android:background="@drawable/bg_white_round"
                     app:backgroundTint="@null"
                     android:textColor="#1C1C1E"
                     android:layout_width="0dp"
@@ -138,7 +133,6 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/logout"
-                android:background="@drawable/bg_white_round"
                 app:backgroundTint="@null"
                 android:textColor="#1C1C1E"
                 android:layout_width="match_parent"

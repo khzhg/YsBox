@@ -60,11 +60,23 @@ public class PanLoginActivity extends BaseActivity {
     }
     /** 输入框/按钮跟随软件胶囊背景 */
     private void applyChipTheme() {
-        com.fongmi.android.tv.utils.ChipUi.applyPill(mBinding.url, 16);
-        com.fongmi.android.tv.utils.ChipUi.applyPill(mBinding.user, 16);
-        com.fongmi.android.tv.utils.ChipUi.applyPill(mBinding.pass, 16);
         int t = com.fongmi.android.tv.utils.ChipUi.text(this);
-        mBinding.url.setTextColor(t); mBinding.user.setTextColor(t); mBinding.pass.setTextColor(t);
+        int dim = com.fongmi.android.tv.utils.ChipUi.textDim(this);
+        // TextInputLayout 外层用 boxBackgroundColor 跟随胶囊，内层文字/提示跟随明暗
+        android.widget.EditText[] inputs = {mBinding.url, mBinding.user, mBinding.pass};
+        for (android.widget.EditText in : inputs) {
+            in.setTextColor(t);
+            in.setHintTextColor(android.content.res.ColorStateList.valueOf(dim));
+            android.view.ViewParent p = in.getParent();
+            if (p instanceof com.google.android.material.textfield.TextInputLayout) {
+                com.google.android.material.textfield.TextInputLayout til =
+                        (com.google.android.material.textfield.TextInputLayout) p;
+                til.setBoxBackgroundMode(com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_FILLED);
+                til.setBoxBackgroundColor(com.fongmi.android.tv.utils.ChipUi.bg(this));
+                til.setBoxStrokeColor(com.fongmi.android.tv.utils.ChipUi.stroke(this));
+                til.setHintTextColor(android.content.res.ColorStateList.valueOf(dim));
+            }
+        }
         com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.save, 16);
         com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.test, 16);
         com.fongmi.android.tv.utils.ChipUi.applyPillText(mBinding.logout, 16);

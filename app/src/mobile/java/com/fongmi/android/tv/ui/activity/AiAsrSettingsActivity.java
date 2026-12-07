@@ -49,6 +49,7 @@ public class AiAsrSettingsActivity extends BaseActivity {
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        com.fongmi.android.tv.utils.ChipUi.applyForm(getWindow().getDecorView());
         binding.cardModel.setOnClickListener(v -> onModelClick());
         binding.cardPlugin.setOnClickListener(v -> onPluginClick());
         binding.cardDelete.setOnClickListener(v -> onDeleteClick());

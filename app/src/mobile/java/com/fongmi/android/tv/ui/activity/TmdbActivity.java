@@ -45,6 +45,7 @@ public class TmdbActivity extends BaseActivity {
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        com.fongmi.android.tv.utils.ChipUi.applyForm(getWindow().getDecorView());
         setSupportActionBar(mBinding.toolbar);
         mBinding.toolbar.setNavigationOnClickListener(view -> onBackInvoked());
         mBinding.apiKey.setText(Prefers.getString("tmdb_api_key"));

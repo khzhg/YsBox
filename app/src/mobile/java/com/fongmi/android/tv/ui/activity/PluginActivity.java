@@ -123,8 +123,10 @@ public class PluginActivity extends BaseActivity implements PluginAdapter.Listen
                 : com.fongmi.android.tv.utils.ChipUi.pill(this, 16));
         mBinding.tabJs.setBackground(!py ? com.fongmi.android.tv.utils.ChipUi.accentPill(this, 16)
                 : com.fongmi.android.tv.utils.ChipUi.pill(this, 16));
-        mBinding.tabPy.setTextColor(py ? 0xFFFFFFFF : com.fongmi.android.tv.utils.ChipUi.text(this));
-        mBinding.tabJs.setTextColor(!py ? 0xFFFFFFFF : com.fongmi.android.tv.utils.ChipUi.text(this));
+        mBinding.tabPy.setTextColor(py ? com.fongmi.android.tv.utils.ChipUi.onAccent(this)
+                : com.fongmi.android.tv.utils.ChipUi.text(this));
+        mBinding.tabJs.setTextColor(!py ? com.fongmi.android.tv.utils.ChipUi.onAccent(this)
+                : com.fongmi.android.tv.utils.ChipUi.text(this));
         loadPlugins();
     }
 

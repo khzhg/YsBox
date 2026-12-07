@@ -38,6 +38,7 @@ public class AiSettingsActivity extends BaseActivity {
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        com.fongmi.android.tv.utils.ChipUi.applyForm(getWindow().getDecorView());
         setSupportActionBar(binding.toolbar);
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         com.fongmi.android.tv.utils.GroupHeaderUtil.apply(binding.getRoot());

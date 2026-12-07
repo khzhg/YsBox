@@ -44,6 +44,7 @@ public class AiProviderEditActivity extends BaseActivity {
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        com.fongmi.android.tv.utils.ChipUi.applyForm(getWindow().getDecorView());
         String id = getIntent().getStringExtra(EXTRA_ID);
         if (!TextUtils.isEmpty(id)) {
             editing = AiStore.findById(this, id);
