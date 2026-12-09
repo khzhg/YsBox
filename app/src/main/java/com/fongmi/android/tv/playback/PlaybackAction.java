@@ -82,8 +82,6 @@ public final class PlaybackAction {
 
     public static int getEngine(PlayerManager player) {
         int engine = PlayerSetting.getEngine();
-        if (engine == PlayerSetting.ENGINE_MPV && !com.fongmi.android.tv.player.plugin.EnginePlugin.isSupported())
-            return PlayerSetting.ENGINE_EXO;
         return engine;
     }
 

@@ -71,6 +71,9 @@ public final class CustomColorPickerDialog {
         final String[] labels;
         final java.util.function.Consumer<int[]> onPick;
         int active = 0;
+        // 胶囊配色专用：0=未选中（colors[0..3]）, 1=选中（colors[4..7]）
+        int chipTarget = 0;
+        boolean chipDual = false; // colors 是否为 8 色双胶囊模式
         boolean updating = false;
         final View[] swatches;
         TextView valueText;
@@ -91,6 +94,16 @@ public final class CustomColorPickerDialog {
             this.labels = labels;
             this.onPick = onPick;
             this.swatches = new View[colors.length];
+            // 8 色且标签含选中→双胶囊模式；每幕只展示 4 个色块
+            this.chipDual = colors.length == 8 && labels.length == 8;
+        }
+        /** 色块索引 -> colors 真实索引 */
+        int realIndex(int i) {
+            return chipDual ? chipTarget * 4 + i : i;
+        }
+        /** 当前可见色块数 */
+        int visibleCount() {
+            return chipDual ? 4 : colors.length;
         }
 
         void buildView(String title) {
@@ -116,7 +129,7 @@ public final class CustomColorPickerDialog {
             // 顶部色块：点色块切换当前编辑目标（每行最多3个，自动换行）
             android.widget.GridLayout swatchRow = new android.widget.GridLayout(a);
             swatchRow.setColumnCount(3);
-            for (int i = 0; i < colors.length; i++) {
+            for (int i = 0; i < visibleCount(); i++) {
                 LinearLayout cell = new LinearLayout(a);
                 cell.setOrientation(LinearLayout.VERTICAL);
                 View sw = new View(a);
@@ -175,8 +188,8 @@ public final class CustomColorPickerDialog {
                     hsv[2] = val.getProgress() / 100f;
                     int alpha = Math.round(alp.getProgress() * 255f / 100f);
                     int rgb = Color.HSVToColor(hsv);
-                    colors[active] = Color.argb(alpha, Color.red(rgb), Color.green(rgb), Color.blue(rgb));
-                    valueText.setText(labels[active] + "  " + String.format("#%08X", colors[active]));
+                    colors[realIndex(active)] = Color.argb(alpha, Color.red(rgb), Color.green(rgb), Color.blue(rgb));
+                    valueText.setText(labels[realIndex(active)] + "  " + String.format("#%08X", colors[realIndex(active)]));
                     refreshSwatches();
                 }
             };
@@ -242,7 +255,7 @@ public final class CustomColorPickerDialog {
                 dot.setLayoutParams(lp);
                 final int c = color;
                 dot.setOnClickListener(v -> {
-                    colors[active] = c;
+                    colors[realIndex(active)] = c;
                     syncFromResult();
                     refreshSwatches();
                 });
@@ -290,7 +303,12 @@ public final class CustomColorPickerDialog {
             previewChipUnselected.setTextSize(13);
             previewChipUnselected.setPadding(dp(a, 16), dp(a, 8), dp(a, 16), dp(a, 8));
             previewChipUnselected.setBackground(new GradientDrawable());
-            previewChipUnselected.setOnClickListener(v -> setActive("胶囊背景|背景色", previewChipUnselected));
+            // 点胶囊只切换预览高亮，不锁定调色目标
+            previewChipUnselected.setOnClickListener(v -> {
+                if (chipDual) { chipTarget = 0; active = 0; syncFromResult(); refreshSwatches(); }
+                previewActiveTarget = previewChipUnselected;
+                refreshPreview();
+            });
             LinearLayout.LayoutParams unParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             unParams.rightMargin = dp(a, 8);
@@ -301,7 +319,11 @@ public final class CustomColorPickerDialog {
             previewChip.setTextSize(13);
             previewChip.setPadding(dp(a, 16), dp(a, 8), dp(a, 16), dp(a, 8));
             previewChip.setBackground(new GradientDrawable());
-            previewChip.setOnClickListener(v -> setActive("强调色", previewChip));
+            previewChip.setOnClickListener(v -> {
+                if (chipDual) { chipTarget = 1; active = 0; syncFromResult(); refreshSwatches(); }
+                previewActiveTarget = previewChip;
+                refreshPreview();
+            });
             chipRow.addView(previewChip);
             previewCard.addView(chipRow);
             // 确定/取消按钮 = 强调色
@@ -348,42 +370,61 @@ public final class CustomColorPickerDialog {
         /** 预览随当前编辑色实时刷新：按 labels 顺序的颜色映射渲染弹窗/胶囊 */
         void refreshPreview() {
             if (previewCard == null) return;
-            // 双色调色盘（仅胶囊背景/文字）：用主题语义色画预览框，只让胶囊跟随编辑色
-            boolean dual = colors.length < 6;
-            int border = dual ? DialogThemeHelper.accent(a) : colorAt("弹窗边框", 0);
-            int bg = dual ? DialogThemeHelper.surfaceColor(a) : colorAt("弹窗背景", 1);
-            int text = dual ? DialogThemeHelper.primaryText(a) : colorAt("弹窗文字", 2);
-            int accent = dual ? DialogThemeHelper.accent(a) : colorAt("强调色", 3);
-            int chipBg = dual ? colors[0] : colorAt("胶囊背景", 4);
-            // 单色调色盘（如逐字高亮色）只有 1 个颜色，胶囊文字用主题文字色，不能取 colors[1]
-            int chipText = dual ? (colors.length >= 2 ? colors[1] : DialogThemeHelper.primaryText(a))
-                    : colorAt("胶囊文字", 5);
+            // 按标签区分调色盘类型（不再靠颜色数量，避免弹窗配色从6色减到4色后被误判）：
+            //   isDialog  = 弹窗配色（弹窗边框/背景/文字/强调）→ 大预览卡用这些色
+            //   chipDual  = 胶囊配色 8 色（未选中4 + 选中4）→ 大卡用主题色，胶囊各用自己4色
+            //   其余（单色/逐字高亮等）→ 大卡用主题色
+            boolean isDialog = labels.length >= 1 && labels[0] != null && labels[0].contains("弹窗边框");
+            boolean chipPalette = labels.length >= 1 && labels[0] != null && labels[0].contains("背景色") && !labels[0].contains("弹窗");
+            boolean dual = !isDialog; // 非弹窗调色盘：大卡用主题色
+            int border, bg, text, accent, chipBg, chipText;
+            if (isDialog) {
+                border = colorAt("弹窗边框", 0);
+                bg = colorAt("弹窗背景", 1);
+                text = colorAt("弹窗文字", 2);
+                accent = colorAt("强调色", 3);
+                chipBg = colorAt("胶囊背景", 1);
+                chipText = colorAt("胶囊文字", 2);
+            } else {
+                border = DialogThemeHelper.accent(a);
+                bg = DialogThemeHelper.surfaceColor(a);
+                text = DialogThemeHelper.primaryText(a);
+                accent = colors.length >= 4 ? colors[3] : DialogThemeHelper.accent(a);
+                chipBg = colors.length >= 1 ? colors[0] : bg;
+                chipText = colors.length >= 2 ? colors[1] : text;
+                if (chipPalette) {
+                    if (colors.length >= 3) border = colors[2];
+                    // 单档 4 色胶囊（非 8 色双胶囊）：大卡也跟随胶囊背景/文字
+                    if (!chipDual) { bg = chipBg; text = chipText; }
+                }
+            }
             GradientDrawable cardBg = new GradientDrawable();
             cardBg.setCornerRadius(dp(a, 14));
             cardBg.setColor(bg);
             cardBg.setStroke(Math.max(1, Math.round(a.getResources().getDisplayMetrics().density * 1.5f)), border);
             previewCard.setBackground(cardBg);
             previewTitle.setTextColor(text);
-            if (previewChip.getBackground() instanceof GradientDrawable) {
-                GradientDrawable gd = (GradientDrawable) previewChip.getBackground();
-                gd.setCornerRadius(dp(a, 10));
-                gd.setColor(chipBg);
-                gd.setStroke(dp(a, 1), accent);
-            }
-            // 未选中胶囊 = 常态：胶囊背景填充 + 胶囊文字；选中胶囊 = 点击态：实心强调色 + 白字
-            if (previewChipUnselected != null && previewChipUnselected.getBackground() instanceof GradientDrawable) {
-                GradientDrawable ug = (GradientDrawable) previewChipUnselected.getBackground();
-                ug.setCornerRadius(dp(a, 10));
-                ug.setColor(chipBg);
-                ug.setStroke(dp(a, 1), border);
-                previewChipUnselected.setTextColor(chipText);
-            }
-            if (previewChip != null && previewChip.getBackground() instanceof GradientDrawable) {
-                GradientDrawable sg = (GradientDrawable) previewChip.getBackground();
-                sg.setCornerRadius(dp(a, 10));
-                sg.setColor(accent);
-                sg.setStroke(dp(a, 1), accent);
-                previewChip.setTextColor(Color.WHITE);
+            // 未选中胶囊 = 常态：胶囊背景填充 + 胶囊文字；选中胶囊 = 点击态：强调色渐变 + 文字色字
+            // 两个胶囊各自独立 4 色：未选中=colors[0..3]，选中=colors[4..7]
+            if (chipDual) {
+                renderChip(previewChipUnselected, colors[0], colors[1], colors[2], colors[3]);
+                renderChip(previewChip, colors[4], colors[5], colors[6], colors[7]);
+            } else {
+                if (previewChipUnselected != null && previewChipUnselected.getBackground() instanceof GradientDrawable) {
+                    GradientDrawable ug = (GradientDrawable) previewChipUnselected.getBackground();
+                    ug.setCornerRadius(dp(a, 10));
+                    ug.setColor(chipBg);
+                    ug.setStroke(dp(a, 1), border);
+                    previewChipUnselected.setTextColor(chipText);
+                }
+                if (previewChip != null && previewChip.getBackground() instanceof GradientDrawable) {
+                    GradientDrawable sg = (GradientDrawable) previewChip.getBackground();
+                    sg.setCornerRadius(dp(a, 10));
+                    sg.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+                    sg.setColors(new int[]{accent, chipBg});
+                    sg.setStroke(dp(a, 1), border);
+                    previewChip.setTextColor(chipText);
+                }
             }
             // 确定/取消按钮：强调色文字 + 透明底
             if (previewPos != null && previewNeg != null) {
@@ -409,6 +450,16 @@ public final class CustomColorPickerDialog {
             }
         }
 
+        /** 单个胶囊渲染：背景/文字/描边/强调四色独立 */
+        void renderChip(TextView chip, int bgColor, int textColor, int strokeColor, int accentColor) {
+            if (chip == null || !(chip.getBackground() instanceof GradientDrawable)) return;
+            GradientDrawable gd = (GradientDrawable) chip.getBackground();
+            gd.setCornerRadius(dp(a, 10));
+            gd.setColor(bgColor);
+            int stroke = (strokeColor == 0x00000000) ? accentColor : strokeColor;
+            gd.setStroke(Math.max(1, dp(a, 1)), stroke);
+            chip.setTextColor(textColor);
+        }
         /** 按标签关键字在 colors 中找对应颜色，找不到按索引兜底 */
         int colorAt(String keyword, int fallbackIndex) {
             for (int i = 0; i < labels.length; i++) {
@@ -418,7 +469,7 @@ public final class CustomColorPickerDialog {
         }
 
         void syncFromResult() {
-            int c = colors[active];
+            int c = colors[realIndex(active)];
             Color.colorToHSV(c, hsv);
             updating = true;
             hue.setProgress(Math.round(hsv[0]));
@@ -426,7 +477,7 @@ public final class CustomColorPickerDialog {
             val.setProgress(Math.round(hsv[2] * 100));
             alp.setProgress(Color.alpha(c) * 100 / 255);
             updating = false;
-            valueText.setText(labels[active] + "  " + String.format("#%08X", c));
+            valueText.setText(labels[realIndex(active)] + "  " + String.format("#%08X", c));
         }
 
         /** 一键套用推荐配色：按当前调色盘类型，把一整套协调色写入所有槽位。 */
@@ -456,10 +507,10 @@ public final class CustomColorPickerDialog {
             refreshSwatches();
         }
                 void refreshSwatches() {
-            for (int i = 0; i < swatches.length; i++) {
+            for (int i = 0; i < visibleCount(); i++) {
                 GradientDrawable gd = new GradientDrawable();
                 gd.setCornerRadius(dp(a, 10));
-                gd.setColor(colors[i]);
+                gd.setColor(colors[realIndex(i)]);
                 gd.setStroke(dp(a, i == active ? 3 : 1),
                         i == active ? DialogThemeHelper.accent(a) : 0x33000000);
                 swatches[i].setBackground(gd);

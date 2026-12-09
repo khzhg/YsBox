@@ -264,6 +264,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     /** 短剧 UI 根层；非短剧模式恒为 null，所有短剧逻辑以它为开关。 */
     private View mShortUi;
+    /** 进入画中画前短剧 UI 是否可见，退出画中画时据此恢复，避免详情页错叠短剧层。 */
+    private boolean shortUiVisibleBeforePip;
     private View mSdBottom;
     private android.widget.ImageView mSdPrev;
     private android.widget.ImageView mSdNext;
@@ -4579,6 +4581,9 @@ if (player() == null) { onNoData(); return; }
     }
 
     private void onEnterPictureInPicture() {
+        // 记录进入画中画前短剧 UI 是否可见：普通详情页形态下短剧 UI 本就隐藏，
+        // 退出时不能无条件恢复，否则短剧文字层会叠在详情页视频上（点击画中画放大后错乱）。
+        shortUiVisibleBeforePip = mShortUi != null && mShortUi.getVisibility() == View.VISIBLE;
         if (!isFullscreen()) setVideoView(true);
         dismissDialogs();
         hideControl();
@@ -4586,11 +4591,11 @@ if (player() == null) { onNoData(); return; }
         // 短剧 UI 在画中画里必须整层隐藏，否则按钮/文字会随窗口放大
         if (mShortUi != null) mShortUi.setVisibility(View.GONE);
     }
-
     private void onExitPictureInPicture() {
         if (!isFullscreen()) setVideoView(false);
         syncDanmakuEnabled();
-        if (mShortUi != null) {
+        if (mShortUi != null && shortUiVisibleBeforePip) {
+            // 仅当进入画中画前短剧 UI 本来就可见时才恢复；普通详情页保持隐藏
             mShortUi.setVisibility(View.VISIBLE);
             showShortRail();
             updateShortDramaLockUi();

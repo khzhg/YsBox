@@ -42,6 +42,7 @@ import com.fongmi.android.tv.ui.activity.KeepActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.adapter.TypeAdapter;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.lab.LabReload;
 import com.fongmi.android.tv.ui.dialog.FilterDialog;
 import com.fongmi.android.tv.ui.dialog.LinkDialog;
 import com.fongmi.android.tv.ui.dialog.ReceiveDialog;
@@ -343,8 +344,8 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     }
 
     private boolean onLogoRefresh(View view) {
-        // 长按：仅刷新首页内容（自检只在站点弹窗里手动触发）
-        RefreshEvent.home();
+        // 长按 logo：静默重新加载接口（不弹 Toast，重载站点配置 + 刷新首页）
+        LabReload.reload("接口数据", true);
         return true;
     }
 
@@ -364,12 +365,8 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     }
 
     private void updateTypeMoreVisible() {
-        mBinding.type.post(() -> {
-            int width = mBinding.type.getWidth();
-            if (width == 0) return;
-            boolean visible = mAdapter.getItemCount() > 0 && mBinding.type.computeHorizontalScrollRange() > width;
-            mBinding.typeMore.setVisibility(visible ? View.VISIBLE : View.GONE);
-        });
+        // 用户要求「更多/全部分类」入口常显（原来放得下时隐藏，导致有时看不见）
+        mBinding.typeMore.setVisibility(View.VISIBLE);
     }
 
     private void onFilter(View view) {

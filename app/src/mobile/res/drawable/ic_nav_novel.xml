@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- 小说：一本翻开的书（中间书脊 + 左右页 + 文字线） -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M480,250Q392,190 220,200Q182,203 160,224Q138,245 138,284L138,712Q138,751 160,772Q182,793 220,790Q392,780 480,832Q568,780 740,790Q778,793 800,772Q822,751 822,712L822,284Q822,245 800,224Q778,203 740,200Q568,190 480,250ZM480,320L480,752Q404,712 240,720Q220,721 218,712L218,290Q220,281 240,280Q384,274 480,320ZM560,320Q656,274 720,280Q740,281 742,290L742,712Q740,721 720,720Q556,712 560,752L560,320Z" />
+</vector>

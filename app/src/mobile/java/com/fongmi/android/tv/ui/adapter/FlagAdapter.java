@@ -92,7 +92,9 @@ public class FlagAdapter extends RecyclerView.Adapter<FlagAdapter.ViewHolder> {
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ViewHolder holder = new ViewHolder(AdapterFlagBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
         if (detailMode) {
-            com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(holder.binding.text, 8f);
+            // 线路胶囊文字超长时省略（不跑马灯）
+            com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(holder.binding.text, 8f, false);
+            holder.binding.text.setEllipsize(android.text.TextUtils.TruncateAt.END);
         }
         return holder;
     }

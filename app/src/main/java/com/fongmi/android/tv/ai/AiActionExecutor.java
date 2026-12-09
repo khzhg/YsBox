@@ -89,14 +89,6 @@ public class AiActionExecutor {
                     cls = pkg + "DownloadActivity";
                     intent = new Intent(context, Class.forName(cls));
                     break;
-                case AiVoiceCommand.ACTION_NAV_PLUGIN:
-                    cls = pkg + "PluginActivity";
-                    intent = new Intent(context, Class.forName(cls));
-                    break;
-                case AiVoiceCommand.ACTION_NAV_LAB:
-                    cls = pkg + "LabActivity";
-                    intent = new Intent(context, Class.forName(cls));
-                    break;
                 case AiVoiceCommand.ACTION_NAV_CLOUD:
                     cls = pkg + "PanLoginActivity";
                     intent = new Intent(context, Class.forName(cls));

@@ -258,7 +258,7 @@ public class Setting {
     }
     /** 清除某档位所有自定义颜色。 */
     public static void clearChipStyleColors(int style) {
-        String[] keys = {"bg", "text", "stroke", "accent", "sel_bg", "sel_text"};
+        String[] keys = {"bg", "text", "stroke", "accent", "sel_bg", "sel_text", "sel_stroke", "sel_accent"};
         for (String k : keys) Prefers.put("chip_style_" + style + "_" + k, -1);
     }
 
@@ -296,7 +296,7 @@ public class Setting {
     }
 
     public static int getSiteColumn() {
-        return Prefers.getInt("site_column", 1);
+        return Prefers.getInt("site_column", 2);
     }
 
     public static void putSiteColumn(int column) {

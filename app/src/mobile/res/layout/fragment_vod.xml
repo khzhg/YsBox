@@ -45,7 +45,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingBottom="12dp">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/type"
@@ -58,7 +59,6 @@
                 android:paddingStart="8dp"
                 android:paddingTop="0dp"
                 android:paddingEnd="8dp"
-                android:paddingBottom="12dp"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:listitem="@layout/adapter_type" />
 
@@ -66,11 +66,11 @@
                 android:id="@+id/typeMore"
                 android:layout_width="32dp"
                 android:layout_height="32dp"
+                android:layout_gravity="center_vertical"
                 android:layout_marginEnd="8dp"
-                android:layout_marginBottom="12dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:padding="6dp"
-                android:scaleType="center"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_type_more"
                 android:visibility="gone"
                 app:tint="@color/white"

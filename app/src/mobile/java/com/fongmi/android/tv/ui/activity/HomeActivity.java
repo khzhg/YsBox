@@ -211,8 +211,8 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     }
 
     private int iconForKind(String kind) {
-        if (com.fongmi.android.tv.utils.SiteKindHelper.NOVEL.equals(kind)) return R.drawable.ic_nav_vod;
-        if (com.fongmi.android.tv.utils.SiteKindHelper.COMIC.equals(kind)) return R.drawable.ic_nav_vod;
+        if (com.fongmi.android.tv.utils.SiteKindHelper.NOVEL.equals(kind)) return R.drawable.ic_nav_novel;
+        if (com.fongmi.android.tv.utils.SiteKindHelper.COMIC.equals(kind)) return R.drawable.ic_nav_comic;
         if (com.fongmi.android.tv.utils.SiteKindHelper.DRAMA.equals(kind)) return R.drawable.ic_nav_live;
         if (com.fongmi.android.tv.utils.SiteKindHelper.MUSIC.equals(kind)) return R.drawable.ic_music_note;
         return R.drawable.ic_nav_vod;

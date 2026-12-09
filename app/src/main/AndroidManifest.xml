@@ -280,84 +280,12 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout|uiMode|orientation"
             android:parentActivityName=".ui.activity.HomeActivity" />
 
-        <activity
-            android:name=".ui.activity.PluginActivity"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="behind" />
+        
 
         <activity
             android:name=".ui.activity.DownloadActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout"
             android:screenOrientation="behind" />
-
-        <!-- 实验室：独立包 ui.lab -->
-        <activity
-            android:name=".ui.lab.LabHomeActivity"
-            android:theme="@style/Theme.Lab"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="behind" />
-        <activity
-            android:name=".ui.lab.LabSettingActivity"
-            android:theme="@style/Theme.Lab"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="behind" />
-        <activity
-            android:name=".ui.lab.LabEnvActivity"
-            android:theme="@style/Theme.Lab"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="behind" />
-        <activity
-            android:name=".ui.lab.LabServiceActivity"
-            android:theme="@style/Theme.Lab"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="behind" />
-        <activity
-            android:name=".ui.lab.LabLogActivity"
-            android:theme="@style/Theme.Lab"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="behind" />
-        <activity
-            android:name=".ui.lab.LabPasteImportActivity"
-            android:theme="@style/Theme.Lab"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="behind" />
-        <activity
-            android:name=".ui.lab.LabInstallActivity"
-            android:exported="true"
-            android:theme="@style/Theme.Lab"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="behind">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="file" />
-                <data android:scheme="content" />
-                <data android:host="*" />
-                <data android:mimeType="*/*" />
-                <data android:pathPattern=".*\\.lab" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".ui.lab.LabLiveOutputActivity"
-            android:theme="@style/Theme.Lab"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="behind" />
-        <activity
-            android:name=".ui.lab.LabTerminalActivity"
-            android:theme="@style/Theme.Lab"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
-            android:screenOrientation="behind"
-            android:windowSoftInputMode="adjustResize" />
-
-        <service
-            android:name=".ui.lab.LabKeepAlive"
-            android:exported="false" />
-
-        <!-- 旧实验室：播放器实验开关页，从实验室设置进入 -->
-        <activity
-            android:name=".ui.activity.LabActivity"
-            android:screenOrientation="behind"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout" />
 
         <activity
             android:name=".ui.activity.EnhancedActivity"
@@ -470,9 +398,7 @@
         <activity
             android:name=".ui.activity.AiAsrSettingsActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout" />
-        <activity
-            android:name=".ui.activity.EnginePluginSettingsActivity"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout" />
+        
 
         <activity
             android:name=".ui.activity.TmdbActivity"
@@ -678,5 +604,38 @@
         </receiver>
 
     
+
+        <!-- 实验室（从 webhtv 移植） -->
+        <activity
+            android:name=".ui.lab.LabActivity"
+            android:exported="false"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:theme="@style/Theme.App.Lab" />
+
+        <activity
+            android:name=".ui.lab.LabDetailActivity"
+            android:exported="false"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:theme="@style/Theme.App.Lab" />
+
+        <activity
+            android:name=".ui.lab.LabOutputActivity"
+            android:exported="false"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:theme="@style/Theme.App.Lab" />
+
+        <activity
+            android:name=".ui.lab.LabTerminalActivity"
+            android:exported="false"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:theme="@style/Theme.App.Lab"
+            android:windowSoftInputMode="adjustResize" />
+
+        <service
+            android:name=".ui.lab.LabRuntimeService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+
 </application>
 </manifest>

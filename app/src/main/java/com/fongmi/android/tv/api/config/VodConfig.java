@@ -135,6 +135,12 @@ public class VodConfig extends BaseConfig {
     protected void postEvent() {
         super.postEvent();
         ConfigEvent.vod();
+        // 配置加载完成后检测 .php 源 → 确保 php 运行环境并启动服务。
+        // 递归防护由 LabAutoStart 内部标志负责。
+        try {
+            com.fongmi.android.tv.ui.lab.LabAutoStart.onConfigLoaded(com.fongmi.android.tv.App.get());
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override

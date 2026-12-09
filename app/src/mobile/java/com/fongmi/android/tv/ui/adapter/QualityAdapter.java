@@ -56,7 +56,8 @@ public class QualityAdapter extends RecyclerView.Adapter<QualityAdapter.ViewHold
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ViewHolder holder = new ViewHolder(AdapterQualityBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
         if (detailMode) {
-            com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(holder.binding.text, 16f);
+            // 与线路/选集统一为 8dp 圆角
+            com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(holder.binding.text, 8f);
         }
         return holder;
     }

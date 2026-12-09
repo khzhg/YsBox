@@ -55,8 +55,12 @@
                     android:paddingVertical="4dp"
                     android:text="简介"
                     android:textColor="#FFFFFF"
-                    android:textSize="15sp" />
-
+                    android:textSize="15sp"
+                    android:maxWidth="160dp"
+                    android:maxLines="1"
+                    android:focusable="true"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever" />
                 <TextView
                     android:id="@+id/feedLine"
                     android:layout_width="wrap_content"
@@ -68,9 +72,11 @@
                     android:text="线路"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
+                    android:maxWidth="160dp"
                     android:maxLines="1"
-                    android:ellipsize="end" />
-
+                    android:focusable="true"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever" />
                 <TextView
                     android:id="@+id/feedCategory"
                     android:layout_width="wrap_content"
@@ -82,8 +88,11 @@
                     android:text="分类"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
+                    android:maxWidth="160dp"
                     android:maxLines="1"
-                    android:ellipsize="end" />
+                    android:focusable="true"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever" />
                 <TextView
                     android:id="@+id/feedSource"
                     android:layout_width="wrap_content"
@@ -95,6 +104,11 @@
                     android:text="换源"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
+                    android:maxWidth="160dp"
+                    android:maxLines="1"
+                    android:focusable="true"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever"
                     android:visibility="gone" />
             </LinearLayout>
         </HorizontalScrollView>

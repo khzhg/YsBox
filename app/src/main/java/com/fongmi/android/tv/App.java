@@ -87,12 +87,20 @@ public class App extends Application implements Application.ActivityLifecycleCal
         Notify.createChannel();
         registerActivityLifecycleCallbacks(this);
         OkHttp.setProxy(Setting.getProxy());
-        // 实验室在 mobile 源集，主源集不能直引（leanback 无此类），按反射调用
+        // auto-detect php sites and ensure php runtime installed/started on app launch
         try {
-            Class.forName("com.fongmi.android.tv.ui.lab.LabBoot")
-                    .getMethod("kick", Context.class)
-                    .invoke(null, this);
-        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            App.post(() -> {
+                try {
+                    com.fongmi.android.tv.ui.lab.LabAutoStart.start(App.get());
+                } catch (Throwable ignored) {
+                }
+                try {
+                    com.fongmi.android.tv.ui.lab.LabAutoStart.ensurePhpForSites(App.get());
+                } catch (Throwable ignored) {
+                }
+            });
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 全局崩溃日志：记录未捕获异常堆栈，仍调用原 handler 保证原有处理不丢。 */

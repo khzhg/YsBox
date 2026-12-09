@@ -224,31 +224,36 @@ public class SettingAppearanceFragment extends BaseFragment {
                 .show();
     }
 
-    /** 胶囊配色自定义（共用）：编辑当前胶囊档位的 6 种颜色；任何颜色都可自定义。 */
+    /** 胶囊配色自定义：未选中/选中两个胶囊各有独立 4 色（背景/文字/描边/强调）。
+     *  点哪个胶囊就调哪一套，共 8 色。 */
     public static void editChipColors(android.app.Activity activity, Runnable onDone) {
         int style = com.fongmi.android.tv.ui.dialog.ChipThemeHelper.STYLE_CUSTOM;
-        final String[] which = {"bg", "text", "stroke", "accent", "sel_bg", "sel_text"};
-        String[] labels = {"背景色", "文字色", "描边色", "强调色", "选中背景", "选中文字"};
-        int[] init = new int[6];
+        // 前 4 个 = 未选中，后 4 个 = 选中
+        final String[] which = {"bg", "text", "stroke", "accent", "sel_bg", "sel_text", "sel_stroke", "sel_accent"};
+        String[] labels = {"背景色", "文字色", "描边色", "强调色",
+                "选中背景", "选中文字", "选中描边", "选中强调"};
         int[] def = new int[]{
                 ChipThemeHelper.cardColor(activity),
                 ChipThemeHelper.textNormal(),
                 ChipThemeHelper.cardStroke(activity),
                 ChipThemeHelper.designAccent(activity, style),
-                ChipThemeHelper.cardColor(activity),
-                ChipThemeHelper.designSelectedText(style)
+                ChipThemeHelper.designAccent(activity, style), // 选中背景默认强调色
+                0xFFFFFFFF,                                     // 选中文字默认白
+                0x00000000,                                     // 选中描边默认无
+                ChipThemeHelper.designAccent(activity, style)  // 选中强调默认
         };
-        for (int i = 0; i < 6; i++) {
+        int[] init = new int[8];
+        for (int i = 0; i < 8; i++) {
             int c = Setting.getChipStyleColor(style, which[i]);
             init[i] = c != -1 ? c : def[i];
         }
         CustomColorPickerDialog.showMulti(activity, ChipStylePickerDialog.nameOf(style) + "配色", init, labels, picked -> {
-            for (int i = 0; i < 6; i++) Setting.putChipStyleColor(style, which[i], picked[i]);
+            for (int i = 0; i < 8; i++) Setting.putChipStyleColor(style, which[i], picked[i]);
             RefreshEvent.theme();
             if (onDone != null) onDone.run();
         });
     }
-    /** 弹窗配色自定义（共用）：编辑当前弹窗档位的 6 种颜色。 */
+    /** 弹窗配色自定义：编辑当前弹窗档位的 6 种颜色（含胶囊背景/文字）。 */
     public static void editDialogColors(android.app.Activity activity, Runnable onDone) {
         int dbg = Setting.getDialogCustomBg();
         int dtext = Setting.getDialogCustomText();

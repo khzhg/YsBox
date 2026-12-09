@@ -5,6 +5,7 @@ import android.content.res.Resources;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -35,6 +36,37 @@ import org.greenrobot.eventbus.ThreadMode;
 public abstract class BaseActivity extends AppCompatActivity {
 
     protected abstract ViewBinding getBinding();
+
+    /** 全站 Activity 跳转统一走右侧滑入：个性功能/增强功能等入口与 Fragment 设置页动画口径一致。 */
+    @Override
+    public void startActivity(Intent intent) {
+        super.startActivity(intent);
+        overridePendingTransition(R.anim.nav_slide_in_right, R.anim.nav_slide_out_left);
+    }
+
+    @Override
+    public void startActivity(Intent intent, Bundle options) {
+        super.startActivity(intent, options);
+        overridePendingTransition(R.anim.nav_slide_in_right, R.anim.nav_slide_out_left);
+    }
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode) {
+        super.startActivityForResult(intent, requestCode);
+        overridePendingTransition(R.anim.nav_slide_in_right, R.anim.nav_slide_out_left);
+    }
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        super.startActivityForResult(intent, requestCode, options);
+        overridePendingTransition(R.anim.nav_slide_in_right, R.anim.nav_slide_out_left);
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(R.anim.nav_slide_in_left, R.anim.nav_slide_out_right);
+    }
 
     @Override
     protected void attachBaseContext(Context newBase) {

@@ -353,12 +353,13 @@ public final class ChipThemeHelper {
         for (int i = 0; i < g.getChildCount(); i++) {
             if (!(g.getChildAt(i) instanceof android.widget.TextView)) continue;
             android.widget.TextView t = (android.widget.TextView) g.getChildAt(i);
+            boolean lb = isLightOnWhite(cardColor(view.getContext()));
             if (found == 0) {
                 t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f);
-                t.setTextColor(customTextOr(chipIsLight() ? 0xFF1C1C1E : 0xFFFFFFFF, 1f));
+                t.setTextColor(customTextOr(lb ? 0xFF1C1C1E : 0xFFFFFFFF, 1f));
             } else {
                 t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
-                t.setTextColor(customTextOr(chipIsLight() ? 0x991C1C1E : 0xB3EBEBF5, 1f));
+                t.setTextColor(customTextOr(lb ? 0x991C1C1E : 0xB3EBEBF5, 1f));
             }
             found++;
         }
@@ -369,12 +370,16 @@ public final class ChipThemeHelper {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
         Object tag = view.getTag();
-        // 分组行：首行上圆角、末行下圆角、中间直角；单独一行即整行圆角（ios 变体同样带圆弧）
+        // 分组行：普通 chip_row 首行上圆角、末行下圆角、中间直角；
+        // ios 前缀变体（设置页内部行）背景透明——外框 ios_card 负责 14dp 圆角与底色，
+        // 内部行只保留分隔线；若内部行画同色矩形，会把外框圆角填成直角。
         float r = radiusDp * density;
-        float tl = first ? r : 0f, tr = first ? r : 0f;
-        float bl = last ? r : 0f, br = last ? r : 0f;
+        boolean iosRow = tag instanceof String && ((String) tag).startsWith("chip_row_ios");
+        int rowColor = iosRow ? android.graphics.Color.TRANSPARENT : cardColor(view.getContext());
+        float tl = (!iosRow && first) ? r : 0f, tr = (!iosRow && first) ? r : 0f;
+        float bl = (!iosRow && last) ? r : 0f, br = (!iosRow && last) ? r : 0f;
         bg.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
-        bg.setColor(cardColor(view.getContext()));
+        bg.setColor(rowColor);
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), bg, null));
         // 行间分隔线：非末行在行底部叠加 1px 浅色线（iOS 表格行分隔），高度布局前未知用 bottomInset 方式
         if (separated) {
@@ -386,7 +391,7 @@ public final class ChipThemeHelper {
             base.setShape(GradientDrawable.RECTANGLE);
             // 复用外层已算好的圆角变量，避免重复声明
             base.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
-            base.setColor(cardColor(view.getContext()));
+            base.setColor(rowColor);
             // 参数顺序：left, top, right, bottom —— 只做左右缩进，上下留 0
             android.graphics.drawable.InsetDrawable inset = new android.graphics.drawable.InsetDrawable(
                     new android.graphics.drawable.ColorDrawable(div), side, 0, side, 0);
@@ -408,9 +413,13 @@ public final class ChipThemeHelper {
         if (v instanceof android.widget.TextView) {
             android.widget.TextView t = (android.widget.TextView) v;
             int idx = counter[0]++;
+            // ★ 文字色必须跟随「该行实际渲染的背景色」而不是全局 chipIsLight()：
+            //   行背景由 cardColor(ctx) 决定（可能是用户自定义色/半透明色），
+            //   半透明色合成到白底后才能正确判断明暗，否则浅底会拿到白字看不清。
+            boolean rowLight = isLightOnWhite(cardColor(v.getContext()));
             t.setTextColor(idx == 0
-                    ? (chipIsLight() ? 0xFF1C1C1E : 0xFFFFFFFF)
-                    : (chipIsLight() ? 0xB31C1C1E : 0xB3EBEBF5));
+                    ? (rowLight ? 0xFF1C1C1E : 0xFFFFFFFF)
+                    : (rowLight ? 0xB31C1C1E : 0xB3EBEBF5));
             return;
         }
         if (v instanceof ViewGroup) {
@@ -490,6 +499,9 @@ public final class ChipThemeHelper {
         int normal = cardColor(ctx);
         int selCustom = customSelectedBg(getStyle());
         int selectedBg = selCustom != -1 ? selCustom : (light ? GLASS_SELECTED : Color.argb(0xCC, 0x14, 0x18, 0x1F));
+        int selStroke = customSelectedStroke(getStyle());
+        int selAccent = customSelectedAccent(getStyle());
+        int selectedStroke = selStroke != -1 ? selStroke : (selAccent != -1 ? selAccent : accent);
         int strokeNormal = cardStroke(ctx);
         GradientDrawable normalBg = new GradientDrawable();
         normalBg.setShape(GradientDrawable.RECTANGLE);
@@ -513,8 +525,15 @@ public final class ChipThemeHelper {
             }
             selectedBg2.setStroke(Math.round(density), accent);
         } else {
-            selectedBg2.setColor(selectedBg);
-            selectedBg2.setStroke(Math.round(density), accent);
+            // 非设计档（含深灰磨砂）：选中态用实心强调色（跟预览一致），
+            // 避免选中/未选中都是深灰底、只靠 1dp 描边区分而看不出差别。
+            // sel_bg 自定义优先（兼容旧设置）。
+            if (selCustom != -1) {
+                selectedBg2.setColor(selCustom);
+            } else {
+                selectedBg2.setColor(accent);
+            }
+            selectedBg2.setStroke(Math.round(density), selectedStroke);
         }
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_activated}, selectedBg2);
@@ -707,6 +726,14 @@ public final class ChipThemeHelper {
     public static int customSelectedBg(int style) {
         return com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "sel_bg");
     }
+    /** 选中态描边：优先读 sel_stroke，未设置返回 -1 */
+    public static int customSelectedStroke(int style) {
+        return com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "sel_stroke");
+    }
+    /** 选中态强调色：优先读 sel_accent，未设置返回 -1 */
+    public static int customSelectedAccent(int style) {
+        return com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "sel_accent");
+    }
     /** 选中态文字色：优先读自定义 sel_text，未设置返回 -1 */
     public static int customSelectedText(int style) {
         return com.fongmi.android.tv.setting.Setting.getChipStyleColor(style, "sel_text");
@@ -749,6 +776,20 @@ public final class ChipThemeHelper {
         if (custom != -1) return custom;
         // 选中态统一深底，文字一律白字，保证清晰
         return 0xFFFFFFFF;
+    }
+
+    /** 半透明色合成到白底后的亮度判定：行背景可能是半透明胶囊色，直接取 RGB 会误判。 */
+    private static boolean isLightOnWhite(int c) {
+        int a = android.graphics.Color.alpha(c);
+        if (a < 255) {
+            float t = a / 255f;
+            int r = Math.round(android.graphics.Color.red(c) * t + 255 * (1 - t));
+            int g = Math.round(android.graphics.Color.green(c) * t + 255 * (1 - t));
+            int b = Math.round(android.graphics.Color.blue(c) * t + 255 * (1 - t));
+            c = android.graphics.Color.rgb(r, g, b);
+        }
+        double lum = 0.299 * android.graphics.Color.red(c) + 0.587 * android.graphics.Color.green(c) + 0.114 * android.graphics.Color.blue(c);
+        return lum > 160;
     }
 
     private static boolean isLight(int c) {

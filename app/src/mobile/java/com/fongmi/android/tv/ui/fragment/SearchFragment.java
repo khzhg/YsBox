@@ -1,7 +1,5 @@
 package com.fongmi.android.tv.ui.fragment;
 
-import static androidx.fragment.app.FragmentTransaction.TRANSIT_FRAGMENT_OPEN;
-
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -120,6 +118,12 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
 
     @Override
     protected void initView() {
+        // Toolbar 搜索框走统一胶囊：底色/描边/文字与榜单标签同源，避免白底大胶囊与热搜小胶囊不一致。
+        com.fongmi.android.tv.utils.ChipUi.applyPill(mBinding.keyword, 14f);
+        mBinding.keyword.setTextColor(com.fongmi.android.tv.utils.ChipUi.text(requireContext()));
+        mBinding.keyword.setHintTextColor(com.fongmi.android.tv.utils.ChipUi.textDim(requireContext()));
+        // 光标跟随文字色，避免浅色胶囊上白色光标看不见
+        com.fongmi.android.tv.utils.ChipUi.applyCursor(mBinding.keyword);
         setRecyclerView();
         checkKeyword();
         search();
@@ -190,7 +194,9 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         String collectTag = CollectFragment.class.getSimpleName();
         if (fm.findFragmentByTag(collectTag) != null) return;
         String searchTag = SearchFragment.class.getSimpleName();
-        FragmentTransaction ft = fm.beginTransaction().setTransition(TRANSIT_FRAGMENT_OPEN);
+        FragmentTransaction ft = fm.beginTransaction().setCustomAnimations(
+                R.anim.nav_slide_in_right, R.anim.nav_slide_out_left,
+                R.anim.nav_slide_in_left, R.anim.nav_slide_out_right);
         ft.add(R.id.container, CollectFragment.newInstance(keyword, getSiteKey(), getPic(), getWallPic()), collectTag);
         Optional.ofNullable(fm.findFragmentByTag(searchTag)).ifPresent(ft::hide);
         ft.setReorderingAllowed(true).addToBackStack(null).commit();

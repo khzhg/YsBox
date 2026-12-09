@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- 漫画：带分镜格子的漫画书页（外框 + 两格 + 对话气泡） -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M180,140L780,140Q806,140 823,157Q840,174 840,200L840,760Q840,786 823,803Q806,820 780,820L180,820Q154,820 137,803Q120,786 120,760L120,200Q120,174 137,157Q154,140 180,140ZM180,760L780,760L780,200L180,200L180,760ZM210,230L750,230L750,440L210,440L210,230ZM210,470L750,470L750,730L210,730L210,470ZM540,270Q540,250 560,250L690,250Q710,250 710,270L710,340Q710,360 690,360L620,360L580,395L580,360L560,360Q540,360 540,340L540,270Z" />
+</vector>

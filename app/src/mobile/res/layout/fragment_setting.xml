@@ -28,21 +28,10 @@
             android:paddingStart="18dp"
             android:paddingEnd="18dp">
 
-            <!-- ═══════════ 配置 ═══════════ -->
-            <com.google.android.material.textview.MaterialTextView
-                android:tag="ios_section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="6dp"
-                android:paddingStart="12dp"
-                android:text="@string/setting_group_content"
-                android:textColor="#FFFFFFFF"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
+            <!-- ═══════════ 配置（用户要求：删除「站点与内容」标题文字，保留下方卡片） ═══════════ -->
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:tag="ios_card"
+                android:layout_marginTop="10dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_ios_card"
@@ -419,47 +408,6 @@
                         android:layout_height="wrap_content"
                         android:src="@drawable/ic_ios_chevron" />
                 </androidx.appcompat.widget.LinearLayoutCompat>
-
-                <View
-                android:tag="ios_separator"
-                    android:layout_width="match_parent"
-                    android:layout_height="0.5dp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:background="@color/ios_separator" />
-                <androidx.appcompat.widget.LinearLayoutCompat
-                android:tag="chip_row_ios"
-                    android:id="@+id/plugin"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@color/transparent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="8dp">
-                    <com.google.android.material.textview.MaterialTextView
-                android:tag="ios_label"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/setting_engine_plugin"
-                        android:textColor="@color/ios_label"
-                        android:textSize="16sp" />
-                    <androidx.appcompat.widget.AppCompatImageView
-                android:tag="ios_chevron"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:src="@drawable/ic_ios_chevron" />
-                </androidx.appcompat.widget.LinearLayoutCompat>
-                <View
-                android:tag="ios_separator"
-                    android:layout_width="match_parent"
-                    android:layout_height="0.5dp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:background="@color/ios_separator" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                 android:tag="chip_row_ios"

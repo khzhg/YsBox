@@ -34,6 +34,7 @@ public class VodRectHolder extends BaseVodHolder {
         binding.year.setText(item.getYear());
         binding.site.setText(item.getSiteName());
         binding.remark.setText(item.getRemarks());
+        binding.remark.setSelected(true); // 备注超长自动滚动，无需点击选中
         binding.site.setVisibility(item.getSiteVisible());
         binding.name.setVisibility(item.getNameVisible());
         binding.year.setVisibility(item.getYearVisible());

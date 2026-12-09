@@ -12,6 +12,27 @@ import com.fongmi.android.tv.ui.dialog.DialogThemeHelper;
 public final class ChipUi {
     private ChipUi() {}
     private static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
+
+    /**
+     * 让 EditText 光标颜色跟随胶囊文字色：浅色胶囊=深光标，深色胶囊=白光标。
+     * XML 里 textCursorDrawable 写死白色，浅底时看不见，故用代码动态染色。
+     * API 29+ 有 setCursorColor；低版本反射 mCursorDrawable 后 setTintList。
+     */
+    public static void applyCursor(android.widget.EditText edit) {
+        if (edit == null) return;
+        int color = text(edit.getContext());
+        // 直接替换为带颜色的 cursor drawable，避免依赖 @hide 的 setCursorColor / mCursorDrawable
+        try {
+            GradientDrawable cursor = new GradientDrawable();
+            cursor.setShape(GradientDrawable.RECTANGLE);
+            cursor.setColor(color);
+            int w = dp(edit.getContext(), 2);
+            // 高度随文字大小，避免过短看不见
+            int h = Math.max(dp(edit.getContext(), 18), (int) edit.getTextSize());
+            cursor.setSize(w, h);
+            edit.setTextCursorDrawable(cursor);
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+    }
     /** 是否浅色胶囊（唯一明暗口径：直接看用户选的胶囊档位） */
     public static boolean light() { return ChipThemeHelper.isChipLight(); }
     /** 胶囊/卡片底色（跟随用户设置的胶囊档位） */
@@ -43,8 +64,10 @@ public final class ChipUi {
             }
         }
         boolean light = light();
-        // 浅色档用玻璃选中底，深色档用加浓的深色
-        return light ? 0xB3FFFFFF : 0xCC14181F;
+        // 与 ChipThemeHelper.apply 一致：浅色档用玻璃选中底；
+        // 深色非设计档（含深灰磨砂）用实心强调色，
+        // 避免选中/未选中都是深灰而看不出区别。
+        return light ? 0xB3FFFFFF : DialogThemeHelper.accent(c);
     }
     /** 选中态文字：基于选中背景实际亮度取深字/白字，保证任何档位都清晰 */
     public static int onAccent(Context c) {

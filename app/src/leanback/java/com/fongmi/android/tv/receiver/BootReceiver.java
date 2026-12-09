@@ -16,6 +16,11 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null || !isBootAction(intent.getAction())) return;
+        // 开机即拉起 php 运行环境：不再等网络回调，识别到 php 源就立即启动。
+        try {
+            com.fongmi.android.tv.ui.lab.LabAutoStart.ensurePhpForSites(context.getApplicationContext());
+        } catch (Throwable ignored) {
+        }
         registerCallback();
     }
 
@@ -40,6 +45,16 @@ public class BootReceiver extends BroadcastReceiver {
 
         private void doJob() {
             LiveConfig.get().init().load();
+            // 开机后完整恢复实验室：进程恢复 + auto_install 安装 + auto_execute 启动（含 php 轻量服务器）
+            try {
+                com.fongmi.android.tv.ui.lab.LabAutoStart.start(App.get());
+            } catch (Throwable ignored) {
+            }
+            // php 站点探测仍单独保留（启动 php 运行时）
+            try {
+                com.fongmi.android.tv.ui.lab.LabAutoStart.ensurePhpForSites(App.get());
+            } catch (Throwable ignored) {
+            }
             ((ConnectivityManager) App.get().getSystemService(Context.CONNECTIVITY_SERVICE)).unregisterNetworkCallback(this);
         }
     }

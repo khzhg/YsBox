@@ -25,7 +25,9 @@ public class WordAdapter extends BaseDiffAdapter<Word.Data, WordAdapter.ViewHold
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterSearchWordBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        AdapterSearchWordBinding binding = AdapterSearchWordBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
+        com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(binding.text, 28f);
+        return new ViewHolder(binding);
     }
 
     @Override

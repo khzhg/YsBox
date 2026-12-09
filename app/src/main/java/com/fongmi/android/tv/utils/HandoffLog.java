@@ -10,12 +10,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 /**
  * 软件运行日志：分类/详情/搜索/播放/交接/错误。
- * 同时输出到 logcat（tag=RUNTIME）并追加写入 /storage/emulated/0/Download/Operit/runtime.log。
+ * 同时输出到 logcat（tag=RUNTIME）并追加写入 /storage/emulated/0/WebHTV/runtime.log。
  * 带大小上限：超过 MAX_BYTES 时保留最近一半，避免长期占用存储 / IO 变慢。
  */
 public final class HandoffLog {
     private static final String TAG = "RUNTIME";
-    private static final String DIR = "/storage/emulated/0/Download/Operit";
+    private static final String DIR = "/storage/emulated/0/WebHTV";
     private static final String FILE = DIR + "/runtime.log";
     private static final long MAX_BYTES = 512L * 1024L;   // 512KB 上限
     // SimpleDateFormat 非线程安全；日志可能来自多线程，用 ThreadLocal 避免并发错乱/异常

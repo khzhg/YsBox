@@ -5,6 +5,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -28,6 +31,7 @@ public abstract class BaseFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         isViewCreated = true;
+        applyStatusBarPadding(view);
         GroupHeaderUtil.apply(view);
         com.fongmi.android.tv.utils.IosSettingsTheme.apply(view);
         com.fongmi.android.tv.ui.dialog.ChipThemeHelper.applyRows(view, 14f);
@@ -37,6 +41,19 @@ public abstract class BaseFragment extends Fragment {
             lazyLoad();
             isDataLoaded = true;
         }
+    }
+
+    /** 需要避开状态栏的页面：设置页、搜索页、收藏页。显式给根布局加状态栏 top padding。 */
+    private void applyStatusBarPadding(@NonNull View view) {
+        String name = getClass().getSimpleName();
+        boolean need = name.startsWith("Setting") || name.equals("SearchFragment") || name.equals("CollectFragment");
+        if (!need) return;
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+            v.setPadding(v.getPaddingLeft(), top, v.getPaddingRight(), v.getPaddingBottom());
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(view);
     }
 
     private void lazyLoad() {

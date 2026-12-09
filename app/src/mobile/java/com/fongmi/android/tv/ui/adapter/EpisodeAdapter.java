@@ -208,6 +208,14 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
         holder.initView(mItems.get(position));
     }
 
+        /** 选集格子压低高度：ChipThemeHelper.apply(8f) 会把垂直 padding 设成 8dp，这里收窄到 5dp（左右不动）。 */
+    private void shrinkEpisodeHeight(android.widget.TextView text) {
+        int left = text.getPaddingLeft();
+        int right = text.getPaddingRight();
+        int v = com.fongmi.android.tv.utils.ResUtil.dp2px(5);
+        text.setPadding(left, v, right, v);
+    }
+
     @NonNull
     @Override
     public BaseEpisodeHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -215,6 +223,7 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
             AdapterEpisodeHoriBinding binding = AdapterEpisodeHoriBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
             if (detailMode) {
                 com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(binding.text, 8f);
+                shrinkEpisodeHeight(binding.text);
             }
             return new EpisodeHoriHolder(binding, listener);
         } else {
@@ -223,6 +232,7 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
             if (dialogMode) com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog.applyChip(binding.text);
             else if (autoWidth) com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(binding.text, 8f, false);
             else com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(binding.text, 8f);
+            if (!dialogMode) shrinkEpisodeHeight(binding.text);
             if (autoWidth && uniformChipW <= 0) {
                 // 首次创建时（此时 chip 主题/字号/内边距已就绪）算出统一宽度
                 uniformChipW = computeUniformChipW(binding.text);

@@ -350,6 +350,8 @@ public class FeedActivity extends AppCompatActivity {
             // 站源名：显示当前源名，点击弹换源（换源功能合并进站源名）
             h.line.setText(siteName);
             h.line.setOnClickListener(x -> showSourceDialog());
+            // 卡片胶囊文字超长时跑马灯滚动（marquee 需要 selected=true 才启动）
+            enableMarquee(h.line);
             // 默认封面：按分类取对应占位图，无封面/加载失败时显示
             int placeholder = getDefaultCover();
             String pic = v.getPic();
@@ -371,6 +373,13 @@ public class FeedActivity extends AppCompatActivity {
             // 分类 chip：显示当前分类名，点击弹该站分类列表切换
             h.categoryChip.setText(android.text.TextUtils.isEmpty(className) ? "分类" : className);
             h.categoryChip.setOnClickListener(x -> showCategoryDialog());
+            enableMarquee(h.categoryChip);
+        }
+
+        /** 让胶囊文字超长时跑马灯滚动：marquee 模式必须 selected=true 才启动。 */
+        private static void enableMarquee(android.widget.TextView tv) {
+            if (tv == null) return;
+            tv.setSelected(true);
         }
 
         private int getDefaultCover() {

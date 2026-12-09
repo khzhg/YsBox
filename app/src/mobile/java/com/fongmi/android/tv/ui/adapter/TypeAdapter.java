@@ -68,7 +68,8 @@ public class TypeAdapter extends RecyclerView.Adapter<TypeAdapter.ViewHolder> {
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         AdapterTypeBinding binding = AdapterTypeBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-        com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(binding.text, 28f);
+        // 顶部分类圆角 16dp（介于 8 偏方与 28 全圆之间）
+        com.fongmi.android.tv.ui.dialog.ChipThemeHelper.apply(binding.text, 16f);
         return new ViewHolder(binding);
     }
 

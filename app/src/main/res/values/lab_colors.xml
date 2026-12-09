@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 实验室配色（从 webhtv 移植，改为独立色值，不依赖宿主主题 token） -->
+    <color name="blue_500">#2196F3</color>
+    <color name="accent">#2196F3</color>
+
+    <color name="lab_surface">#E7E8EF</color>
+    <color name="lab_text_primary">#1A1C1E</color>
+    <color name="lab_text_secondary">#44474F</color>
+
+    <color name="webhtv_color_primary">#0B57D0</color>
+    <color name="webhtv_color_on_primary">#FFFFFF</color>
+    <color name="webhtv_color_on_surface">#1A1C1E</color>
+    <color name="webhtv_color_on_surface_variant">#44474F</color>
+    <color name="webhtv_color_surface_container_high">#E7E8EF</color>
+    <color name="webhtv_color_outline">#74777F</color>
+    <color name="webhtv_color_outline_variant">#C4C6CF</color>
+    <color name="webhtv_color_success">#146C2E</color>
+    <color name="webhtv_color_error">#B3261E</color>
+</resources>

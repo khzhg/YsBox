@@ -69,7 +69,7 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
             int chipW = currentChipW;
             int margin = ResUtil.dp2px(3);
             com.google.android.flexbox.FlexboxLayoutManager.LayoutParams flp =
-                    new com.google.android.flexbox.FlexboxLayoutManager.LayoutParams(chipW, ResUtil.dp2px(44));
+                    new com.google.android.flexbox.FlexboxLayoutManager.LayoutParams(chipW, ResUtil.dp2px(38));
             flp.setFlexShrink(0);
             flp.setFlexGrow(0);
             flp.setMargins(margin, margin, margin, margin);
