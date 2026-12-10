@@ -5,6 +5,8 @@ import android.text.TextUtils;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.GsonBuilder;
+import com.google.gson.Strictness;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -15,6 +17,14 @@ import java.util.List;
 import java.util.Map;
 
 public class Json {
+
+    private static final com.google.gson.Gson STRICT = new GsonBuilder().setStrictness(Strictness.STRICT).create();
+
+    /** 严格 JSON 解析（对齐上游），非法 JSON 直接抛异常 */
+    public static JsonElement strict(String value) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Value must be JSON");
+        return STRICT.fromJson(value, JsonElement.class);
+    }
 
     public static JsonElement parse(String json) {
         try {

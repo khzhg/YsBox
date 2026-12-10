@@ -175,6 +175,15 @@ public class Path {
         }
     }
 
+        public static String readOrThrow(InputStream is) throws IOException {
+        try (InputStream input = is; java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) bos.write(buffer, 0, read);
+            return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
     public static byte[] readToByte(File file) {
         try (FileInputStream is = new FileInputStream(file)) {
             return readToByte(is);
@@ -298,5 +307,26 @@ public class Path {
         } catch (IOException e) {
             return file;
         }
+    }
+
+    /** 对齐上游：删除文件（不存在时忽略） */
+    public static void deleteIfExists(File file) throws IOException {
+        if (!file.exists()) return;
+        if (!file.delete()) throw new IOException("Unable to delete " + file);
+    }
+
+    /** 对齐上游：设置可执行权限 */
+    public static File chmod(File file) {
+        try {
+            Os.chmod(file.getAbsolutePath(), 0777);
+        } catch (ErrnoException e) {
+            e.printStackTrace();
+        }
+        return file;
+    }
+
+    /** 对齐上游：检查剩余空间 */
+    public static void requireSpace(File file, long bytes) throws IOException {
+        if (bytes > 0 && available(file) < bytes) throw new IOException("Insufficient storage space");
     }
 }

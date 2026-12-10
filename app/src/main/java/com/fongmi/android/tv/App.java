@@ -78,6 +78,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
         Init.set(base);
+        com.github.catvod.Runtime.set(base);
     }
 
     @Override

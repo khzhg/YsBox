@@ -107,6 +107,16 @@ public class OkHttp {
         return redirect ? client(timeout) : noRedirect(timeout);
     }
 
+    /** 对齐上游：把 Auth.Context 应用到请求（认证重定向场景） */
+    static Request applyAuth(Request request, com.github.catvod.utils.Auth.Context auth) {
+        String authorization = request.header(com.google.common.net.HttpHeaders.AUTHORIZATION);
+        java.util.Map<String, String> headers = authorization == null ? java.util.Map.of() : java.util.Map.of(com.google.common.net.HttpHeaders.AUTHORIZATION, authorization);
+        String url = auth.getUrl(request.url().toString(), headers);
+        Request.Builder builder = request.newBuilder().url(url).tag(com.github.catvod.utils.Auth.Context.class, auth);
+        auth.getHeaders(url, headers).forEach(builder::header);
+        return builder.build();
+    }
+
     public static String string(String url) {
         if (!url.startsWith("http")) return "";
         try (Response res = newCall(url).execute()) {
