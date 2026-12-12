@@ -133,6 +133,11 @@ public class BrowseTree {
         browseResultMap.put(mediaId, result);
     }
 
+    /** 跨包回写已解析结果（预载流程会把 consume 掉的结果补回，避免换集时丢失）。 */
+    public static void putBrowseResultPublic(@NonNull String mediaId, @NonNull Result result) {
+        browseResultMap.put(mediaId, result);
+    }
+
     static int wrapIndex(int current, int delta, int count) {
         return ((current + delta) % count + count) % count;
     }

@@ -6,7 +6,7 @@ public class PreloadSetting {
 
     public static final int MIN_THREADS = 1;
     public static final int MAX_THREADS = 100;
-    public static final int DEFAULT_THREADS = 5;
+    public static final int DEFAULT_THREADS = 10;
     public static final int MIN_SIZE_MB = 128;
     public static final int MAX_SIZE_MB = 4096;
     public static final int STEP_SIZE_MB = 128;

@@ -612,15 +612,22 @@ public class HkHttpHelper {
         // 8.83：headers 逐条装配（smali:239-243 原为 check-cast；扫查待裁 21 改安全
         // 取值：键/值非 String 的条目跳过，不再一条畸形头打死整条请求）
         Headers.Builder hb = new Headers.Builder();
+        boolean hasUa = false;
         if (headers != null && !headers.isEmpty()) {
             for (Object o : headers.entrySet()) {
                 Map.Entry e = (Map.Entry) o;
                 String hk = asString(e.getKey());
                 String hv = asString(e.getValue());
                 if (hk == null || hv == null) continue;
+                if ("User-Agent".equalsIgnoreCase(hk)) hasUa = true;
                 hb.add(hk, hv);
             }
         }
+        // 修复 403：规则没显式写 UA 时，这里原样交给 OkHttp，实际发出的是
+        // "okhttp/4.10.0"，星芽等站点按 UA 直接回 403 Forbidden（真机日志实证：
+        // fetch non2xx host=qcapp.xingya.com.cn code=403 ua=okhttp/4.10.0
+        // cookies=0）。未带 UA 时统一补移动端 UA，与页面直取路径口径一致。
+        if (!hasUa) hb.set("User-Agent", HkUaEnum.MOBILE.getContent());
         rb.headers(hb.build());
         // 8.83：request.retryCount(0) 是 OkGo 层面的重试；okhttp3 默认对连接失败做一次透明重试，
         // 此处不派生 client 去关（行为差异见 notes）。

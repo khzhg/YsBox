@@ -25,8 +25,14 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
+import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 调试悬浮窗。UI 对齐参考版：
@@ -434,7 +440,10 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         try {
             if (root != null && windowManager != null) {
                 if (root instanceof FrameLayout) root.setBackground(round(0xFF1565C0, dp(10)));
-                windowManager.updateViewLayout(root, params);
+                // expand() 会先 removeView 再新建 root，此时 root 尚未 addView（父类为空），
+                // 对未 attach 的 view 调 updateViewLayout 会抛 "not attached to window manager"。
+                // params 字段本身已被本方法更新，随后 addView(root, params) 会直接用新参数。
+                if (root.getParent() != null) windowManager.updateViewLayout(root, params);
             }
         } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
     }
@@ -629,7 +638,7 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                     // 当前是"全部展开"，点单条视为收敛到这一条
                     expandAll = false;
                     expanded.clear();
-                    if (expandBtn != null) expandBtn.setText("\u5c55\u5f00\u5168\u90e8");
+                    if (expandBtn != null) expandBtn.setText("\u5c55\u5f00");
                 }
                 if (expanded.contains(position)) expanded.remove(position);
                 else expanded.add(position);
@@ -804,14 +813,15 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         foot.setBackgroundColor(C_FOOT_BG);
         foot.setPadding(dp(6), 0, dp(6), 0);
 
-        foot.addView(action(context, "\u590d\u5236\u5168\u90e8", C_ACTION, v -> copyAll()), actionLp());
-
+        foot.addView(action(context, "\u590d\u5236", C_ACTION, v -> copyAll()), actionLp());
+        // 导出：把当前 Tab / 过滤结果写到文件，便于无电脑时抓取完整日志
+        foot.addView(action(context, "\u5bfc\u51fa", C_ACTION, v -> exportLog()), actionLp());
         // 列表 / 文本切换：列表是卡片态（可展开 + 单条复制），
         // 文本是原来的整块等宽文本（长按选中、整体复制方便）
         foot.addView(action(context, listMode ? "\u5217\u8868" : "\u6587\u672c", C_ACTION,
                 v -> switchViewMode(), tv -> viewModeBtn = tv), actionLp());
 
-        expandBtn = action(context, "\u5c55\u5f00\u5168\u90e8", C_ACTION, v -> {
+        expandBtn = action(context, "\u5c55\u5f00", C_ACTION, v -> {
             // 按当前视图分发：
             // 列表模式 → 摊开 / 收回所有卡片；
             // 文本模式 → 取消截断（完整折行）/ 回到单行截断。
@@ -820,12 +830,12 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
                 if (cardAdapter == null) return;
                 boolean all = !cardAdapter.isAllExpanded();
                 cardAdapter.setAllExpanded(all);
-                expandBtn.setText(all ? "\u6536\u8d77\u5168\u90e8" : "\u5c55\u5f00\u5168\u90e8");
+                expandBtn.setText(all ? "\u6536\u8d77" : "\u5c55\u5f00");
             } else {
                 textSingleLine = !textSingleLine;
                 applyTextMode();
                 refresh();
-                expandBtn.setText(textSingleLine ? "\u5c55\u5f00\u5168\u90e8" : "\u6536\u8d77\u5168\u90e8");
+                expandBtn.setText(textSingleLine ? "\u5c55\u5f00" : "\u6536\u8d77");
             }
         });
         foot.addView(expandBtn, actionLp());
@@ -851,9 +861,9 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         applyTextMode();
         // 切回列表模式时，按钮文案要回到卡片的状态
         if (listMode && expandBtn != null && cardAdapter != null) {
-            expandBtn.setText(cardAdapter.isAllExpanded() ? "\u6536\u8d77\u5168\u90e8" : "\u5c55\u5f00\u5168\u90e8");
+            expandBtn.setText(cardAdapter.isAllExpanded() ? "\u6536\u8d77" : "\u5c55\u5f00");
         } else if (!listMode && expandBtn != null) {
-            expandBtn.setText(textSingleLine ? "\u5c55\u5f00\u5168\u90e8" : "\u6536\u8d77\u5168\u90e8");
+            expandBtn.setText(textSingleLine ? "\u5c55\u5f00" : "\u6536\u8d77");
         }
     }
 
@@ -999,6 +1009,33 @@ public class DebugFloatWindow implements DebugLogBus.Listener {
         ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm == null) return;
         cm.setPrimaryClip(ClipData.newPlainText("debug_log", sb.toString()));
+    }
+
+    /** 导出当前 Tab/过滤后的日志到 /storage/emulated/0/YsBox/debug/（与配置同目录，方便找）。 */
+    private void exportLog() {
+        if (host == null) return;
+        StringBuilder sb = new StringBuilder();
+        List<DebugLogBus.Entry> list = DebugLogBus.get().filtered(type, keyword);
+        for (DebugLogBus.Entry e : list) sb.append(e.line()).append('\n');
+        if (sb.length() == 0) {
+            Toast.makeText(host, "当前没有可导出的日志", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            File dir = new File("/storage/emulated/0/YsBox", "debug");
+            if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("mkdir failed");
+            String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+            File file = new File(dir, "debug_" + stamp + ".txt");
+            FileOutputStream out = new FileOutputStream(file);
+            try {
+                out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+            } finally {
+                out.close();
+            }
+            Toast.makeText(host, "已导出: " + file.getAbsolutePath(), Toast.LENGTH_LONG).show();
+        } catch (Throwable e) {
+            Toast.makeText(host, "导出失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override

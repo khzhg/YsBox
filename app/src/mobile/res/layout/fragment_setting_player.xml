@@ -64,6 +64,7 @@
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/decode"
                 android:layout_width="match_parent"

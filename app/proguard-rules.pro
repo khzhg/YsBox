@@ -133,3 +133,16 @@
 # EventBus
 -keep class org.greenrobot.eventbus.** { *; }
 -keepclassmembers class * { @org.greenrobot.eventbus.Subscribe <methods>; }
+
+# ---- 迅雷插件化（P0/P2）----
+# ThunderEngines 用 Class.forName 反射探测实现，必须保留类名
+-keep class com.fongmi.android.tv.player.extractor.thunder.** { *; }
+-keep class com.ysbox.thunder.** { *; }
+-keep interface com.ysbox.thunder.IThunderService { *; }
+
+# ---- MPV JNI bridge（内置 so，类名/方法名不可混淆）----
+-keep class is.xyz.mpv.MPVLib { *; }
+-keep class is.xyz.mpv.MPVLib$* { *; }
+-keep,allowobfuscation class androidx.media3.mpvplayer.MpvPlayer { *; }
+-keep,allowobfuscation class androidx.media3.mpvplayer.MpvPlayer$* { *; }
+-keep,allowobfuscation class com.fongmi.android.tv.player.engine.MpvPlayerEngine { *; }

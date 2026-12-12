@@ -33,5 +33,5 @@ include ':app'
 include ':catvod'
 include ':chaquo'
 include ':quickjs'
-include ':thunder'
+include ':thunder-plugin'
 rootProject.name = "TV"

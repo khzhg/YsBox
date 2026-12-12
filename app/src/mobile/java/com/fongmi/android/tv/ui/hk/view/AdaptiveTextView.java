@@ -38,10 +38,30 @@ public class AdaptiveTextView extends AppCompatTextView {
     public AdaptiveTextView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs);
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.AdaptiveTextView);
-        mOperateType = a.getInt(2, 1);
-        mLineSpaceLowerLimit_PX = (int) a.getDimension(1, -1.0f);
-        mMaxLineNumLowerLimit = a.getInt(0, 1);
-        a.recycle();
+        try {
+            // operateType 在布局里是字符串枚举（changeLinesAndHeight / changeLines / changeLineHeight），
+            // 但 styleable 下标 2 直接 getInt 会抛 NumberFormatException（8.83 资源是 enum，
+            // 咱家 attrs 没声明 format，TypedArray 里存的是原始字符串）。按名解析，读不到保持默认。
+            try {
+                String op = a.getString(2);
+                if (op != null) {
+                    op = op.trim();
+                    if ("changeLinesAndHeight".equals(op)) mOperateType = 3;
+                    else if ("changeLineHeight".equals(op) || "changeLineSpace".equals(op)) mOperateType = 2;
+                    else if ("changeLines".equals(op)) mOperateType = 1;
+                    else {
+                        // 也兼容已经写成数字的情况
+                        try { mOperateType = Integer.parseInt(op); } catch (NumberFormatException ignored) { }
+                    }
+                } else {
+                    // 没有字符串时再尝试当 int 读（真枚举资源场景）
+                    mOperateType = a.getInt(2, mOperateType);
+                }
+            } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+            mLineSpaceLowerLimit_PX = (int) a.getDimension(1, -1.0f);
+            mMaxLineNumLowerLimit = a.getInt(0, 1);
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        finally { a.recycle(); }
     }
 
     private void doAdjustTextView() {

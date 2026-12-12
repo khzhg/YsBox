@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:tint="?attr/colorControlNormal"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- 小程序：圆角外框 + 2x2 内部格子（一眼区别于点播/直播/设置） -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M180,120L780,120Q860,120 860,200L860,760Q860,840 780,840L180,840Q100,840 100,760L100,200Q100,120 180,120ZM180,200Q140,200 140,240L140,720Q140,760 180,760L780,760Q820,760 820,720L820,240Q820,200 780,200L180,200Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M280,320L400,320Q420,320 420,340L420,440Q420,460 400,460L280,460Q260,460 260,440L260,340Q260,320 280,320Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M560,320L680,320Q700,320 700,340L700,440Q700,460 680,460L560,460Q540,460 540,440L540,340Q540,320 560,320Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M280,540L400,540Q420,540 420,560L420,660Q420,680 400,680L280,680Q260,680 260,660L260,560Q260,540 280,540Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M600,570L620,570L620,540L660,540L660,570L690,570L690,610L660,610L660,640L620,640L620,610L590,610L590,570Z" />
+</vector>

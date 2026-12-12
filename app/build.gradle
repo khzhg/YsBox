@@ -28,6 +28,7 @@ android {
         versionName "1.0.0"
         // 仅保留中/繁体 + 默认 values，裁掉 AAR 自带的 79 种语言资源（节省 ~1MB）
         
+        buildConfigField "String", "MPV_NATIVE_SOURCES", "\"mpv-jni-ffmpeg-shared-v1\""
         buildConfigField "String", "UI_CHANNEL", "\"mobile\""
         javaCompileOptions {
             annotationProcessorOptions {
@@ -53,12 +54,19 @@ android {
         main {
             java.srcDirs += ['src/shared/java', 'src/mobile/java', 'src/leanback/java']
             res.srcDirs += ['src/shared/res', 'src/mobile/res', 'src/leanback/res']
+            // 迅雷 native 已迁到独立插件 APK（thunder-plugin，AIDL 跨进程）。
+            // LocalThunderEngine 仍引用 com.xunlei.*，主包里已不再携带 thunder-release.aar，
+            // 因此把它排除出主包编译；源码保留在仓库，需要内置版时可临时放开。
+            java.exclude 'com/fongmi/android/tv/player/extractor/thunder/LocalThunderEngine.java'
         }
     }
 
     buildFeatures {
         buildConfig = true
         viewBinding = true
+        // 迅雷插件跨进程接口 IThunderService 以手写 Binder Proxy/Stub 实现，
+        // 不启用 aidl 编译任务（构建机 aidl 二进制 SIGILL，见 IThunderService.java 头注释）。
+        aidl = false
     }
 
     signingConfigs {
@@ -98,12 +106,16 @@ android {
             // 但 APK 体积能少一截（本项目仅 mpv/ffmpeg 就 40MB+）
             useLegacyPackaging = true
         }
+        // YsBox 的 6MB quickjs so 已放到 jniLibs，优先于 wrapper-android aar 自带的旧 so
+        pickFirsts += ['**/libquickjs-android-wrapper.so']
     }
 
     configurations.configureEach {
         exclude group: 'stax', module: 'stax-api'
         exclude group: 'xpp3', module: 'xpp3'
         exclude group: 'com.android.support'
+        // media3 全量改用 YsBox 自带的本地 aar，排除远程 androidx.media3 避免类重复
+        exclude group: 'androidx.media3'
         resolutionStrategy {
             force libs.okhttp
             eachDependency { details ->

@@ -32,7 +32,7 @@
                 android:id="@+id/tunnel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="0dp"
                 android:background="@drawable/shape_item"
                 android:tag="chip_row"
                 android:orientation="horizontal">
@@ -60,7 +60,7 @@
                 android:id="@+id/audioPassThrough"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="0dp"
                 android:background="@drawable/shape_item"
                 android:tag="chip_row"
                 android:orientation="horizontal">
@@ -88,7 +88,7 @@
                 android:id="@+id/audioPrefer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="0dp"
                 android:background="@drawable/shape_item"
                 android:tag="chip_row"
                 android:orientation="horizontal">
@@ -116,7 +116,7 @@
                 android:id="@+id/videoPrefer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="0dp"
                 android:background="@drawable/shape_item"
                 android:tag="chip_row"
                 android:orientation="horizontal">
@@ -144,7 +144,7 @@
                 android:id="@+id/aac"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="0dp"
                 android:background="@drawable/shape_item"
                 android:tag="chip_row"
                 android:orientation="horizontal">
@@ -172,7 +172,7 @@
                 android:id="@+id/dolbyVisionOutput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="0dp"
                 android:background="@drawable/shape_item"
                 android:tag="chip_row"
                 android:orientation="horizontal">
@@ -195,6 +195,13 @@
                     tools:text="Auto" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
+            <!-- MPV 专属设置容器：仅引擎为 MPV 时由代码 inflate -->
+            <FrameLayout
+                android:id="@+id/mpvSettingContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
 
         </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.core.widget.NestedScrollView>

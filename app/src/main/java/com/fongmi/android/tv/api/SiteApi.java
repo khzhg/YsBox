@@ -227,6 +227,8 @@ public class SiteApi {
     }
 
     public static HkRouter getHkRouter(String title) throws Exception {
+        com.fongmi.android.tv.utils.HandoffLog.log("hkRouter.get title=%s", title);
+        if (!android.text.TextUtils.isEmpty(title)) com.github.catvod.utils.Prefers.put("hk_last_router_title", title);
         Future<HkRouter> f = acquireHkRouterFuture(title);
         try {
             HkRouter router = f.get(30, TimeUnit.SECONDS);
@@ -309,16 +311,49 @@ public class SiteApi {
     @NonNull
     private static Result hkDetailContent(@NonNull String key, @NonNull String id) throws Exception {
         String title = key.substring(HkDetailBridge.KEY_PREFIX.length());
+        com.fongmi.android.tv.utils.HandoffLog.log("hkDetail title=%s id=%s", title, id);
         HkRule rule = HkRuleManager.get().getRule(title);
         if (rule == null) throw new IllegalStateException("hk rule missing: " + title);
         HkItem item = new HkItem("", id, "", "");
         HkDetail detail = getHkRouter(title).detail(id, item, false);
-        return Result.vod(HkDetailBridge.toVod(rule, id, detail));
+        com.fongmi.android.tv.bean.Vod vod = HkDetailBridge.toVod(rule, id, detail);
+        // 小程序短剧/直链兜底：点条目传进来的 id 本身就是可播放媒体直链（mp4/m3u8 等），
+        // 规则 detail() 解析不出选集（flags 为空）→ 没有选集就不会发起播放 → 黑屏。
+        // 这种情况把 id 本身构造为唯一一集，走正常选集→hkPlayerContent 起播。
+        if ((vod.getFlags() == null || vod.getFlags().isEmpty()) && isMediaDirectUrl(id)) {
+            com.fongmi.android.tv.bean.Flag flag = com.fongmi.android.tv.bean.Flag.create("默认");
+            com.fongmi.android.tv.bean.Episode ep = com.fongmi.android.tv.bean.Episode.create("第1集", id);
+            ep.setNumberName(true);
+            flag.getEpisodes().add(ep);
+            java.util.List<com.fongmi.android.tv.bean.Flag> flags = new java.util.ArrayList<>();
+            flags.add(flag);
+            vod.setFlags(flags);
+            if (android.text.TextUtils.isEmpty(vod.getName())) vod.setName("短剧");
+        }
+        return Result.vod(vod);
+    }
+
+    /** id 本身是不是可直接播放的媒体直链（mp4/m3u8/mkv 等，含带签名参数的 URL）。 */
+    private static boolean isMediaDirectUrl(String url) {
+        if (url == null) return false;
+        String s = url.trim().toLowerCase();
+        int q = s.indexOf('?');
+        String path = q >= 0 ? s.substring(0, q) : s;
+        for (String ext : new String[]{".mp4", ".m3u8", ".mkv", ".mov", ".webm", ".ts", ".avi", ".flv", ".mp3", ".m4a"}) {
+            if (path.endsWith(ext)) return true;
+        }
+        return false;
     }
 
     @NonNull
     private static Result hkPlayerContent(@NonNull String key, @NonNull String flag, @NonNull String id) throws Exception {
         String title = key.substring(HkDetailBridge.KEY_PREFIX.length());
+        if (title.isEmpty()) {
+            String msg = "hk rule missing: empty rule title";
+            SpiderDebug.log("player", msg);
+            throw new IllegalStateException(msg);
+        }
+        com.fongmi.android.tv.utils.HandoffLog.log("hkPlay title=%s flag=%s id=%s", title, flag, id);
         HkRouter router = getHkRouter(title);
         HkPlay play = router.play(id);
         int line = HkRouter.lineIndex(title, id);
@@ -332,6 +367,7 @@ public class SiteApi {
         result.setKey(key);
         if (HkRouter.isP2pPlayLink(play.getUrl(line))) result.setUrl(Source.get().fetch(result));
         SpiderDebug.log("player", "hk play resolved: %s", result.getUrl());
+        com.fongmi.android.tv.utils.HandoffLog.log("hkPlay resolved url=%s", result.getUrl());
         return result;
     }
 

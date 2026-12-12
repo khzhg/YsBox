@@ -277,7 +277,9 @@ protected void initEvent() {
         LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMarginEnd(ResUtil.dp2px(8));
         button.setLayoutParams(params);
-        button.setText(group);
+        // 显示去掉 [] 方括号，内部 group 标识保持 [xxx] 不变（inGroup 过滤依赖该格式）
+        button.setText(group.startsWith("[") && group.endsWith("]") && group.length() > 2
+                ? group.substring(1, group.length() - 1) : group);
         button.setSingleLine(true);
         button.setAllCaps(false);
         button.setMinWidth(0);

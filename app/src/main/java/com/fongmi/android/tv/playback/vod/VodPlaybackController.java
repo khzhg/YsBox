@@ -445,6 +445,9 @@ public class VodPlaybackController {
         try {
             com.fongmi.android.tv.App.post(() -> {
                 preloadFailedRetry.remove(id);
+                // 延时 1.5s 内用户可能已退出/换源，flags 被清空；此时 getFlag() 会
+                // 因空列表 get(0) 崩溃（IndexOutOfBounds）。异步任务必须先检查。
+                if (!state.hasFlags()) return;
                 if (state.isEpisodePreloaded(episode) || state.isEpisodePreloading(episode)) return;
                 state.beginEpisodePreload(episode);
                 host.requestPreload(VodPlayRequest.create(host.getVodKey(), state.getFlag(), episode));

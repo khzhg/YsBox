@@ -223,14 +223,24 @@ public class LabProxyTestDialog extends Dialog {
         @Override
         public void onBindViewHolder(@NonNull VH h, int pos) {
             ProxyItem r = items.get(pos);
+            // 与弹窗其它文字同源：按弹窗实际底色明暗取色（浅底深字 / 深底白字），避免黑底黑字
+            android.content.Context ic = h.itemView.getContext();
+            int dlgBg = ChipThemeHelper.cardColor(ic);
+            boolean light = (0.299 * android.graphics.Color.red(dlgBg) + 0.587 * android.graphics.Color.green(dlgBg) + 0.114 * android.graphics.Color.blue(dlgBg)) > 150
+                    && android.graphics.Color.alpha(dlgBg) > 0x80;
+            h.name.setTextColor(light ? 0xFF1A1C1E : 0xFFFFFFFF);
             h.name.setText(r.name);
             boolean isSel = r.name.equals(selected);
+            // 状态色同样按弹窗背景明暗取值，避免深底上的暗绿/暗红被看成黑字
+            int greenSel = light ? 0xFF2E7D32 : 0xFF81C784;
+            int greenDim = light ? 0xFF5A7A4A : 0xFFA5D6A7;
+            int red     = light ? 0xFFB00020 : 0xFFEF9A9A;
             if (r.ok) {
                 h.status.setText(r.latency + " ms" + (isSel ? "  ✓使用" : ""));
-                h.status.setTextColor(isSel ? 0xFF2E7D32 : 0xFF5A7A4A);
+                h.status.setTextColor(isSel ? greenSel : greenDim);
             } else {
                 h.status.setText(r.latency >= 0 ? "失败 " + r.latency + " ms" : "不可用");
-                h.status.setTextColor(0xFFB00020);
+                h.status.setTextColor(red);
             }
             h.itemView.setOnClickListener(v -> {
                 // 手动选择：即使失败也允许选（用户可能知道该代理配合其它设置可用）

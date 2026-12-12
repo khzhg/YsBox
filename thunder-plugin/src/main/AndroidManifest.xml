@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!--
+      signature 级自定义权限：只有同一签名的应用（即官方主 app）才能绑定本服务，
+      防止第三方 APK 白嫖迅雷下载能力。
+      同签名的应用在安装时由系统自动授予，无需运行时申请。
+    -->
+    <permission
+        android:name="com.ysbox.thunder.permission.BIND"
+        android:protectionLevel="signature" />
+
+    <application
+        android:name=".PluginApp"
+        android:allowBackup="false"
+        android:hasCode="true"
+        android:label="迅雷下载插件"
+        android:requestLegacyExternalStorage="true"
+        android:usesCleartextTraffic="true">
+
+        <service
+            android:name=".ThunderService"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="com.ysbox.thunder.permission.BIND"
+            android:process=":engine" />
+
+    </application>
+
+</manifest>

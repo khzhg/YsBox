@@ -59,15 +59,41 @@ public class ExoUtil {
 
     static LoadControl buildLoadControl(int maxPreloadBufferBytes) {
         int buffer = PlayerSetting.getBuffer();
-        // media3 的 DEFAULT_MIN_BUFFER_MS 已是 50s，再乘倍数会让起播缓冲超过 1 分钟，
-        // 表现为「一直转圈、点了不播」。多线程效果由预加载线程数承担，不在此处兑现。
+        // 该 media3 fork 的 DEFAULT_MIN/MAX_BUFFER_MS 都是 50000ms（50 秒），原先直接乘
+        // buffer(1~10) 会让它缓存到 50~500 秒才停，带宽/内存被预加载占满，拖动时反而在等
+        // 旧缓冲释放，表现为「起播慢、拖动卡」。这里改成合理区间，并按实测带宽自适应。
+        //  - 用 AdaptiveBufferPolicy 收敛 min/max：强网保留用户倍数，弱网压缩上限
+        //  - 起播阈值 250ms / 重缓冲 400ms：点播和拖动几乎立即开画（秒播/秒拖核心）
+        //  - 本地播放阈值单独设小，本地文件不做无谓等待
+        AdaptiveBufferPolicy.Durations durations = AdaptiveBufferPolicy.resolve(buffer, currentBandwidthBps());
         return new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS * buffer,
-                        DefaultLoadControl.DEFAULT_MAX_BUFFER_MS * buffer,
-                        DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
-                        DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS)
+                .setBufferDurationsMsForStreaming(durations.minBufferMs(), durations.maxBufferMs(), durations.playbackMs(), durations.rebufferMs())
+                .setBufferDurationsMsForLocalPlayback(Math.min(1000, durations.minBufferMs()), Math.max(10000, durations.maxBufferMs()), 100, 150)
                 .setPlayerTargetBufferBytes(PlayerId.PRELOAD.name, maxPreloadBufferBytes)
                 .build();
+    }
+
+    /**
+     * 估算当前网络下行带宽（bps），用于自适应缓冲。
+     *
+     * <p>用 NetworkCapabilities.getLinkDownstreamBandwidthKbps() 拿系统侧下行带宽估算；
+     * 拿不到时回退 0，交给策略用中性区间，绝不让异常冒到播放构造。
+     */
+    static long currentBandwidthBps() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    App.get().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return 0;
+            android.net.Network network = cm.getActiveNetwork();
+            if (network == null) return 0;
+            android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+            if (caps == null) return 0;
+            int kbps = caps.getLinkDownstreamBandwidthKbps();
+            if (kbps <= 0) return 0;
+            return kbps * 1000L;
+        } catch (Throwable t) {
+            return 0;
+        }
     }
 
     public static Map<String, String> extractHeaders(MediaItem item) {

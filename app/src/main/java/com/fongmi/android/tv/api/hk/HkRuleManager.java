@@ -71,7 +71,16 @@ public class HkRuleManager {
      * 用 find() 而非 matches()，从任意文本中提取口令子串。
      */
     private static final Pattern CLOUD_CODE_FIND =
-            Pattern.compile("云([1-9]|10)oooole/\\S+");
+            Pattern.compile("云([1-9]|10)oooole/?\\S+");
+    /** 粘连口令归一：分享文本里常有「云7ooooleqctf/x/y」这种 oooole 后漏斜杠的写法，
+     *  提取后补回斜杠，下游各通道仍按带斜杠的规范形解析。 */
+    private static String normalizeCloudCode(String raw) {
+        int i = raw.indexOf("oooole");
+        if (i < 0) return raw;
+        int j = i + "oooole".length();
+        if (j < raw.length() && raw.charAt(j) != '/') return raw.substring(0, j) + "/" + raw.substring(j);
+        return raw;
+    }
     private static final String TEXTDB_API_UPDATE = "https://api.textdb.online/update/";
     private static final String TEXTDB_GET = "https://textdb.online/";
     private static final String PASTEME_API = "https://pasteme.tyrantg.com/api/getContent/";
@@ -238,13 +247,46 @@ public class HkRuleManager {
         }
         HkRule rule;
         try {
-            rule = new Gson().fromJson(t, HkRule.class);
+            // 先收敛 HkRule String 型字段的非串值（对象/数组→JSON 文本，数字/布尔→串），
+            // 与海阔原版 fastJson parseString 口径一致：字段是数字/对象也不整单失败
+            JsonElement el = JsonParser.parseString(t);
+            if (el != null && el.isJsonObject()) coerceRuleStringFields(el.getAsJsonObject());
+            rule = new Gson().fromJson(el == null ? t : el.toString(), HkRule.class);
         } catch (Exception e) {
             throw new IllegalArgumentException("规则 JSON 解析失败：" + e.getMessage());
         }
         if (rule == null) throw new IllegalArgumentException("规则 JSON 解析失败");
         rule.validate();
         return rule;
+    }
+
+    /** 把 JSON 对象里 HkRule 的 String 型字段的非串值收敛成串：
+     *  对象/数组→官形 JSON 文本，数字→parseString 词形，布尔→"true"/"false"；
+     *  字符串与 null 原样不动（与海阔 fastJson parseString 口径一致）。 */
+    private static void coerceRuleStringFields(JsonObject obj) {
+        for (java.lang.reflect.Field f : HkRule.class.getDeclaredFields()) {
+            if (f.getType() != String.class) continue;
+            if (f.isAnnotationPresent(com.google.gson.annotations.JsonAdapter.class)) continue;
+            com.google.gson.annotations.SerializedName sn =
+                    f.getAnnotation(com.google.gson.annotations.SerializedName.class);
+            String name = sn != null ? sn.value() : f.getName();
+            if (!obj.has(name)) continue;
+            JsonElement v = obj.get(name);
+            if (v == null || v.isJsonNull()) continue;
+            if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()) continue;
+            if (v.isJsonObject() || v.isJsonArray()) {
+                obj.addProperty(name, v.toString());
+            } else if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isNumber()) {
+                String raw = v.getAsString();
+                if (raw.indexOf('.') >= 0 || raw.indexOf('e') >= 0 || raw.indexOf('E') >= 0) {
+                    obj.addProperty(name, Double.toString(Double.parseDouble(raw)));
+                } else {
+                    obj.addProperty(name, raw);
+                }
+            } else {
+                obj.addProperty(name, v.getAsString());
+            }
+        }
     }
 
     /**
@@ -656,7 +698,7 @@ public class HkRuleManager {
         if (text == null || text.isEmpty()) return out;
         Matcher m = CLOUD_CODE_FIND.matcher(text);
         while (m.find()) {
-            String code = m.group();
+            String code = normalizeCloudCode(m.group());
             if (!out.contains(code)) out.add(code);
         }
         return out;
@@ -682,7 +724,7 @@ public class HkRuleManager {
         // 先从文本中提取口令子串（兼容"云6oooole/xxxxxx/xxx 小程序：yyy"这类带后缀的输入）
         Matcher f = CLOUD_CODE_FIND.matcher(code);
         if (!f.find()) throw new IllegalArgumentException("不是有效的云口令（需云1~云10开头）");
-        String raw = f.group();
+        String raw = normalizeCloudCode(f.group());
         Matcher m = CLOUD_CODE_PATTERN.matcher(raw);
         if (!m.matches()) throw new IllegalArgumentException("不是有效的云口令（需云1~云10开头）");
         String version = m.group(1);
@@ -712,7 +754,7 @@ public class HkRuleManager {
         try {
             Matcher f = CLOUD_CODE_FIND.matcher(code);
             if (!f.find()) return null;
-            Matcher m = CLOUD_CODE_PATTERN.matcher(f.group());
+            Matcher m = CLOUD_CODE_PATTERN.matcher(normalizeCloudCode(f.group()));
             if (!m.matches()) return null;
             String version = m.group(1);
             String path = m.group(2);

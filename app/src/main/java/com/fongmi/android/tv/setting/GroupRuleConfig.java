@@ -34,8 +34,8 @@ public final class GroupRuleConfig {
         items.add(GroupRule.builtin(BUILTIN_PIPE, "竖线后缀", "(?i)(?:[|｜])\\s*([^|｜]+?)\\s*$", false));
         items.add(GroupRule.builtin(BUILTIN_BOX, "框线分隔", "(?i)┆\\s*([^┆]+)\\s*$", false));
         items.add(GroupRule.builtin(BUILTIN_BULLET, "圆点后缀", "(?i)(?:[•·])\\s*([^•·]+?)\\s*$", false));
-        // 第5条：连字符/冒号后缀（如“站名 - 1080P”“站名：高清”），广泛覆盖主流站点命名
-        items.add(GroupRule.builtin(BUILTIN_DASH, "连字符/冒号后缀", "(?i)(?:[\u2013\u2014\\-]|[:：])\\s*([^\u2013\u2014\\-:：]+?)\\s*$", false));
+        // 第5条：匹配 | 标签（对齐分组规则面板图3），从竖线分隔的站名中提取标签
+        items.add(GroupRule.builtin(BUILTIN_DASH, "匹配 | 标签", "(?i)\\s*[丨|]\\s*([^丨|\\s]+)", false));
         return items;
     }
 

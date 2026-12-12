@@ -284,6 +284,7 @@ public final class LabEnv {
     }
 
     public static boolean installed(Context context, LabModels.Item item) {
+        if (LabApkPlugin.isApk(item)) return LabApkPlugin.installed(context, item);
         if (isRootfs(item)) {
             return usableRootfs(new File(packageRoot(context, item), "rootfs"));
         }

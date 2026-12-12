@@ -31,6 +31,27 @@ public class DramaPlayerActivity extends VideoActivity {
         startInternal(activity, key, id, name, pic, adoptPlayback, false, qualityJson);
     }
 
+    /** 小程序从详情页进短剧：携带已解析好的选集，走 hk 直达起播链路。 */
+    public static void start(Activity activity, String key, String id, String name, String pic, boolean adoptPlayback, String qualityJson,
+                             String hkEpisodesJson, String hkLine, String hkRule, int hkEpisodeIdx) {
+        Intent intent = new Intent(activity, DramaPlayerActivity.class);
+        intent.putExtra("name", name);
+        intent.putExtra("pic", pic);
+        intent.putExtra("key", key);
+        intent.putExtra("id", id);
+        intent.putExtra("short_drama", true);
+        intent.putExtra("adopt_playback", adoptPlayback);
+        if (qualityJson != null && !qualityJson.isEmpty()) intent.putExtra("sd_quality_json", qualityJson);
+        // 小程序选集直达参数：始终走 playHkDirect 构建选集 state。
+        // 接管时 playHkDirect 内部只选集不起播（由 adopt_playback 判定），复用共享播放器实现无缝。
+        intent.putExtra("hk_direct_play", true);
+        intent.putExtra("hk_episodes", hkEpisodesJson);
+        intent.putExtra("hk_line", hkLine);
+        intent.putExtra("hk_rule", hkRule);
+        intent.putExtra("hk_episode_idx", hkEpisodeIdx);
+        activity.startActivity(intent);
+    }
+
     /** 从短剧 feed 进入：带画质数据 */
     public static void startFromFeed(Activity activity, String key, String id, String name, String pic, String qualityJson) {
         startInternal(activity, key, id, name, pic, true, true, qualityJson);

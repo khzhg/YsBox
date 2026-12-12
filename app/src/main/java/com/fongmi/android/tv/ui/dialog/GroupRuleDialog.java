@@ -92,17 +92,22 @@ public class GroupRuleDialog extends BaseAlertDialog {
 
     /** 重建规则列表：每行 = 名称 + 正则说明（小字）+ 右侧紫色开关。 */
     private void rebuildList() {
+        // 删除确认等二级弹窗回调时，主弹窗可能已被 detach，此时不能碰 binding/context。
+        if (!isAdded() || getContext() == null || binding == null) return;
         binding.ruleList.removeAllViews();
         List<GroupRuleConfig.Entry> entries = GroupRuleConfig.entries();
         for (int i = 0; i < entries.size(); i++) {
-            binding.ruleList.addView(ruleRow(entries.get(i)));
+            View row = ruleRow(entries.get(i));
+            if (row == null) return;
+            binding.ruleList.addView(row);
             if (i < entries.size() - 1) binding.ruleList.addView(divider());
         }
     }
 
     /** 规则行：左列名称+正则，右侧紫色 SwitchCompat；自定义规则整行可点击编辑。 */
     private View ruleRow(GroupRuleConfig.Entry entry) {
-        Context c = requireContext();
+        Context c = getContext();
+        if (c == null) return null;
         int density = Math.round(c.getResources().getDisplayMetrics().density);
         GroupRule rule = entry.rule();
         boolean isUser = GroupRule.SOURCE_USER.equals(rule.getSource());
@@ -222,9 +227,10 @@ public class GroupRuleDialog extends BaseAlertDialog {
     }
 
     private void showDelete() {
+        if (!isAdded() || getContext() == null) return;
         List<GroupRule> users = GroupRuleStore.loadUser();
         if (users.isEmpty()) {
-            Toast.makeText(requireActivity(), "暂无自定义规则", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "暂无自定义规则", Toast.LENGTH_SHORT).show();
             return;
         }
         String[] names = new String[users.size()];
@@ -235,7 +241,7 @@ public class GroupRuleDialog extends BaseAlertDialog {
                     GroupRuleStore.deleteUser(users.get(which).getId());
                     GroupRuleConfig.invalidate();
                     rebuildList();
-                    if (alert != null && alert.isShowing()) alert.setTitle(title());
+                    if (isAdded() && alert != null && alert.isShowing()) alert.setTitle(title());
                 })
                 .setNegativeButton("返回", null)
                 .show();

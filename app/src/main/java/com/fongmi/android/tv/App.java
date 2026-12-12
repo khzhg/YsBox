@@ -95,6 +95,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
                     com.fongmi.android.tv.ui.lab.LabAutoStart.start(App.get());
                 } catch (Throwable ignored) {
                 }
+                // MPV 已改为内置 so（jniLibs），不再引导安装插件 APK
                 try {
                     com.fongmi.android.tv.ui.lab.LabAutoStart.ensurePhpForSites(App.get());
                 } catch (Throwable ignored) {

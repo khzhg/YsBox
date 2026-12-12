@@ -56,6 +56,8 @@ public final class LabCommandSheet implements LabRunner.OutputListener {
     private View sheetDownloadContainer;
     private boolean running;
     private boolean loaded;
+    private int sheetPrimary = 0xFF1A1C1E;
+    private int sheetSecondary = 0xFF3A3D44;
     private final android.os.Handler mStateHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable mStateRunnable = new Runnable() {
         @Override
@@ -123,9 +125,9 @@ public final class LabCommandSheet implements LabRunner.OutputListener {
             root.setBackground(bg);
             // 文字色跟随背景明暗，避免「浅底白字」或「深底黑字」。
             boolean light = isLight(card);
-            int primary = light ? 0xFF1A1C1E : 0xFFFFFFFF;
-            int secondary = light ? 0xFF3A3D44 : 0xFFD5D8E0;
-            applySheetTextColors(root, primary, secondary);
+            sheetPrimary = light ? 0xFF1A1C1E : 0xFFFFFFFF;
+            sheetSecondary = light ? 0xFF3A3D44 : 0xFFD5D8E0;
+            applySheetTextColors(root, sheetPrimary, sheetSecondary);
         }
         sheetTitle = root.findViewById(R.id.sheetTitle);
         sheetRunningTag = root.findViewById(R.id.sheetRunningTag);
@@ -218,7 +220,10 @@ public final class LabCommandSheet implements LabRunner.OutputListener {
         if (vars.isEmpty() && command.cachedVariableValues != null) vars.putAll(command.cachedVariableValues);
         for (LabModels.Variable variable : command.getVariables()) {
             View row = inflateVariable(activity, variable);
-            if (row != null) sheetVariables.addView(row);
+            if (row != null) {
+                applySheetTextColors(row, sheetPrimary, sheetSecondary);
+                sheetVariables.addView(row);
+            }
         }
     }
 
@@ -277,7 +282,7 @@ public final class LabCommandSheet implements LabRunner.OutputListener {
         if (variable.min != null && variable.max != null) name = name + " (" + variable.min + "-" + variable.max + ")";
         layoutContainer.setHint(name);
         if (!TextUtils.isEmpty(variable.hint)) {
-            layoutContainer.setPlaceholderText(expand(variable.hint));
+            layoutContainer.setHelperText(expand(variable.hint));
         }
         String value = vars.containsKey(variable.key) ? vars.get(variable.key) : variable.defaultValue;
         if (value == null) value = "";

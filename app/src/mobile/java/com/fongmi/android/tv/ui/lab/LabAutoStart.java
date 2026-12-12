@@ -17,6 +17,9 @@ public final class LabAutoStart {
     private static final AtomicBoolean PHP_CHECKING = new AtomicBoolean(false);
     /** 是否已经为 php 静默重载过一次；开机/首次需要重载，后续加载接口则跳过（方案A）。 */
     private static final AtomicBoolean PHP_RELOADED = new AtomicBoolean(false);
+    /** 服务器启动失败后的冷却时间（毫秒）：避免端口占用时高频重试形成闪退循环。 */
+    private static volatile long PHP_LAST_FAIL_AT = 0L;
+    private static final long PHP_FAIL_COOLDOWN_MS = 10_000L;
 
 
     private LabAutoStart() {
@@ -87,6 +90,22 @@ public final class LabAutoStart {
     /** 确保 php 服务器运行（未运行则启动），然后重新加载接口。 */
     /** 确保 php 服务器运行；仅在需要时静默重载一次，之后不再重复（方案A）。 */
     private static void startPhpAndReload(Context context, LabModels.Item php, boolean allowReload) {
+        // 冷却期内暂停启动：上一次因端口占用失败后，短时间内重试只会再次失败并刷屏，直接跳过。
+        if (System.currentTimeMillis() - PHP_LAST_FAIL_AT < PHP_FAIL_COOLDOWN_MS) {
+            PHP_CHECKING.set(false);
+            return;
+        }
+        // 端口已被占用（旧 proot/php 子进程还没释放）则不启动，避免 Address already in use 闪退。
+        if (php.commands != null) {
+            for (LabModels.Command command : php.commands) {
+                if (!command.auto_execute || !command.isSupported(LabEnv.appVersionCode(context))) continue;
+                Integer port = extractPort(command, context);
+                if (port != null && isPortInUse(port)) {
+                    PHP_CHECKING.set(false);
+                    return;
+                }
+            }
+        }
         boolean needStart = false;
         if (php.commands != null) {
             for (LabModels.Command command : php.commands) {
@@ -114,7 +133,14 @@ public final class LabAutoStart {
                         LabRunner.run(context, php, command, vars, new LabRunner.OutputListener() {
                             @Override public void onOutput(String text) { }
                             @Override public void onExit(int code) {
-                                PHP_RELOADED.set(false); // 服务器退出后允许下次重载
+                                PHP_RELOADED.set(false);
+                                if (code != 0) {
+                                    // 启动失败（如端口占用）：记录失败时间进入冷却，
+                                    // 且不 post 刷新事件——否则 reload 会再次触发启动，形成闪退循环。
+                                    PHP_LAST_FAIL_AT = System.currentTimeMillis();
+                                    com.fongmi.android.tv.utils.Notify.show("PHP 服务器启动失败 (code=" + code + ")，10 秒后重试");
+                                    return;
+                                }
                                 com.fongmi.android.tv.utils.Notify.show("PHP 轻量服务器已退出 (code=" + code + ")");
                                 LabRefreshEvent.post("php");
                             }
@@ -204,5 +230,30 @@ public final class LabAutoStart {
             public void onExit(int code) {
             }
         };
+    }
+
+    /** 从命令里提取端口号（支持 {port} 占位符与默认值）。 */
+    private static Integer extractPort(LabModels.Command command, Context context) {
+        try {
+            java.util.Map<String, String> vars = defaults(command);
+            if (command.cachedVariableValues != null) vars.putAll(command.cachedVariableValues);
+            String cmd = LabRunner.expand(context, null, command.command, vars);
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("-S\\s+\\S+:(\\d+)").matcher(cmd);
+            if (m.find()) return Integer.parseInt(m.group(1));
+        } catch (Throwable ignored) {}
+        return null;
+    }
+    /** 端口是否已被监听。 */
+    private static boolean isPortInUse(int port) {
+        java.net.Socket s = null;
+        try {
+            s = new java.net.Socket();
+            s.connect(new java.net.InetSocketAddress("127.0.0.1", port), 200);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        } finally {
+            if (s != null) try { s.close(); } catch (Throwable ignored) {}
+        }
     }
 }

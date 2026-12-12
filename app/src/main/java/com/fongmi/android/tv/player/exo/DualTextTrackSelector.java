@@ -31,7 +31,8 @@ final class DualTextTrackSelector extends TrackSelector {
     void select(TrackSelectionOverride selection, boolean auto) {
         secondary = selection;
         automatic = auto;
-        invalidate();
+        // 新版 media3：invalidate 需显式参数，用当前参数重设触发重选。
+        setParameters(getParameters());
     }
 
     @Override

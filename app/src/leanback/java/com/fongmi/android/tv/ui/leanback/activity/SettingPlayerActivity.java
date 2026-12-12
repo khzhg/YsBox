@@ -70,13 +70,17 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     }
 
     private void setVisible() {
-        boolean exo = PlayerSetting.isExo();
         if (PlayerSetting.isBackgroundPiP()) PlayerSetting.putBackground(1);
-        mBinding.buffer.setVisibility(exo ? View.VISIBLE : View.GONE);
+        // EXO 与 MPV 都使用缓冲时间设置，始终显示
+        mBinding.buffer.setVisibility(View.VISIBLE);
     }
 
     private void setEngine(View view) {
         DialogThemeHelper.builder(this).setTitle(R.string.player_engine).setSingleChoiceItems(engine, PlayerSetting.getEngine(), (dialog, which) -> {
+            if (which == PlayerSetting.ENGINE_MPV && !com.fongmi.android.tv.player.engine.MpvPlayerEngine.isAvailable()) {
+                com.fongmi.android.tv.utils.Notify.show(R.string.error_play_mpv_load_failed);
+                return;
+            }
             PlayerSetting.putEngine(which);
             setPlaybackModeText();
             setVisible();
@@ -91,7 +95,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     }
 
     private void setPlaybackModeText() {
-        engine = new String[]{"EXO"}; // MPV 引擎已移除，仅通过插件市场提供
+        engine = new String[]{"EXO", "MPV"};
         render = ResUtil.getStringArray(R.array.select_render);
         int idx = PlayerSetting.getEngine();
         mBinding.engineText.setText(idx >= 0 && idx < engine.length ? engine[idx] : engine[0]);

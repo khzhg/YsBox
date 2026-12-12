@@ -29,7 +29,11 @@ final class ViewModelTaskRunner<T extends Enum<T>> {
         AtomicInteger taskId = Objects.requireNonNull(taskIds.get(type));
         int currentId = taskId.incrementAndGet();
         ListenableFuture<?> old = futures.get(type);
-        if (old != null) old.cancel(true);
+        // 不用 cancel(true)：线程中断会把正在跑的 OkHttp 读写打断成
+        // InterruptedIOException（真机日志：拉起播放器时 detail 任务被中断，
+        // hkDetail 直接 failed: null，选集为空 → 黑屏）。
+        // 只取消结果投递，网络请求自己跑完，避免雪崩式失败。
+        if (old != null) old.cancel(false);
         FluentFuture<R> future = FluentFuture.from(Task.executor().submit(callable)).withTimeout(timeoutMs, TimeUnit.MILLISECONDS, Task.scheduler());
         futures.put(type, future);
         future.addCallback(Task.callback(
@@ -44,7 +48,7 @@ final class ViewModelTaskRunner<T extends Enum<T>> {
     }
 
     void cancelAll() {
-        futures.values().forEach(future -> future.cancel(true));
+        futures.values().forEach(future -> future.cancel(false));
         futures.clear();
     }
 }

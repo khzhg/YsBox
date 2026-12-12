@@ -33,6 +33,8 @@ public final class LabModels {
         public boolean show;
         public String binary_path;
         public String cmd_name;
+        /** APK 类型插件的真实包名；非空时走系统安装器安装/卸载，而非解压到 EnvFiles。 */
+        public String apk_package;
         /** 显式声明这是 Linux rootfs 包（解压到 rootfs/ 而非包根目录）；不填则按包名推断。 */
         public Boolean rootfs;
         public Object mkdir;

@@ -10,12 +10,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 /**
  * 软件运行日志：分类/详情/搜索/播放/交接/错误。
- * 同时输出到 logcat（tag=RUNTIME）并追加写入 /storage/emulated/0/WebHTV/runtime.log。
+ * 同时输出到 logcat（tag=RUNTIME）并追加写入 /storage/emulated/0/YsBoxTV/runtime.log。
  * 带大小上限：超过 MAX_BYTES 时保留最近一半，避免长期占用存储 / IO 变慢。
  */
 public final class HandoffLog {
     private static final String TAG = "RUNTIME";
-    private static final String DIR = "/storage/emulated/0/WebHTV";
+    private static final String DIR = "/storage/emulated/0/YsBoxTV";
     private static final String FILE = DIR + "/runtime.log";
     private static final long MAX_BYTES = 512L * 1024L;   // 512KB 上限
     // SimpleDateFormat 非线程安全；日志可能来自多线程，用 ThreadLocal 避免并发错乱/异常
@@ -31,9 +31,14 @@ public final class HandoffLog {
     public static void warn(String msg, Object... args) { log("[W] " + msg, args); }
     /** 错误日志 */
     public static void error(String msg, Object... args) { log("[E] " + msg, args); }
+    /** 强制日志：忽略设置开关，用于一次性诊断，始终落盘。 */
+    public static void force(String msg, Object... args) { write(msg, args); }
     public static void log(String msg, Object... args) {
         // 总开关：关闭时不写文件也不打 logcat
         try { if (!com.fongmi.android.tv.setting.Setting.isHandoffLog()) return; } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
+        write(msg, args);
+    }
+    private static void write(String msg, Object... args) {
         // 每隔一天（24h）自动清理一次
         checkAutoClean();
         String text;

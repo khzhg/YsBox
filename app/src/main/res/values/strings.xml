@@ -807,4 +807,82 @@
     <string name="music_repeat">Repeat</string>
     <string name="music_shuffle">Shuffle</string>
     <string name="music_pick_music_short">Pick</string>
+
+    <!-- MPV 专属设置 -->
+    <string name="mpv_setting_title">MPV 专属设置</string>
+    <string name="mpv_setting_reset">恢复默认</string>
+    <string name="mpv_setting_entry">MPV 专属设置</string>
+    <string name="mpv_setting_hint">说明：缓存/预载请在「预载设置」调整，软解回退请在「解码设置」调整；此处仅为 MPV 引擎独有参数。</string>
+
+    <string name="mpv_group_render">渲染</string>
+    <string name="mpv_group_decode">解码</string>
+    <string name="mpv_group_cache">缓存</string>
+    <string name="mpv_group_subtitle">字幕</string>
+    <string name="mpv_group_quality">画质</string>
+    <string name="mpv_group_debug">诊断</string>
+
+    <string name="mpv_vo">视频输出</string>
+    <string name="mpv_gpu_api">GPU 接口</string>
+    <string name="mpv_deband">去色带</string>
+    <string name="mpv_hwdec">硬解模式</string>
+    <string name="mpv_software_fallback">软解回退</string>
+    <string name="mpv_cache">启用缓存</string>
+    <string name="mpv_cache_secs">前进缓存</string>
+    <string name="mpv_sub_override">字幕样式覆盖</string>
+    <string name="mpv_tone_mapping">HDR 色调映射</string>
+    <string name="mpv_log_level">日志级别</string>
+
+    <string-array name="mpv_vo_options">
+        <item>mediacodec_embed</item>
+        <item>gpu</item>
+        <item>gpu-next</item>
+    </string-array>
+    <string-array name="mpv_gpu_api_options">
+        <item>不启用</item>
+        <item>Vulkan</item>
+    </string-array>
+    <string-array name="mpv_deband_options">
+        <item>关闭</item>
+        <item>开启</item>
+    </string-array>
+    <string-array name="mpv_hwdec_options">
+        <item>mediacodec,mediacodec-copy</item>
+        <item>auto</item>
+        <item>auto-safe</item>
+        <item>no（纯软解）</item>
+    </string-array>
+    <string-array name="mpv_software_fallback_options">
+        <item>开启</item>
+        <item>关闭</item>
+    </string-array>
+    <string-array name="mpv_cache_options">
+        <item>关闭</item>
+        <item>开启</item>
+    </string-array>
+    <string-array name="mpv_cache_secs_options">
+        <item>15 秒</item>
+        <item>20 秒</item>
+        <item>30 秒</item>
+        <item>45 秒</item>
+        <item>60 秒</item>
+        <item>90 秒</item>
+        <item>120 秒</item>
+    </string-array>
+    <string-array name="mpv_sub_override_options">
+        <item>默认</item>
+        <item>强制</item>
+        <item>否</item>
+    </string-array>
+    <string-array name="mpv_tone_mapping_options">
+        <item>auto</item>
+        <item>bt.2390</item>
+        <item>bt.2446a</item>
+        <item>spline</item>
+        <item>mobius</item>
+    </string-array>
+    <string-array name="mpv_log_level_options">
+        <item>安静（warn）</item>
+        <item>常规（info）</item>
+        <item>详细（v）</item>
+    </string-array>
 </resources>

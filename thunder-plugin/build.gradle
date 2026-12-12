@@ -1,0 +1,84 @@
+plugins {
+    alias libs.plugins.android.application
+}
+
+android {
+    namespace = 'com.ysbox.thunder'
+
+    compileSdk libs.versions.compileSdk.get().toInteger()
+    ndkVersion '29.0.14206865'
+
+    defaultConfig {
+        applicationId "com.ysbox.thunder"
+        minSdk libs.versions.minSdk.get().toInteger()
+        targetSdk libs.versions.targetSdk.get().toInteger()
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    // 与主 app 同步的 ABI 双 flavor，防止 arm64 主包配到 v7a 插件
+    flavorDimensions = ["abi"]
+    productFlavors {
+        arm64_v8a {
+            dimension "abi"
+            ndk { abiFilters "arm64-v8a" }
+        }
+        armeabi_v7a {
+            dimension "abi"
+            ndk { abiFilters "armeabi-v7a" }
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+        // 同 app：手写 Binder 实现，不走 aidl 工具链
+        aidl = false
+    }
+
+    // 与主 app 完全同一签名（signature 级 Service 保护的前提）
+    signingConfigs {
+        release {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+            storeFile file('../app/ys.jks')
+            keyAlias 'ys'
+            keyPassword 'ys2026fongmi'
+            storePassword 'ys2026fongmi'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    compileOptions {
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+// 产物名统一，方便主 app 内置/分发时按 ABI 识别
+androidComponents {
+    onVariants(selector().withBuildType('release')) { variant ->
+        def flavors = variant.productFlavors.collectEntries { [(it.first): it.second] }
+        def abi = flavors['abi'] ?: 'abi'
+        variant.outputs.each { output ->
+            output.outputFileName.set("thunder-plugin-${abi}.apk")
+        }
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring libs.desugar
+}

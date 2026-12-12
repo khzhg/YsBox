@@ -78,8 +78,28 @@ public class SpiderDebug {
         Logger.t(tag).d(msg, args);
         try {
             String out = args == null || args.length == 0 ? msg : String.format(msg, args);
-            DebugBus.relayApi(tag, truncate(out));
+            // 只有真正的 SiteApi 接口日志（home/category/detail/search/...）进「接口」页。
+            // mpv/player/hk 等播放器与框架诊断此前也走 relayApi，把接口页刷满，
+            // 让人误以为 HTTP 响应体丢失；它们归「系统」更合理。
+            if (isApiTag(tag)) DebugBus.relayApi(tag, truncate(out));
+            else DebugBus.relaySystem(tag, truncate(out));
         } catch (Throwable ignored) {
+        }
+    }
+
+    /** SiteApi 接口日志 tag 白名单：这些才是「接口」页该显示的。 */
+    private static boolean isApiTag(String tag) {
+        if (tag == null) return false;
+        switch (tag) {
+            case "home":
+            case "homeVideo":
+            case "category":
+            case "detail":
+            case "search":
+            case "action":
+                return true;
+            default:
+                return false;
         }
     }
 

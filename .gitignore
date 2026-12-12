@@ -48,3 +48,7 @@ build_music_player.sh
 
 # 本地UI预览临时文件（不入库）
 _preview/
+
+# 临时备份与已移除产物（不入库）
+.backups/
+_removed_aar/

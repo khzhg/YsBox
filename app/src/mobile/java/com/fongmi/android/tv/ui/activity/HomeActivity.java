@@ -98,6 +98,8 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
             setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
         // 底栏常显开关变化后立即生效：开启时强制显示
         if (mBinding != null && com.fongmi.android.tv.setting.Setting.isNavAlwaysShow()) showNav();
+        // 个性功能页改完「底部图标显示」后返回：重新生成类型 tab 并刷新可见性/宽度
+        if (mBinding != null) { buildKindTabs(); syncNavOverlay(); }
         checkClipboardRule();
     }
 
@@ -176,6 +178,13 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         });
         mBinding.navItemLive.setOnClickListener(v -> mBinding.navigation.setSelectedItemId(R.id.live));
         mBinding.navItemSetting.setOnClickListener(v -> mBinding.navigation.setSelectedItemId(R.id.setting));
+        mBinding.navItemMiniApp.setOnClickListener(v -> {
+            if (!MiniAppActivity.isEnabled(this)) {
+                com.fongmi.android.tv.utils.Notify.show("海阔小程序已关闭");
+                return;
+            }
+            com.fongmi.android.tv.ui.activity.HkPageActivity.start(this);
+        });
     }
 
     /**
@@ -202,6 +211,10 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
                 item.setTag(kind);
                 item.setOnClickListener(v -> openKind(k));
                 mBinding.navOverlay.addView(item, index++);
+                // 类型 tab（音乐/短剧/小说/漫画）同样受「底部图标显示」控制
+                String cfgKey = kind;
+                item.setVisibility(com.fongmi.android.tv.setting.Setting.isNavItemVisible(cfgKey) ? View.VISIBLE : View.GONE);
+                com.fongmi.android.tv.utils.HandoffLog.log("navKind item kind=%s visible=%s", kind, item.getVisibility() == View.VISIBLE);
                 mKindTabs.add(item);
             }
             syncNavOverlay();
@@ -245,7 +258,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
                         return;
                     }
                 } catch (Throwable e) {
-                    com.fongmi.android.tv.utils.HandoffLog.warn("openKind FAIL site=%s err=%s", site.getName(), e.getMessage());
+                    com.fongmi.android.tv.utils.HandoffLog.warn("openKind FAIL site=%s err=%s: %s", site.getName(), e.getClass().getSimpleName(), e.getMessage());
                 }
                 if (finished.incrementAndGet() == total && !done.get()) {
                     App.post(() -> com.fongmi.android.tv.utils.Notify.show("该类型源均暂无内容"));
@@ -292,7 +305,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
                     java.util.concurrent.FutureTask<com.fongmi.android.tv.bean.Result> task =
                             new java.util.concurrent.FutureTask<>(() -> com.fongmi.android.tv.api.SiteApi.categoryContent(site.getKey(), type.getTypeId(), "1", true, extend));
                     com.fongmi.android.tv.utils.Task.largeExecutor().execute(task);
-                    com.fongmi.android.tv.bean.Result cat = task.get(8, java.util.concurrent.TimeUnit.SECONDS);
+                    com.fongmi.android.tv.bean.Result cat = task.get(20, java.util.concurrent.TimeUnit.SECONDS);
                     java.util.List<com.fongmi.android.tv.bean.Vod> catList = filterVods(cat == null ? null : cat.getList(), drama);
                     com.fongmi.android.tv.utils.HandoffLog.log("openKind category kind=%s site=%s type=%s tid=%s size=%d",
                             kind, site.getName(), type.getTypeName(), type.getTypeId(), catList.size());
@@ -300,14 +313,21 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
                         winner[0] = new KindFeed(catList, classes, type.getTypeName());
                     }
                 } catch (Throwable e) {
-                    com.fongmi.android.tv.utils.HandoffLog.warn("openKind category fail type=%s err=%s", type.getTypeName(), e.getMessage());
+                    com.fongmi.android.tv.utils.HandoffLog.warn("openKind category fail type=%s err=%s: %s", type.getTypeName(), e.getClass().getSimpleName(), e.getMessage());
                 } finally {
                     catFinished.incrementAndGet();
                     latch.countDown();
                 }
             });
         }
-        try { latch.await(10, java.util.concurrent.TimeUnit.SECONDS); } catch (Throwable ignored) {}
+        // 谁先拿到非空就立即返回，不再干等满 10 秒；最坏情况放到 22 秒兜底。
+        try {
+            for (int i = 0; i < 22; i++) {
+                if (winner[0] != null) break;
+                latch.await(1, java.util.concurrent.TimeUnit.SECONDS);
+                if (winner[0] != null) break;
+            }
+        } catch (Throwable ignored) {}
         return winner[0];
     }
 
@@ -364,7 +384,12 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         boolean live = false; // 直播是独立 Activity，底栏不常驻选中
         mBinding.navIconLive.setImageTintList(android.content.res.ColorStateList.valueOf(live ? iconActive : iconNormal));
         mBinding.navLabelLive.setTextColor(live ? txtActive : txtNormal);
-        mBinding.navItemLive.setVisibility(LiveConfig.hasUrl() ? View.VISIBLE : View.GONE);
+        mBinding.navItemVod.setVisibility(com.fongmi.android.tv.setting.Setting.isNavItemVisible("vod") ? View.VISIBLE : View.GONE);
+        mBinding.navItemLive.setVisibility(com.fongmi.android.tv.setting.Setting.isNavItemVisible("live") && LiveConfig.hasUrl() ? View.VISIBLE : View.GONE);
+        mBinding.navItemMiniApp.setVisibility(com.fongmi.android.tv.setting.Setting.isNavItemVisible("miniapp") && MiniAppActivity.isEnabled(this) ? View.VISIBLE : View.GONE);
+        mBinding.navItemSetting.setVisibility(com.fongmi.android.tv.setting.Setting.isNavItemVisible("setting") ? View.VISIBLE : View.GONE);
+        mBinding.navIconMiniApp.setImageTintList(android.content.res.ColorStateList.valueOf(iconNormal));
+        mBinding.navLabelMiniApp.setTextColor(txtNormal);
         // 动态类型 tab：当前激活的类型用选中色，其余用普通色
         for (View tab : mKindTabs) {
             if (!(tab instanceof LinearLayout)) continue;
@@ -377,23 +402,42 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         syncNavWidth();
     }
     /** 底栏宽度自适应：按实际可见 item 数量均分可用宽度，既不留大空白也不超屏 */
+    /** 底栏每个图标占多少宽度：按屏宽自适应，最高 3 行（50% 屏高）可容纳，不再横向挤压。 */
     private void syncNavWidth() {
         try {
             int count = 0;
             if (mBinding.navItemVod.getVisibility() == View.VISIBLE) count++;
             if (mBinding.navItemLive.getVisibility() == View.VISIBLE) count++;
             if (mBinding.navItemSetting.getVisibility() == View.VISIBLE) count++;
+            if (mBinding.navItemMiniApp.getVisibility() == View.VISIBLE) count++;
             for (View tab : mKindTabs) if (tab.getVisibility() == View.VISIBLE) count++;
             if (count <= 0) return;
             int density = (int) getResources().getDisplayMetrics().density;
             int avail = com.fongmi.android.tv.utils.ResUtil.getScreenWidth() - dpInt(16);
-            // 上限：每项最多 80dp（避免2个图标被拉得很宽）；下限：每项至少 52dp（避免5项挤爆被裁切）
-            int perItem = Math.min(dpInt(80), Math.max(dpInt(52), avail / count));
-            int w = perItem * count;
-            if (w > avail) w = avail;
-            int itemW = w / count;
+            // 宽度自适应：每项优先 72dp，图标多放不下就缩到能放下为止（最少 44dp）。
+            // 图标少总宽窄、图标多总宽宽——保持用户期望的自适应观感。
+            int want = dpInt(72);
+            int minW = dpInt(44);
+            int itemW = Math.min(want, Math.max(minW, avail / count));
+            int w = itemW * count;
+            if (w > avail) { itemW = avail / count; w = itemW * count; }
+            // 高度恒定 66dp：图标数量（4/5/6）不改变胶囊高度，避免图标多时底栏被拉高。
+            int navH = dpInt(66);
+            if (mBinding.navOverlay.getLayoutParams() != null && mBinding.navOverlay.getLayoutParams().height != navH) {
+                mBinding.navOverlay.getLayoutParams().height = navH;
+                mBinding.navOverlay.setLayoutParams(mBinding.navOverlay.getLayoutParams());
+            }
+            if (mBinding.navigation.getLayoutParams() != null && mBinding.navigation.getLayoutParams().height != navH) {
+                mBinding.navigation.getLayoutParams().height = navH;
+                mBinding.navigation.setLayoutParams(mBinding.navigation.getLayoutParams());
+            }
+            // 超过 5 个自动换成横向可滚动的两行容器，避免挤成一排看不清。
+            if (count > 5 && mBinding.navOverlay instanceof android.widget.LinearLayout) {
+                android.widget.LinearLayout ll = (android.widget.LinearLayout) mBinding.navOverlay;
+                ll.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            }
             // 统一各 item 宽度，保证 overlay 与 navigation 对齐
-            for (View v : new View[]{mBinding.navItemVod, mBinding.navItemLive, mBinding.navItemSetting}) {
+            for (View v : new View[]{mBinding.navItemVod, mBinding.navItemLive, mBinding.navItemMiniApp, mBinding.navItemSetting}) {
                 android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
                 if (lp != null && lp.width != itemW) { lp.width = itemW; v.setLayoutParams(lp); }
             }
@@ -502,9 +546,10 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     }
 
     private void setNavigation() {
-        mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(true);
-        mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(true);
-        mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl());
+        mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(com.fongmi.android.tv.setting.Setting.isNavItemVisible("vod"));
+        mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(com.fongmi.android.tv.setting.Setting.isNavItemVisible("setting"));
+        mBinding.navigation.getMenu().findItem(R.id.live).setVisible(com.fongmi.android.tv.setting.Setting.isNavItemVisible("live") && LiveConfig.hasUrl());
+        mBinding.navigation.getMenu().findItem(R.id.miniapp).setVisible(false);
         // item 可见性变化后 Material 会重建 item 视图，这里再强制一次 labeled，
         // 否则部分机型上 XML/初始化时的 labelVisibilityMode 会丢失导致只显示图标。
         mBinding.navigation.setLabelVisibilityMode(
@@ -607,6 +652,11 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         if (item.getItemId() == R.id.setting) result = mManager.change(1);
         else if (item.getItemId() == R.id.vod) result = mManager.change(0);
         else if (item.getItemId() == R.id.live) result = openLive();
+        else if (item.getItemId() == R.id.miniapp) {
+            if (MiniAppActivity.isEnabled(this)) com.fongmi.android.tv.ui.activity.HkPageActivity.start(this);
+            else com.fongmi.android.tv.utils.Notify.show("海阔小程序已关闭");
+            result = false;
+        }
         else return false;
         syncNavOverlay();
         return result;

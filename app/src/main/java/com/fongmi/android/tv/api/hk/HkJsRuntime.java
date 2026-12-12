@@ -6556,7 +6556,11 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             // 未声明 ua 的规则不碰，保持原行为；页面直取那条路（HkEngine/
             // HkRouter）早就用 resolvedUa，JS fetch 此前是唯一漏掉的一条。
             HkRule boundRule = rule;
-            if (boundRule != null && !TextUtils.isEmpty(boundRule.getUa())) {
+            // 修复 403：规则没声明 ua 时，JS fetch 会露出 OkHttp 默认的 "okhttp/4.10.0"，
+            // 星芽等站点按 UA 直接回 403 Forbidden（真机日志实证：
+            // ua=okhttp/4.10.0 cookies=0 code=403）。这里改为「未声明也给移动端 UA」，
+            // 与 HkEngine/HkRouter 页面直取那条路的 resolvedUa 口径对齐。
+            if (true) {
                 if (optObj == null) optObj = new com.google.gson.JsonObject();
                 com.google.gson.JsonObject hdrs = null;
                 if (optObj.has("headers") && optObj.get("headers").isJsonObject()) {
@@ -6578,7 +6582,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                         hdrs = new com.google.gson.JsonObject();
                         optObj.add("headers", hdrs);
                     }
-                    hdrs.addProperty("User-Agent", boundRule.resolvedUa());
+                    hdrs.addProperty("User-Agent", boundRule == null ? UA_MOBILE : boundRule.resolvedUa());
                     optionsJson = GSON.toJson(optObj);
                 }
             }

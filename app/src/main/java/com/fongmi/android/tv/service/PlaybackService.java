@@ -467,6 +467,55 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
         if (callback != null) App.post(() -> action.accept(callback));
     }
 
+
+    // ========================= 下一集自动预载 =========================
+    /** 触发预载的剩余时长下限（毫秒）：剩余片尾不足这么久才触发，避免过早占用带宽。 */
+    private static final long AUTO_PRELOAD_TRIGGER_MS = 30_000L;
+    /** 预载解析去抖：同一 mediaId 只解析一次，防止进度回调高频重复触发网络请求。 */
+    private volatile String autoPreloadMediaId;
+
+    /**
+     * 播放进度回调：接近片尾时提前解析并预载下一集。
+     *
+     * <p>此前 preload 基础设施（预载队列 / DefaultPreloadManager / usePreloadedMediaSource）
+     * 全部就绪但从未被调用，换集始终是「播完 → 重新解析 URL → 重新建源 → 起播」，
+     * 表现为换集黑屏与等待。这里在剩余不足 {@link #AUTO_PRELOAD_TRIGGER_MS} 时：
+     * <ol>
+     *   <li>后台 {@link BrowseTree#navigate} 解析下一集（顺带把 Result 缓存好，换集时直接命中）；</li>
+     *   <li>转成 {@link PlaySpec} 交给 {@link PlayerManager#preload} 预先下好片头。</li>
+     * </ol>
+     * 换集时 ExoPlayerEngine 会走 usePreloadedMediaSource 命中预载源，实现近无缝切换。
+     */
+    private void maybeAutoPreloadNext() {
+        PlayerManager manager = player;
+        if (manager == null || !manager.canPreloadNext()) return;
+        MediaItem current = manager.getCurrentMediaItem();
+        if (current == null || manager.isLive()) return;
+        long duration = manager.getDuration();
+        if (duration == C.TIME_UNSET || duration <= 0) return;
+        long remaining = duration - manager.getPosition();
+        if (remaining > AUTO_PRELOAD_TRIGGER_MS || remaining <= 0) return;
+        String mediaId = current.mediaId;
+        if (mediaId == null || mediaId.equals(autoPreloadMediaId)) return;
+        autoPreloadMediaId = mediaId;
+        Task.submit(() -> {
+            try {
+                MediaItem next = BrowseTree.navigate(mediaId, 1);
+                if (next == null) return;
+                Result result = BrowseTree.consumeBrowseResult(next.mediaId);
+                if (result == null || !isRunning()) return;
+                // consumeBrowseResult 会移除缓存，这里立刻补回，保证真正换集时仍能命中
+                BrowseTree.putBrowseResultPublic(next.mediaId, result);
+                PlaySpec spec = PlaySpec.from(result, next.mediaId, next.mediaMetadata);
+                App.post(() -> {
+                    if (player != null) player.preload(spec, 0);
+                });
+            } catch (Exception ignored) {
+                com.fongmi.android.tv.utils.SilentCatch.on(ignored);
+            }
+        });
+    }
+
     private void navigateItem(int delta) {
         MediaItem current = player.getCurrentMediaItem();
         if (current == null) return;
@@ -629,6 +678,12 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     }
 
     private final Player.Listener listener = new Player.Listener() {
+        @Override
+        public void onEvents(@NonNull Player player, @NonNull Player.Events events) {
+            // 进度随 onEvents 送达（每轮位置更新都会回调）：接近片尾时触发下一集预载。
+            maybeAutoPreloadNext();
+        }
+
         @Override
         public void onPlaybackStateChanged(int state) {
             if (desktopLyrics != null) desktopLyrics.update(player);

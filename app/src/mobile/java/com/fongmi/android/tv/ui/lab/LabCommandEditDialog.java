@@ -247,7 +247,7 @@ public final class LabCommandEditDialog {
         String label = variable.name + (variable.required ? " *" : "");
         if (variable.min != null && variable.max != null) label = label + " (" + variable.min + "-" + variable.max + ")";
         layoutContainer.setHint(label);
-        if (!TextUtils.isEmpty(variable.hint)) layoutContainer.setPlaceholderText(variable.hint);
+        if (!TextUtils.isEmpty(variable.hint)) layoutContainer.setHelperText(variable.hint);
         String value = vars.containsKey(variable.key) ? vars.get(variable.key) : variable.defaultValue;
         if (value == null) value = "";
         finalEdit.setText(value);

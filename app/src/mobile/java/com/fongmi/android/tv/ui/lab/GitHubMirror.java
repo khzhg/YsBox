@@ -34,9 +34,9 @@ public final class GitHubMirror {
     }
 
     /** 把原始 raw 完整地址按镜像模板改写成加速地址。参数可为预置名或自定义模板；直连/空返回原地址。 */
-    public static String apply(String mirrorNameOrTemplate, String rawUrl) {
+public static String apply(String mirrorNameOrTemplate, String rawUrl) {
         if (TextUtils.isEmpty(rawUrl)) return rawUrl;
-        if (!isRawUrl(rawUrl)) return rawUrl; // 非 GitHub raw 链接不动
+        if (!isGithubUrl(rawUrl)) return rawUrl; // 非 GitHub 链接不动
         if (TextUtils.isEmpty(mirrorNameOrTemplate)) return rawUrl;
         // 预置名 -> 模板；否则视为自定义模板（含 {url}）
         String template = MIRRORS.containsKey(mirrorNameOrTemplate)
@@ -45,9 +45,9 @@ public final class GitHubMirror {
         if (!template.contains("{url}")) return rawUrl; // 模板非法则不动
         return template.replace("{url}", rawUrl);
     }
-
-    private static boolean isRawUrl(String url) {
-        return url.contains("raw.githubusercontent.com");
+    /** GitHub raw 与 release 下载链接都算 GitHub 链接（镜像两者都支持）。 */
+    private static boolean isGithubUrl(String url) {
+        return url.contains("raw.githubusercontent.com") || url.contains("github.com/");
     }
 
     /** 生成某镜像下测速目标的完整地址。 */

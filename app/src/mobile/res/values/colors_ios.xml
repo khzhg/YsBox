@@ -13,4 +13,5 @@
     <color name="ios_tint">#FF4E9FFF</color>
     <color name="ios_destructive">#FFFF5147</color>
     <color name="ios_value">#B3EBEBF5</color>
+    <!-- MPV 设置浅色卡片（与图1解码设置白色风格统一） -->
 </resources>

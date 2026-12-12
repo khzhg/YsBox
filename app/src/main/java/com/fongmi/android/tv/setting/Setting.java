@@ -78,6 +78,7 @@ public class Setting {
         Prefers.put("proxy", proxy);
     }
 
+
     public static boolean isCompactEpisodeTitle() {
         return Prefers.getBoolean("compact_episode_title");
     }
@@ -191,7 +192,7 @@ public class Setting {
     }
 
     public static int getDialogStyle() {
-        int s = Prefers.getInt("dialog_style", 1);
+        int s = Prefers.getInt("dialog_style", 3); // 默认原始风格（DialogThemeHelper.STYLE_ORIGINAL）
         return Math.clamp(s, MIN_DIALOG_STYLE, MAX_DIALOG_STYLE);
     }
 
@@ -419,11 +420,40 @@ public static boolean isAdblock() {
 
     /** 底部导航栏常显：开启时底栏永不上滑隐藏；关闭时上滑消失、下滑显示（默认开启）。 */
     public static boolean isNavAlwaysShow() {
-        return Prefers.getBoolean("nav_always_show", true);
+        return Prefers.getBoolean("nav_always_show", false);
     }
 
     public static void putNavAlwaysShow(boolean enabled) {
         Prefers.put("nav_always_show", enabled);
+    }
+
+    /** 底部导航栏可见图标：逗号分隔的 key 集合；默认显示 影视/直播/小程序/设置。 */
+    public static java.util.List<String> getNavVisibleItems() {
+        String raw = Prefers.getString("nav_visible_items", "vod,live,miniapp,setting,novel,comic,drama,music");
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (raw == null || raw.trim().isEmpty()) return out;
+        for (String part : raw.split(",")) {
+            String v = part == null ? "" : part.trim();
+            if (!v.isEmpty() && !out.contains(v)) out.add(v);
+        }
+        return out;
+    }
+
+    public static void putNavVisibleItems(java.util.Collection<String> items) {
+        StringBuilder sb = new StringBuilder();
+        if (items != null) {
+            for (String item : items) {
+                if (item == null || item.trim().isEmpty()) continue;
+                if (sb.length() > 0) sb.append(',');
+                sb.append(item.trim());
+            }
+        }
+        Prefers.put("nav_visible_items", sb.toString());
+    }
+
+    public static boolean isNavItemVisible(String key) {
+        if (key == null) return false;
+        return getNavVisibleItems().contains(key);
     }
     public static java.util.List<String> getAdblockKeywords() {
         String json = Prefers.getString("adblock_keywords", "[]");

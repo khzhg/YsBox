@@ -38,4 +38,7 @@
     <color name="dialog_primary_button_bg">#FF2F7CF6</color>
 
     <color name="ic_launcher_bg">#131B2E</color>
+    <color name="setting_card_light">#F2FFFFFF</color>
+    <color name="mpv_text_dark">#FF1C1C1E</color>
+    <color name="mpv_separator_dark">#1A000000</color>
 </resources>

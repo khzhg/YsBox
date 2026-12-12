@@ -1,5 +1,5 @@
 package com.fongmi.android.tv.setting;
-
+import com.fongmi.android.tv.App;
 import com.github.catvod.utils.Prefers;
 
 public class PlayerSetting {
@@ -38,21 +38,23 @@ public class PlayerSetting {
     public static final int RADIUS_CIRCLE = 5;
 
     public static int getEngine() {
-        // MPV 引擎已移除，改为插件市场下载；宿主播放器固定使用 EXO。
-        return ENGINE_EXO;
+        int engine = Prefers.getInt("player_engine", ENGINE_MPV);
+        if (engine != ENGINE_EXO && engine != ENGINE_MPV) engine = ENGINE_EXO;
+        return engine;
     }
-
+    /** MPV native 库已内置到主包 jniLibs，无需插件 APK。 */
+    public static boolean isMpvPluginInstalled() {
+        return true;
+    }
     public static void putEngine(int engine) {
         Prefers.put("player_engine", engine);
         if (isExo() && DecodeSetting.isTunnel()) putRender(RENDER_SURFACE);
     }
-
     public static boolean isExo() {
         return getEngine() == ENGINE_EXO;
     }
-
     public static boolean isMpv() {
-        return false; // MPV 引擎已移除，仅作为市场插件提供
+        return getEngine() == ENGINE_MPV;
     }
 
     public static boolean isDebug() {
@@ -75,9 +77,15 @@ public class PlayerSetting {
         Prefers.put("player_libass", libass);
     }
 
-    /** 多线程解码/加载：开启后 ExoPlayer 使用更大的缓冲队列与并发加载，提升高码率/弱网流畅度 */
+    /** 多线程解码/加载：开启后 Exo/Mpv 都用多线程本地代理并发下载，提升弱网秒播与流畅度 */
+    private static final String MULTI_THREAD_MIGRATED = "player_multi_thread_migrated_v2";
     public static boolean isMultiThread() {
-        return Prefers.getBoolean("player_multi_thread", false);
+        // 一次性迁移：老设备存过 false，覆盖安装后强制打开一次，之后尊重用户手动选择。
+        if (!Prefers.getBoolean(MULTI_THREAD_MIGRATED, false)) {
+            Prefers.put("player_multi_thread", true);
+            Prefers.put(MULTI_THREAD_MIGRATED, true);
+        }
+        return Prefers.getBoolean("player_multi_thread", true);
     }
     public static void putMultiThread(boolean multiThread) {
         Prefers.put("player_multi_thread", multiThread);

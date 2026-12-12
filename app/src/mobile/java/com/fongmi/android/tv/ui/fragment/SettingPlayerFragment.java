@@ -20,6 +20,7 @@ import com.fongmi.android.tv.setting.SpeedSetting;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.BufferDialog;
+import com.fongmi.android.tv.ui.dialog.MpvSettingDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerOsdDialog;
 import com.fongmi.android.tv.ui.dialog.UaDialog;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -61,6 +62,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     @Override
     protected void initEvent() {
         mBinding.engine.setOnClickListener(this::setEngine);
+
         mBinding.decode.setOnClickListener(this::onDecode);
         mBinding.flag.setOnClickListener(this::onFlag);
         mBinding.playSpeed.setOnClickListener(this::onPlaybackSpeed);
@@ -76,12 +78,16 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     }
 
     private void setVisible() {
-        boolean exo = PlayerSetting.isExo();
-        mBinding.buffer.setVisibility(exo ? View.VISIBLE : View.GONE);
+        // EXO 与 MPV 都使用缓冲时间设置（MPV 按 buffer*3 秒缓存），始终显示
+        mBinding.buffer.setVisibility(View.VISIBLE);
     }
 
     private void setEngine(View view) {
         DialogThemeHelper.builder(requireActivity()).setTitle(R.string.player_engine).setSingleChoiceItems(engine, PlayerSetting.getEngine(), (dialog, which) -> {
+            if (which == PlayerSetting.ENGINE_MPV && !com.fongmi.android.tv.player.engine.MpvPlayerEngine.isAvailable()) {
+                com.fongmi.android.tv.utils.Notify.show(R.string.error_play_mpv_load_failed);
+                return;
+            }
             PlayerSetting.putEngine(which);
             setPlaybackModeText();
             setVisible();
@@ -103,9 +109,9 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.renderText.setText(render[PlayerSetting.getRender()]);
     }
 
-    /** 可用引擎：MPV 已从宿主移除，改为插件市场下载；仅 EXO。 */
+    /** 可用引擎：EXO 与 MPV（MPV 需安装运行时插件）。 */
     private static String[] engineNames() {
-        return new String[]{"EXO"};
+        return new String[]{"EXO", "MPV"};
     }
 
     private void onScale(View view) {

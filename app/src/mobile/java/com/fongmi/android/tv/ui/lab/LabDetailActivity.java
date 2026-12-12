@@ -184,7 +184,9 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
      */
     private void updateButtons() {
         applyChipTheme();
-        boolean installed = LabEnv.installed(this, item);
+        // APK 插件（如迅雷运行时）必须按包名判断安装状态，不能用 LabEnv 的 rootfs 判断，
+        // 否则已安装也显示"未安装"，卸载按钮永远不出现。
+        boolean installed = LabApkPlugin.isApk(item) ? LabApkPlugin.installed(this, item) : LabEnv.installed(this, item);
         boolean running = anyRunning();
         boolean update = installed && hasNewVersion();
         mBinding.btnDownload.setText(update ? "更新" : "下载安装");
@@ -201,6 +203,11 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
     }
 
     private boolean hasNewVersion() {
+        if (LabApkPlugin.isApk(item)) {
+            // APK 插件：已安装版本与配置版本不同则提示更新/重装
+            String installed = LabApkPlugin.installedVersion(this, item);
+            return !installed.isEmpty() && LabEnv.compareVersions(displayVersion(), installed) > 0;
+        }
         String installed = LabConfig.get().getInstalledVersion(item.name);
         return !installed.isEmpty() && LabEnv.compareVersions(displayVersion(), installed) > 0;
     }

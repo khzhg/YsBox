@@ -20,7 +20,7 @@ public final class ChipUi {
      */
     public static void applyCursor(android.widget.EditText edit) {
         if (edit == null) return;
-        int color = text(edit.getContext());
+        int color = inputText(edit.getContext());
         // 直接替换为带颜色的 cursor drawable，避免依赖 @hide 的 setCursorColor / mCursorDrawable
         try {
             GradientDrawable cursor = new GradientDrawable();
@@ -43,6 +43,17 @@ public final class ChipUi {
     public static int text(Context c) { return light() ? 0xFF1C1C1E : 0xFFFFFFFF; }
     /** 次要文字色 */
     public static int textDim(Context c) { return light() ? 0x991C1C1E : 0xB3EBEBF5; }
+    /** 输入框文字色：按实际输入框背景亮度取反，避免白底白字/黑底黑字。 */
+    public static int inputText(Context c) { return isLightColor(bg(c)) ? 0xFF1C1C1E : 0xFFFFFFFF; }
+    /** 输入框提示词色：同样按实际输入框背景亮度取反，再降低不透明度。 */
+    public static int inputTextDim(Context c) { return isLightColor(bg(c)) ? 0x991C1C1E : 0xB3EBEBF5; }
+    /** 判断颜色是否偏亮（与 onAccent 相同的亮度公式）。 */
+    private static boolean isLightColor(int color) {
+        double lum = 0.299 * android.graphics.Color.red(color)
+                + 0.587 * android.graphics.Color.green(color)
+                + 0.114 * android.graphics.Color.blue(color);
+        return lum > 160;
+    }
     /** 选中态强调色：设计档用各自配色；其余档统一用弹窗强调色（与 ChipThemeHelper.apply 的选中描边一致） */
     public static int accent(Context c) {
         int style = ChipThemeHelper.getStyle();
@@ -123,12 +134,12 @@ public final class ChipUi {
             til.setBoxStrokeWidth(0);
             til.setBoxStrokeWidthFocused(0);
             til.setBoxCornerRadii(r, r, r, r);
-            til.setHintTextColor(ColorStateList.valueOf(textDim(c)));
+            til.setHintTextColor(ColorStateList.valueOf(inputTextDim(c)));
             android.widget.EditText inner = til.getEditText();
             if (inner != null) {
                 inner.setBackground(null);   // 底色由 TextInputLayout 统一画，避免双层
-                inner.setTextColor(text(c));
-                inner.setHintTextColor(textDim(c));
+                inner.setTextColor(inputText(c));
+                inner.setHintTextColor(inputTextDim(c));
             }
         }
         // 分组行(chip_row)：背景与圆角完全交给 ChipThemeHelper.applyRows 处理
@@ -138,14 +149,14 @@ public final class ChipUi {
             tv.setTextColor(text(v.getContext()));
             // 输入框还要改提示词色：XML 里常写死 @color/white_40，在浅色胶囊上会看不见
             if (tv instanceof android.widget.EditText) {
-                tv.setHintTextColor(textDim(v.getContext()));
+                tv.setHintTextColor(inputTextDim(v.getContext()));
             }
         }
         if (v instanceof android.widget.EditText && !row) {
             // 没打 chip_row 的独立输入框：本身是独立控件，给圆角胶囊 + 文字色
             v.setBackground(pill(v.getContext(), 16));
-            ((android.widget.EditText) v).setTextColor(text(v.getContext()));
-            ((android.widget.EditText) v).setHintTextColor(textDim(v.getContext()));
+            ((android.widget.EditText) v).setTextColor(inputText(v.getContext()));
+            ((android.widget.EditText) v).setHintTextColor(inputTextDim(v.getContext()));
         }
         if (v instanceof com.google.android.material.button.MaterialButton) {
             com.google.android.material.button.MaterialButton b =

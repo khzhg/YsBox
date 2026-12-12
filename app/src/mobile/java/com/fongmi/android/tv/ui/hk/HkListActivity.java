@@ -737,11 +737,18 @@ public class HkListActivity extends AppCompatActivity
     /** 播放交接时按宿主活动取规则标题：列表页取本页规则，搜索页取当前发动机。 */
     static String hostRuleTitle(Activity activity) {
         if (activity instanceof HkListActivity) {
-            return ((HkListActivity) activity).currentRuleTitle();
+            String title = ((HkListActivity) activity).currentRuleTitle();
+            if (!TextUtils.isEmpty(title)) return title;
         }
         if (activity instanceof HkSearchActivity) {
-            return ((HkSearchActivity) activity).currentEngineTitle();
+            String title = ((HkSearchActivity) activity).currentEngineTitle();
+            if (!TextUtils.isEmpty(title)) return title;
         }
+        // 最后兜底：最近一次成功打开的海阔规则名。避免规则标题取不到时生成 hk_ 空 key，播放器必然解析失败。
+        try {
+            String last = com.github.catvod.utils.Prefers.getString("hk_last_router_title", "");
+            if (!TextUtils.isEmpty(last)) return last;
+        } catch (Throwable ignored) { com.fongmi.android.tv.utils.SilentCatch.on(ignored); }
         return "";
     }
 

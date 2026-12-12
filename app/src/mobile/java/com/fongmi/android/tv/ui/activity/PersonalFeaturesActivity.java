@@ -54,7 +54,14 @@ public class PersonalFeaturesActivity extends BaseActivity {
             com.fongmi.android.tv.ui.dialog.GroupRuleDialog.show(this);
             refresh();
         });
-        mBinding.miniApp.setOnClickListener(view -> toggleMiniApp());
+        mBinding.miniAppEnter.setOnClickListener(view -> {
+            if (!MiniAppActivity.isEnabled(this)) {
+                com.fongmi.android.tv.utils.Notify.show("请先开启海阔小程序");
+                return;
+            }
+            com.fongmi.android.tv.ui.activity.HkPageActivity.start(this);
+        });
+        mBinding.miniAppText.setOnClickListener(view -> toggleMiniApp());
         mBinding.debugFloat.setOnClickListener(this::setDebugFloat);
         mBinding.dramaDetailPage.setOnClickListener(this::setDramaDetailPage);
         mBinding.musicDetailPage.setOnClickListener(this::setMusicDetailPage);
@@ -70,6 +77,7 @@ public class PersonalFeaturesActivity extends BaseActivity {
         mBinding.coverMarkers.setOnClickListener(view -> editCoverMarkers());
         mBinding.customKind.setOnClickListener(view -> editCustomKind());
         mBinding.navAlwaysShow.setOnClickListener(view -> setNavAlwaysShow());
+        mBinding.navItems.setOnClickListener(view -> editNavItems());
     }
 
     @Override
@@ -100,6 +108,7 @@ public class PersonalFeaturesActivity extends BaseActivity {
         int cnt = com.fongmi.android.tv.utils.SiteKindOverride.count();
         mBinding.customKindText.setText(cnt > 0 ? (cnt + " 个已分类") : "配置");
         mBinding.navAlwaysShowText.setText(Setting.getSwitch(Setting.isNavAlwaysShow()));
+        mBinding.navItemsText.setText(Setting.getNavVisibleItems().size() + " 个");
     }
     /** 编辑音乐识别关键词：BaseAlertDialog 弹窗，带重置。 */
     private void editMusicDetectKeywords() {
@@ -207,6 +216,44 @@ public class PersonalFeaturesActivity extends BaseActivity {
     private void setNavAlwaysShow() {
         Setting.putNavAlwaysShow(!Setting.isNavAlwaysShow());
         refresh();
+    }
+
+    /** 底部图标显示：选择哪些图标显示在底部导航栏（至少保留一个）。 */
+    private void editNavItems() {
+        final String[] keys = {"miniapp", "music", "drama", "novel", "comic", "vod", "live", "setting"};
+        final String[] names = {"小程序", "音乐", "短剧", "小说", "漫画", "影视", "直播", "设置"};
+        java.util.List<String> current = Setting.getNavVisibleItems();
+        java.util.List<String> items = new java.util.ArrayList<>();
+        java.util.List<Boolean> checked = new java.util.ArrayList<>();
+        for (int i = 0; i < keys.length; i++) {
+            items.add(names[i]);
+            checked.add(current.contains(keys[i]));
+        }
+        com.fongmi.android.tv.ui.dialog.MultiPickGridDialog.create()
+                .setTitle("选择底部显示的图标")
+                .setItems(items, checked)
+                .setOnConfirm(selected -> {
+                    if (selected == null || selected.isEmpty()) {
+                        com.fongmi.android.tv.utils.Notify.show("至少保留一个图标");
+                        return;
+                    }
+                    java.util.List<String> next = new java.util.ArrayList<>();
+                    for (int idx : selected) if (idx >= 0 && idx < keys.length) next.add(keys[idx]);
+                    Setting.putNavVisibleItems(next);
+                    com.fongmi.android.tv.event.RefreshEvent.home();
+                    refresh();
+                })
+                .setOnReset(() -> {
+                    java.util.List<String> defaults = new java.util.ArrayList<>();
+                    defaults.add("vod");
+                    defaults.add("live");
+                    defaults.add("miniapp");
+                    defaults.add("setting");
+                    Setting.putNavVisibleItems(defaults);
+                    com.fongmi.android.tv.event.RefreshEvent.home();
+                    refresh();
+                })
+                .show(getSupportFragmentManager(), null);
     }
 
     private void setIncognito(View view) {

@@ -253,7 +253,7 @@ public final class LabConfig {
                 throw new IOException("无法读取本地配置文件: " + getLocalPath());
             }
         } else if (source == SOURCE_URL) {
-            String url = getUrl();
+            String url = mirrorUrl(getUrl());
             if (!TextUtils.isEmpty(url)) {
                 try {
                     String text = download(url);
@@ -269,6 +269,7 @@ public final class LabConfig {
         // 没有配置源就保持空清单，只保留已导入的包——不再回落到内置 lab.json。
         if (root == null) root = new LabModels.LabRoot();
         mergeImported(root);
+        injectBuiltinApkPlugins(root);
         if (root.lists != null) {
             for (LabModels.Item item : root.lists) {
                 if (item != null) applyCommandOverrides(item);
@@ -387,6 +388,85 @@ public final class LabConfig {
                 root.lists.add(item);
             }
         }
+    }
+
+    /**
+     * 注入内置的 APK 类型插件（迅雷插件）到独立分类「播放器插件」。
+     * 这些条目不依赖用户 lab.json，因此老配置也能看到；若配置里已有同名条目则跳过。
+     */
+    private void injectBuiltinApkPlugins(LabModels.LabRoot root) {
+        if (root == null) return;
+        if (root.groups == null) root.groups = new java.util.ArrayList<>();
+        if (root.lists == null) root.lists = new java.util.ArrayList<>();
+        final String groupId = "player_plugins";
+        // 播放器插件分组：放到分组列表最前面（优先于“运行环境”等其它分类）
+        LabModels.Group existingGroup = null;
+        for (LabModels.Group g : root.groups) {
+            if (g != null && groupId.equals(g.id)) { existingGroup = g; break; }
+        }
+        if (existingGroup == null) {
+            root.groups.add(0, group(groupId, "播放器插件", 0));
+        } else {
+            // 已存在则移动到第 0 位，保证始终排在最前
+            root.groups.remove(existingGroup);
+            root.groups.add(0, existingGroup);
+        }
+        // 三个运行时插件条目：迅雷 / BD-J / OCR，统一走 APK 安装流程。
+        // 插入顺序用 add(0, ...) 会逆序，故按 OCR -> BD-J -> 迅雷 插入，
+        // 最终列表顺序为 迅雷、BD-J、OCR。
+        ensurePlugin(root, groupId, LabApkPlugin.THUNDER_NAME, LabApkPlugin.THUNDER_PACKAGE,
+                "1.0.6", "6.8 MB",
+                "迅雷下载运行时插件，为播放器提供磁力链接 / BT 种子解析播放能力。\n\n点击「下载安装」安装插件；安装后可直接在影视里播放 magnet 磁力链接。");
+        ensurePlugin(root, groupId, LabApkPlugin.BDJ_NAME, LabApkPlugin.BDJ_PACKAGE,
+                "1.0.2", "39.4 MB",
+                "BD-J 蓝光菜单运行时插件（libbluray + OpenJDK 8 Zero），为播放器提供蓝光原盘 / BDMV 的交互式菜单支持。\n\n点击「下载安装」安装插件；安装后可正确显示并操作蓝光碟的选集、花絮等交互菜单。");
+        ensurePlugin(root, groupId, LabApkPlugin.OCR_NAME, LabApkPlugin.OCR_PACKAGE,
+                "1.0.2", "14.2 MB",
+                "字幕 OCR 运行时插件（ML Kit 文字识别），为播放器提供外挂图片字幕的识别能力。\n\n点击「下载安装」安装插件。");
+        // 最后插入，显示时排在最前：MPV 已内置一份到 assets，这里是官方在线更新入口。
+        ensurePlugin(root, groupId, LabApkPlugin.MPV_NAME, LabApkPlugin.MPV_PACKAGE,
+                "1.1.6", "17.6 MB",
+                "MPV 播放器内核插件，提供更强的格式兼容与播放能力。\n\n主包已内置该插件，首次启动会引导安装；如需更新到官方最新版，可在此下载安装覆盖。");
+        promotePlayerPluginItems(root, groupId);
+    }
+
+    /** 查找或新建一个 APK 插件条目，并补齐关键字段（兼容旧版本注入的条目）。 */
+    private void ensurePlugin(LabModels.LabRoot root, String groupId, String name, String pkg,
+                              String version, String size, String info) {
+        LabModels.Item item = null;
+        for (LabModels.Item existing : root.lists) {
+            if (existing != null && name.equals(existing.name)) { item = existing; break; }
+        }
+        if (item == null) {
+            item = new LabModels.Item();
+            item.name = name;
+            item.info = info;
+            item.available = true;
+            item.show = true;
+            root.lists.add(0, item);
+        }
+        // 补齐关键字段：缺 apk_package 会被当成普通 rootfs 条目，卸载/安装走错逻辑。
+        item.group = groupId;
+        item.version = version;
+        item.apk_package = pkg;
+        item.downloads = new java.util.ArrayList<>();
+        LabModels.Download d = new LabModels.Download();
+        d.arch = "arm64-v8a";
+        d.version = version;
+        d.size = size;
+        item.downloads.add(d);
+    }
+
+    /** 把指定分组（播放器插件）下的条目按原相对顺序移到 list 最前面。 */
+    private void promotePlayerPluginItems(LabModels.LabRoot root, String groupId) {
+        if (root == null || root.lists == null) return;
+        java.util.List<LabModels.Item> promoted = new java.util.ArrayList<>();
+        for (LabModels.Item it : root.lists) {
+            if (it != null && groupId.equals(it.group)) promoted.add(it);
+        }
+        if (promoted.isEmpty()) return;
+        root.lists.removeAll(promoted);
+        root.lists.addAll(0, promoted);
     }
 
     public void saveImported(String packageJson) {
@@ -596,14 +676,16 @@ public final class LabConfig {
                 item.name = p.optString("name", p.optString("id", "插件"));
                 item.group = TextUtils.isEmpty(p.optString("category")) ? "app" : p.optString("category");
                 item.version = p.optString("version", "");
-                item.icon = p.optString("icon", "");
+                // GitHub raw 图标/下载地址走用户选定的加速镜像，避免本机直连
+                // raw.githubusercontent.com 失败导致图片加载不出、下载超时。
+                item.icon = mirrorUrl(absoluteUrl(p.optString("icon", ""), base));
                 item.info = p.optString("desc", "") + (p.has("changelog") ? "\n\n" + p.optString("changelog") : "");
                 item.available = true;
                 item.show = true;
                 LabModels.Download d = new LabModels.Download();
                 d.arch = "arm64-v8a";
                 d.version = item.version;
-                d.url = absoluteUrl(p.optString("url", ""), base);
+                d.url = mirrorUrl(absoluteUrl(p.optString("url", ""), base));
                 long size = p.optLong("size", 0);
                 d.size = size > 0 ? (size / 1024 / 1024) + " MB" : "";
                 item.downloads = new java.util.ArrayList<>();
@@ -638,6 +720,12 @@ public final class LabConfig {
         if (TextUtils.isEmpty(url)) return "";
         if (url.startsWith("http://") || url.startsWith("https://")) return url;
         return base + url;
+    }
+
+    /** 按用户选定的 GitHub 镜像改写 raw/release 链接（直连或空则原样返回）。 */
+    private String mirrorUrl(String url) {
+        if (TextUtils.isEmpty(url)) return url;
+        return GitHubMirror.apply(getGitHubMirror(), url);
     }
 
     private static String extractJson(String text) {

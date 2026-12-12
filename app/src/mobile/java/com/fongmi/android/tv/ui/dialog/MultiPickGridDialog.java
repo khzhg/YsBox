@@ -70,21 +70,15 @@ public class MultiPickGridDialog extends BaseBottomSheetDialog {
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         binding = DialogMultiPickGridBinding.inflate(inflater, container, false);
-        // inflate 后立刻固定内容区高度为 65% 屏高（再减去导航栏），保证基类 setHeight 测量时
-        // weight 已生效、底部按钮不会被挤出可视区或被导航栏遮住。
-        int nav = navBarHeightStatic(inflater.getContext());
-        int h = (int) (ResUtil.getScreenHeight() * 0.65f) - nav;
-        ViewGroup.LayoutParams rlp = binding.getRoot().getLayoutParams();
-        if (rlp == null) rlp = new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h);
-        rlp.height = h;
-        binding.getRoot().setLayoutParams(rlp);
+        // 自适应高度：不要在这里把根 View 锁成固定高度。基类 setHeight() 会先按
+        // WRAP_CONTENT 测真实内容高度，再夹到 getMaxHeight()，内容少时贴合、多时封顶。
         return binding;
     }
 
-    /** 弹窗最高占屏幕 65%（减去导航栏），避免源多时撑满屏把底部按钮挤出可视区 */
+    /** 弹窗自适应高度，最高占屏幕 50%（减去导航栏），避免撑满屏遮挡底部 */
     @Override
     protected int getMaxHeight() {
-        return (int) (ResUtil.getScreenHeight() * 0.65f) - navBarHeight();
+        return (int) (ResUtil.getScreenHeight() * 0.50f) - navBarHeight();
     }
 
     /** 自适应列数：屏宽每 150dp 一列，最少 2 列 */

@@ -35,6 +35,7 @@ import com.google.zxing.EncodeHintType;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.HashMap;
@@ -53,6 +54,10 @@ public final class LabActions {
     }
 
     public static void install(FragmentActivity activity, LabModels.Item item, DoneCallback done) {
+        if (LabApkPlugin.isApk(item)) {
+            startApkInstallWithDialog(activity, item, done);
+            return;
+        }
         PermissionUtil.requestFile(activity, granted -> {
             if (!granted) {
                 new WebHtvAlertDialogBuilder(activity, R.style.Theme_App_Lab_Dialog)
@@ -70,6 +75,10 @@ public final class LabActions {
     }
 
     public static void installWithDialog(FragmentActivity activity, LabModels.Item item, DoneCallback done) {
+        if (LabApkPlugin.isApk(item)) {
+            startApkInstallWithDialog(activity, item, done);
+            return;
+        }
         PermissionUtil.requestFile(activity, granted -> {
             if (!granted) {
                 new WebHtvAlertDialogBuilder(activity, R.style.Theme_App_Lab_Dialog)
@@ -83,6 +92,70 @@ public final class LabActions {
                 return;
             }
             startInstallWithDialog(activity, item, done);
+        });
+    }
+
+    /** APK 类型插件：带进度条的下载对话框，下载完校验通过后唤起系统安装界面。 */
+    private static void startApkInstallWithDialog(FragmentActivity activity, LabModels.Item item, DoneCallback done) {
+        android.view.LayoutInflater inflater = activity.getLayoutInflater().cloneInContext(
+                new androidx.appcompat.view.ContextThemeWrapper(activity, R.style.Theme_App_Lab_DayNight_Dialog));
+        View root = inflater.inflate(R.layout.dialog_lab_download, null, false);
+        TextView status = root.findViewById(R.id.status);
+        ProgressBar progress = root.findViewById(R.id.progress);
+        TextView detail = root.findViewById(R.id.detail);
+        AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.Theme_App_Lab_DayNight_Dialog)
+                .setTitle("下载 " + item.name)
+                .setView(root)
+                .setCancelable(false)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("关闭", null)
+                .create();
+        progress.setIndeterminate(true);
+        status.setText("连接下载源 ...");
+        dialog.show();
+        hideCloseButton(dialog);
+        LabApkPlugin.download(activity, item, new LabApkPlugin.ProgressCallback() {
+            @Override
+            public void onProgress(long doneBytes, long total, String source) {
+                App.post(() -> {
+                    if (total > 0) {
+                        int percent = (int) (doneBytes * 100 / total);
+                        progress.setIndeterminate(false);
+                        progress.setMax(100);
+                        progress.setProgress(percent);
+                        status.setText("下载中 ...（" + source + "）");
+                        detail.setText(percent + "%  │  " + doneBytes / 1024 / 1024 + " / " + total / 1024 / 1024 + " MB");
+                    } else {
+                        progress.setIndeterminate(true);
+                        status.setText("下载中 ...（" + source + "）");
+                        detail.setText(doneBytes / 1024 / 1024 + " MB");
+                    }
+                });
+            }
+
+            @Override
+            public void onDone(File apk) {
+                App.post(() -> {
+                    if (dialog.isShowing()) dialog.dismiss();
+                    try {
+                        LabApkPlugin.installApk(activity, apk);
+                        Toast.makeText(activity, "请在系统安装界面确认安装", Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        Toast.makeText(activity, "唤起安装失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                    if (done != null) done.onDone();
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                App.post(() -> {
+                    status.setText("下载失败：\n" + message);
+                    detail.setText("");
+                    progress.setVisibility(View.GONE);
+                    showCloseButton(dialog);
+                });
+            }
         });
     }
 
@@ -312,6 +385,10 @@ public final class LabActions {
     }
 
     public static void uninstall(FragmentActivity activity, LabModels.Item item, DoneCallback done) {
+        if (LabApkPlugin.isApk(item)) {
+            LabApkPlugin.uninstall(activity, item, done == null ? null : done::onDone);
+            return;
+        }
         new WebHtvAlertDialogBuilder(activity, R.style.Theme_App_Lab_Dialog)
                 .setTitle("卸载 " + item.name)
                 .setMessage("确定卸载该环境吗？")
